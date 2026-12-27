@@ -1,0 +1,70 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/sofia-sans';
+@import '@fontsource-variable/sofia-sans-extra-condensed';
+
+@theme {
+  --color-ink: #04060d;
+  --color-midnight: #0a1228;
+  --color-velvet: #14203f;
+  --color-seam: #2a3a66;
+  --color-screen: #f2f5fc;
+  --color-haze: #a3b0d0;
+  --color-curtain: #d0213c;
+  --color-curtain-deep: #a9152d;
+  --color-blush: #ff8090;
+  --color-marquee: #f4bc4f;
+  --color-exit: #4fcf97;
+
+  --font-sans: 'Sofia Sans Variable', system-ui, sans-serif;
+  --font-display: 'Sofia Sans Extra Condensed Variable', 'Arial Narrow', sans-serif;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background-color: var(--color-ink);
+  }
+
+  body {
+    min-width: 320px;
+    color: var(--color-screen);
+    font-family: var(--font-sans);
+    font-size: 1.0625rem;
+    line-height: 1.55;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 750;
+    line-height: 1;
+    text-wrap: balance;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-marquee);
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* Curved like a cinema screen; shared by the hero and the seat map. */
+@utility projection-screen {
+  border-bottom-left-radius: 50% 2.5rem;
+  border-bottom-right-radius: 50% 2.5rem;
+}
