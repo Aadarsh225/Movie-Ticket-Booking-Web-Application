@@ -1,0 +1,42 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { validate } from '../../middleware/validate.js';
+import { createShow, getShow, listShows, removeShow, updateShow } from '../../services/admin/shows.js';
+import { idParams } from '../movies.js';
+import { pageQuery, patchOf } from './schemas.js';
+
+// Whole paise, from 1 rupee to 1 lakh rupees.
+const price = z.number().int().min(100).max(10_000_000);
+const startsAt = z.iso.datetime({ offset: true }).transform((text) => new Date(text));
+const prices = z.strictObject({ standard: price, premium: price, recliner: price });
+
+const createBody = z.strictObject({ movieId: z.uuid(), screenId: z.uuid(), startsAt, prices });
+const updateBody = patchOf(z.strictObject({ startsAt, prices }));
+const listQuery = z.strictObject({ date: z.iso.date().optional(), movieId: z.uuid().optional(), cinemaId: z.uuid().optional(), ...pageQuery });
+
+export function adminShowsRouter({ db }) {
+  const router = Router();
+
+  router.get('/', validate({ query: listQuery }), async (req, res) => {
+    res.json(await listShows(db, req.valid.query));
+  });
+
+  router.post('/', validate({ body: createBody }), async (req, res) => {
+    res.status(201).json(await createShow(db, req.valid.body));
+  });
+
+  router.get('/:id', validate({ params: idParams }), async (req, res) => {
+    res.json(await getShow(db, req.valid.params.id));
+  });
+
+  router.patch('/:id', validate({ params: idParams, body: updateBody }), async (req, res) => {
+    res.json(await updateShow(db, req.valid.params.id, req.valid.body));
+  });
+
+  router.delete('/:id', validate({ params: idParams }), async (req, res) => {
+    await removeShow(db, req.valid.params.id);
+    res.json({ result: 'deleted' });
+  });
+
+  return router;
+}

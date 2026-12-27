@@ -3,9 +3,9 @@
 One task = one tested commit. A box is ticked only when the work is implemented and its check has been run.
 Design details are in [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
-**Current task:** T12
+**Current task:** T44, the admin dashboard
 **Known errors:** none
-**Next step:** verify Clerk tokens in the API and store users
+**Next step:** build the admin pages; T17 needs a TMDB token, T35 needs Razorpay test keys, T41 needs SMTP details
 
 Every task also requires passing lint, build and existing tests. **Key** marks tasks needing credentials.
 
@@ -42,7 +42,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 ## Phase 6: Cinemas and showtimes
 - [x] **T21** Admin cinema API. *Check: API and authorization tests.*
 - [x] **T22** Admin screen and seat layout API. *Check: invalid and duplicate seats are rejected.*
-- [ ] **T23** Admin showtime API with overlap detection. *Check: overlap, past date and price tests.*
+- [x] **T23** Admin showtime API with overlap detection. *Check: overlap, past date and price tests.*
 - [x] **T24** Public showtime API. *Check: past and inactive shows are hidden; dates follow IST.*
 - [x] **T25** Date, cinema and showtime picker on movie details. *Check: selection opens the right show.*
 

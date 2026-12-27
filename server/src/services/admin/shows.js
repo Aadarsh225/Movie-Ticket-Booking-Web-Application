@@ -1,0 +1,97 @@
+import { and, asc, count, eq, gte, inArray, lt, sql } from 'drizzle-orm';
+import { EXCLUSION_VIOLATION, FOREIGN_KEY_VIOLATIONS, refuse } from '../../db/errors.js';
+import { bookings, cinemas, movies, screens, seats, shows } from '../../db/schema.js';
+import { HttpError } from '../../errors.js';
+import { indianDayRange } from '../../time.js';
+
+const CLEANING_MINUTES = 15;
+const MINUTE = 60_000;
+
+const notFound = () => new HttpError(404, 'SHOW_NOT_FOUND', 'This showtime does not exist.');
+const noOverlap = (query) => refuse(EXCLUSION_VIOLATION, query, 409, 'SHOW_OVERLAP', 'Another show is using this screen at that time, including 15 minutes for cleaning.');
+
+const priceColumns = (prices) => (prices ? { standardPrice: prices.standard, premiumPrice: prices.premium, reclinerPrice: prices.recliner } : {});
+
+function schedule(startsAt, runtime) {
+  if (startsAt <= new Date()) throw new HttpError(400, 'SHOW_IN_PAST', 'Choose a start time in the future.');
+  const endsAt = new Date(startsAt.getTime() + runtime * MINUTE);
+  return { startsAt, endsAt, screenFreeAt: new Date(endsAt.getTime() + CLEANING_MINUTES * MINUTE) };
+}
+
+function selectShows(db) {
+  return db
+    .select({
+      id: shows.id,
+      startsAt: shows.startsAt,
+      endsAt: shows.endsAt,
+      prices: { standard: shows.standardPrice, premium: shows.premiumPrice, recliner: shows.reclinerPrice },
+      movie: { id: movies.id, title: movies.title },
+      screen: { id: screens.id, name: screens.name },
+      cinema: { id: cinemas.id, name: cinemas.name, city: cinemas.city },
+      seatCount: sql`(select count(*) from ${seats} where ${seats.screenId} = ${screens.id})`.mapWith(Number),
+      soldSeats: sql`(select count(*) from seat_holds where show_id = ${shows.id} and held_until is null)`.mapWith(Number),
+    })
+    .from(shows)
+    .innerJoin(movies, eq(movies.id, shows.movieId))
+    .innerJoin(screens, eq(screens.id, shows.screenId))
+    .innerJoin(cinemas, eq(cinemas.id, screens.cinemaId));
+}
+
+export async function listShows(db, { date, movieId, cinemaId, page, limit }) {
+  const day = date && indianDayRange(date);
+  const conditions = [movieId && eq(shows.movieId, movieId), cinemaId && eq(screens.cinemaId, cinemaId), day && gte(shows.startsAt, day.start), day && lt(shows.startsAt, day.end)];
+  // Without a date the list starts from today, because old shows are rarely wanted.
+  if (!day) conditions.push(gte(shows.startsAt, new Date()));
+  const where = and(...conditions.filter(Boolean));
+  const [items, [{ total }]] = await Promise.all([
+    selectShows(db).where(where).orderBy(asc(shows.startsAt), asc(shows.id)).limit(limit).offset((page - 1) * limit),
+    db.select({ total: count() }).from(shows).innerJoin(screens, eq(screens.id, shows.screenId)).where(where),
+  ]);
+  return { items, page, pages: Math.ceil(total / limit), total };
+}
+
+export async function getShow(db, id) {
+  const [show] = await selectShows(db).where(eq(shows.id, id));
+  if (!show) throw notFound();
+  return show;
+}
+
+export async function createShow(db, { movieId, screenId, startsAt, prices }) {
+  const id = await db.transaction(async (tx) => {
+    // Conflicts with replacing the layout, so the seats cannot change while the show is added.
+    const [screen] = await tx.select().from(screens).where(eq(screens.id, screenId)).for('key share');
+    const cinema = screen && (await tx.query.cinemas.findFirst({ where: eq(cinemas.id, screen.cinemaId) }));
+    if (!screen?.isActive || !cinema.isActive) throw new HttpError(400, 'SCREEN_NOT_AVAILABLE', 'Choose an active screen in an active cinema.');
+    const movie = await tx.query.movies.findFirst({ where: and(eq(movies.id, movieId), eq(movies.isActive, true)) });
+    if (!movie) throw new HttpError(400, 'MOVIE_NOT_AVAILABLE', 'Choose an active movie.');
+    const seat = await tx.query.seats.findFirst({ where: eq(seats.screenId, screenId) });
+    if (!seat) throw new HttpError(400, 'SCREEN_HAS_NO_SEATS', 'Add seats to this screen first.');
+
+    const [show] = await noOverlap(tx.insert(shows).values({ movieId, screenId, ...schedule(startsAt, movie.runtime), ...priceColumns(prices) }).returning({ id: shows.id }));
+    return show.id;
+  });
+  return getShow(db, id);
+}
+
+export async function updateShow(db, id, { startsAt, prices }) {
+  await db.transaction(async (tx) => {
+    // Creating a booking needs this row too, so a booking sees either the old or the new show, never a mix.
+    const [show] = await tx.select().from(shows).where(eq(shows.id, id)).for('update');
+    if (!show) throw notFound();
+    let times = {};
+    if (startsAt) {
+      const active = await tx.query.bookings.findFirst({ where: and(eq(bookings.showId, id), inArray(bookings.status, ['pending', 'confirmed'])) });
+      if (active) throw new HttpError(409, 'SHOW_HAS_BOOKINGS', 'Customers have booked this show, so its time cannot change.');
+      const movie = await tx.query.movies.findFirst({ where: eq(movies.id, show.movieId) });
+      times = schedule(startsAt, movie.runtime);
+    }
+    await noOverlap(tx.update(shows).set({ ...times, ...priceColumns(prices) }).where(eq(shows.id, id)));
+  });
+  return getShow(db, id);
+}
+
+export async function removeShow(db, id) {
+  const removal = db.delete(shows).where(eq(shows.id, id)).returning({ id: shows.id });
+  const [show] = await refuse(FOREIGN_KEY_VIOLATIONS, removal, 409, 'SHOW_HAS_BOOKINGS', 'This show has bookings, so it cannot be deleted.');
+  if (!show) throw notFound();
+}

@@ -1,6 +1,6 @@
 import { randomInt } from 'node:crypto';
 import { and, asc, count, desc, eq, gt, inArray, not, or } from 'drizzle-orm';
-import { bookings, bookingSeats, seats, users } from '../db/schema.js';
+import { bookings, bookingSeats, seats, shows, users } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import { holdSeats, releaseSeats, seatLabel } from './seats.js';
 import { getBookableShow } from './shows.js';
@@ -27,6 +27,8 @@ export async function createBooking(db, user, { showId, seatIds }) {
     // Bookings by one customer run one at a time, so they cannot hold several sets of seats for a show.
     await tx.select({ id: users.id }).from(users).where(eq(users.id, user.id)).for('update');
 
+    // Waits for an administrator who is changing this show, so the time and prices copied below are current.
+    await tx.select({ id: shows.id }).from(shows).where(eq(shows.id, showId)).for('key share');
     const show = await getBookableShow(tx, showId);
     const chosen = await tx
       .select()
