@@ -6,6 +6,7 @@ export const navigation = [
 
 export const accountNavigation = [
   { to: '/bookings', label: 'My bookings' },
+  { to: '/watchlist', label: 'Watchlist' },
   { to: '/profile', label: 'Profile' },
 ];
 

@@ -1,0 +1,54 @@
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { api } from '../src/lib/api.js';
+import { clerk } from './clerk-mock.jsx';
+import { httpError, mockApi, movie, open, page } from './helpers.jsx';
+
+vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
+beforeEach(() => clerk.reset());
+afterEach(() => vi.restoreAllMocks());
+
+const answers = (saved, items = []) =>
+  mockApi((url) => {
+    if (url.pathname === '/me') return { id: 'u1', role: 'user' };
+    if (url.pathname === '/watchlist') return page(items);
+    if (url.pathname.startsWith('/watchlist/')) return { saved: saved.now };
+    if (url.pathname.endsWith('/shows')) return { items: [] };
+    if (url.pathname.endsWith('/reviews')) return { items: [], pages: 0, total: 0, average: null };
+    return url.pathname.endsWith('/review') ? { review: null, canReview: false } : movie;
+  });
+
+test('a film is saved after a failed try and can be removed again', async () => {
+  clerk.state.signedIn = true;
+  const saved = { now: false };
+  answers(saved);
+  const put = vi.spyOn(api, 'put').mockRejectedValueOnce(httpError(500, 'X', 'Broken'));
+  open('/movies/m1');
+  await userEvent.click(await screen.findByRole('button', { name: 'Add to watchlist' }));
+  expect(await screen.findByText('Broken')).toBeInTheDocument();
+  put.mockImplementation(async () => ({ data: { saved: (saved.now = true) } }));
+  await userEvent.click(screen.getByRole('button', { name: 'Add to watchlist' }));
+  expect(await screen.findByText('Added to your watchlist')).toBeInTheDocument();
+  const remove = vi.spyOn(api, 'delete').mockImplementation(async () => ({ data: { saved: (saved.now = false) } }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Remove from watchlist' }));
+  expect(remove).toHaveBeenCalledWith('/watchlist/m1');
+  expect(await screen.findByRole('button', { name: 'Add to watchlist' })).toBeInTheDocument();
+});
+
+test('visitors are asked to sign in and come back to the film', async () => {
+  answers({ now: false });
+  open('/movies/m1');
+  const link = await screen.findByRole('link', { name: 'Sign in to save' });
+  expect(new URL(link.href).searchParams.get('redirect_url')).toBe(`${window.location.origin}/movies/m1`);
+});
+
+test('the watchlist page lists saved films or explains how to save one', async () => {
+  clerk.state.signedIn = true;
+  answers({}, [movie]);
+  open('/watchlist');
+  expect(await screen.findByRole('link', { name: 'Night Train' })).toHaveAttribute('href', '/movies/m1');
+  answers({});
+  await userEvent.click(screen.getAllByRole('link', { name: 'Home' })[0]);
+  await userEvent.click(screen.getByRole('link', { name: 'Watchlist' }));
+  expect(await screen.findByText('Nothing saved yet')).toBeInTheDocument();
+});

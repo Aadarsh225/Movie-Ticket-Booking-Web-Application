@@ -269,6 +269,20 @@ export const reviews = pgTable(
   (table) => [unique().on(table.movieId, table.userId), check('reviews_rating_range', sql`${table.rating} between 1 and 5`)],
 );
 
+export const watchlist = pgTable(
+  'watchlist',
+  {
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    movieId: uuid()
+      .notNull()
+      .references(() => movies.id, { onDelete: 'cascade' }),
+    createdAt: timestamps.createdAt,
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.movieId] })],
+);
+
 export const bookingRelations = relations(bookings, ({ one, many }) => ({
   user: one(users, { fields: [bookings.userId], references: [users.id] }),
   seats: many(bookingSeats),

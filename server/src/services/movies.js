@@ -4,7 +4,7 @@ import { HttpError } from '../errors.js';
 import { indianDate } from '../time.js';
 import { containsPattern } from './search.js';
 
-const summary = {
+export const movieSummary = {
   id: movies.id,
   title: movies.title,
   genres: movies.genres,
@@ -50,7 +50,7 @@ export async function listMovies(db, { q, genre, language, section, sort, page, 
 
   const [items, [{ total }]] = await Promise.all([
     db
-      .select(summary)
+      .select(movieSummary)
       .from(movies)
       .where(where)
       // The id makes the order stable, so no movie repeats or goes missing between pages.

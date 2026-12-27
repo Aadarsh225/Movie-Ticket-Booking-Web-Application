@@ -3,6 +3,7 @@ import Poster from '../components/movies/Poster.jsx';
 import Rating from '../components/movies/Rating.jsx';
 import Reviews from '../components/movies/Reviews.jsx';
 import Showtimes from '../components/movies/Showtimes.jsx';
+import WatchlistButton from '../components/movies/WatchlistButton.jsx';
 import Button from '../components/ui/Button.jsx';
 import Skeleton from '../components/ui/Skeleton.jsx';
 import { EmptyState, ErrorState } from '../components/ui/StateMessage.jsx';
@@ -106,6 +107,7 @@ export default function MovieDetails() {
             {movie.overview && <p className="mt-6 max-w-prose">{movie.overview}</p>}
             <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
               <Button onClick={showShowtimes}>Book tickets</Button>
+              <WatchlistButton key={movie.id} movieId={movie.id} />
               {movie.trailerUrl && (
                 <a href={movie.trailerUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-semibold text-marquee underline underline-offset-4">
                   Watch the trailer (opens in a new tab)

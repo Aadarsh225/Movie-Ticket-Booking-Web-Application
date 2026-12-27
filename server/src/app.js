@@ -14,6 +14,7 @@ import { meRouter } from './routes/me.js';
 import { moviesRouter } from './routes/movies.js';
 import { paymentsRouter } from './routes/payments.js';
 import { showsRouter } from './routes/shows.js';
+import { watchlistRouter } from './routes/watchlist.js';
 import { paymentWebhook } from './routes/webhooks.js';
 import { createEmails } from './services/emails.js';
 
@@ -47,6 +48,7 @@ export function createApp({ env, db, gateway, tmdb, mailer, loadProfile }) {
 
   app.use('/api/me', signedIn, meRouter({ db, loadProfile }));
   app.use('/api/bookings', signedIn, bookingsRouter({ db, gateway, emails }));
+  app.use('/api/watchlist', signedIn, watchlistRouter({ db }));
   app.use('/api/payments', signedIn, paymentsRouter({ db, gateway, emails }));
   app.use('/api/demo-gateway', signedIn, demoGatewayRouter({ db, gateway }));
   // Everything below /api/admin is refused here, before any admin route is reached.

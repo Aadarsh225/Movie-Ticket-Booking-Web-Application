@@ -12,6 +12,7 @@ A full-stack platform for finding movies, choosing cinema seats and paying for t
 - Use promo codes, and cancel a paid booking for a refund up to 2 hours before the show
 - View booking history and print a ticket with a QR code
 - Get a confirmation email after paying, a reminder 3 hours before the show, and a notice if the booking is cancelled
+- Save films to a watchlist
 - Rate and review films you have watched
 - As an administrator: manage movies, cinemas, screens, showtimes, bookings, promo codes and users, check tickets in, remove reviews, import films from TMDB and see revenue
 

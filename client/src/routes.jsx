@@ -11,6 +11,7 @@ import Movies from './pages/Movies.jsx';
 import NotFound from './pages/NotFound.jsx';
 import Profile from './pages/Profile.jsx';
 import SeatSelection from './pages/SeatSelection.jsx';
+import Watchlist from './pages/Watchlist.jsx';
 
 // Admin pages are downloaded only when opened, so customers do not wait for them.
 const page =
@@ -42,6 +43,7 @@ export const routes = [
                 // Clerk adds its own tabs below this address.
                 children: [
                   { path: 'profile/*', element: <Profile /> },
+                  { path: 'watchlist', element: <Watchlist /> },
                   { path: 'bookings', element: <Bookings /> },
                   { path: 'bookings/:id', element: <BookingDetails /> },
                 ],

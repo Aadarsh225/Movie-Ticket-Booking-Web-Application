@@ -15,24 +15,24 @@ export default function Header() {
 
   return (
     <header className="print:hidden sticky top-0 z-40 bg-ink">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-3 md:gap-x-6 px-4 py-2 sm:px-6">
-        <Link to="/" onClick={close} className="flex min-h-11 min-w-0 flex-1 items-center font-display text-2xl leading-none font-extrabold sm:text-3xl md:flex-none">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-3 lg:gap-x-6 px-4 py-2 sm:px-6">
+        <Link to="/" onClick={close} className="flex min-h-11 min-w-0 flex-1 items-center font-display text-2xl leading-none font-extrabold sm:text-3xl lg:flex-none">
           Movie Ticket Booking
         </Link>
-        <div className="flex items-center gap-2 md:order-last">
+        <div className="flex items-center gap-2 lg:order-last">
           <AccountMenu />
           <button
             type="button"
             onClick={() => setOpen(!open)}
             aria-expanded={open}
             aria-controls="main-navigation"
-            className="min-h-11 rounded-md px-3 font-medium md:hidden"
+            className="min-h-11 rounded-md px-3 font-medium lg:hidden"
           >
             {open ? 'Close' : 'Menu'}
           </button>
         </div>
-        <nav id="main-navigation" aria-label="Main" className={`${open ? 'block' : 'hidden'} w-full pb-2 md:ml-auto md:block md:w-auto md:pb-0`}>
-          <ul className="flex flex-col md:flex-row md:gap-2">
+        <nav id="main-navigation" aria-label="Main" className={`${open ? 'block' : 'hidden'} w-full pb-2 lg:ml-auto lg:block lg:w-auto lg:pb-0`}>
+          <ul className="flex flex-col lg:flex-row lg:gap-2">
             {links.map(({ to, label }) => (
               <li key={to}>
                 <NavLink to={to} end={to === '/'} onClick={close} className={linkClass}>
