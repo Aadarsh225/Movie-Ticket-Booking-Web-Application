@@ -29,7 +29,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T11** Clerk provider, sign-up, login, logout. **Key: Clerk.** *Check: real sign-up and login.*
 - [x] **T12** Backend token verification, user sync, `/api/me`. *Check: missing or invalid token gives 401.*
 - [x] **T13** Admin check and `make-admin` script. *Check: customer gets 403, admin gets through.*
-- [ ] **T14** Axios token handling, user context, protected customer and admin routes. *Check: each role is redirected correctly.*
+- [x] **T14** Axios token handling, user context, protected customer and admin routes. *Check: each role is redirected correctly.*
 
 ## Phase 5: Movies
 - [x] **T15** Public movie API: list, details, search, filters, paging. *Check: API tests.*

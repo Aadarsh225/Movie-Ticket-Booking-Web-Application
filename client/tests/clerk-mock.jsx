@@ -22,3 +22,9 @@ export const ClerkFailed = ({ children }) => (clerk.state.status === 'failed' ? 
 export const SignIn = ({ path }) => (clerk.state.status === 'ready' ? <form aria-label={`Sign in at ${path}`} /> : null);
 export const SignUp = ({ path }) => (clerk.state.status === 'ready' ? <form aria-label={`Sign up at ${path}`} /> : null);
 export const UserButton = () => <button>Open account menu</button>;
+
+const getToken = async () => 'token-1';
+export function useAuth() {
+  const { status, signedIn } = clerk.state;
+  return { isLoaded: status === 'ready', isSignedIn: signedIn, userId: signedIn ? 'user_1' : null, getToken };
+}
