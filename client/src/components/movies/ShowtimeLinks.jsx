@@ -1,6 +1,13 @@
 import { Link } from 'react-router';
 import { formatPrice, formatShowTime } from '../../lib/format.js';
 
+function Availability({ show }) {
+  const left = show.seatCount - show.takenSeats;
+  if (left <= 0) return <span className="block text-sm font-semibold text-blush">Sold out</span>;
+  if (left <= show.seatCount * 0.2) return <span className="block text-sm font-semibold text-marquee">Filling fast, {left} left</span>;
+  return null;
+}
+
 // Start times that lead to the seats.
 export default function ShowtimeLinks({ shows }) {
   return (
@@ -12,6 +19,8 @@ export default function ShowtimeLinks({ shows }) {
             <span className="block text-sm text-haze">
               {show.screen.name}, from {formatPrice(Math.min(...Object.values(show.prices)))}
             </span>
+            {/* Still a link when sold out, because an unpaid seat may become free again. */}
+            <Availability show={show} />
           </Link>
         </li>
       ))}

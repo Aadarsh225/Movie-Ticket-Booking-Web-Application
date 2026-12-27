@@ -1,5 +1,6 @@
 import request from 'supertest';
 import { afterAll, beforeEach, expect, test } from 'vitest';
+import { seatHolds } from '../src/db/schema.js';
 import { indianDate, indianDayRange } from '../src/time.js';
 import { factories, inHours } from './factories.js';
 import { testApp } from './test-app.js';
@@ -69,4 +70,17 @@ test('invalid dates and unknown movies are rejected', async () => {
   const movie = await make.movie();
   await request(app).get(`/api/movies/${movie.id}/shows?date=2027-02-30`).expect(400);
   await request(app).get('/api/movies/00000000-0000-4000-8000-000000000000/shows').expect(404);
+});
+
+test('a showtime tells how many seats are taken, without holds that have ended', async () => {
+  const screen = await make.screen(await make.cinema());
+  const movie = await make.movie();
+  const show = await make.show(movie, screen);
+  const list = await make.seats(screen, [1, 2, 3, 4].map((number) => ({ row: 'A', number })));
+  const booking = await make.booking(await make.user(), show);
+  const hold = (seat, heldUntil) => ({ showId: show.id, seatId: seat.id, bookingId: booking.id, heldUntil });
+  await db.insert(seatHolds).values([hold(list[0], null), hold(list[1], inHours(1)), hold(list[2], inHours(-1))]);
+  await make.seats(await make.screen(await make.cinema()), [{ row: 'A', number: 1 }]);
+  const { body } = await request(app).get(`/api/movies/${movie.id}/shows`).expect(200);
+  expect(body.items).toMatchObject([{ seatCount: 4, takenSeats: 2 }]);
 });

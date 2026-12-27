@@ -56,3 +56,11 @@ test('a cinema without shows and an unknown cinema are explained', async () => {
   open('/cinemas/k9');
   expect(await screen.findByRole('heading', { level: 1, name: 'Cinema not found' })).toBeInTheDocument();
 });
+
+test('showtimes that are nearly or completely full say so', async () => {
+  const at = (id, takenSeats) => ({ ...show, id, takenSeats });
+  mockApi(() => ({ ...regal, shows: [at('s1', 79), at('s2', 80), at('s3', 100)] }));
+  open('/cinemas/k1');
+  const links = await screen.findAllByRole('link', { name: /from ₹200/ });
+  expect(links.map((link) => link.textContent.match(/₹200(.*)/)[1])).toEqual(['', 'Filling fast, 20 left', 'Sold out']);
+});

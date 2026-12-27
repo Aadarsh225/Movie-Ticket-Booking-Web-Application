@@ -45,6 +45,8 @@ export const show = {
   endsAt: '2027-01-10T15:05:00.000Z',
   prices: { standard: 20000, premium: 30050, recliner: 45000 },
   screen: { id: 'c1', name: 'Screen 1' },
+  seatCount: 100,
+  takenSeats: 0,
   cinema: { id: 'k1', name: 'Regal', city: 'Bhubaneswar', address: '1 Main Road' },
   movie: { id: 'm1', title: 'Night Train', posterUrl: null, runtime: 125, language: 'hi' },
 };

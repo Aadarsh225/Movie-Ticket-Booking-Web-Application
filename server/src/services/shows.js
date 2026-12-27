@@ -1,5 +1,5 @@
-import { and, asc, eq, gt, gte, lt } from 'drizzle-orm';
-import { cinemas, movies, screens, shows } from '../db/schema.js';
+import { and, asc, eq, gt, gte, lt, sql } from 'drizzle-orm';
+import { cinemas, movies, screens, seatHolds, seats, shows } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import { indianDayRange } from '../time.js';
 import { getMovie } from './movies.js';
@@ -10,6 +10,9 @@ const showDetails = {
   endsAt: shows.endsAt,
   prices: { standard: shows.standardPrice, premium: shows.premiumPrice, recliner: shows.reclinerPrice },
   screen: { id: screens.id, name: screens.name },
+  seatCount: sql`(select count(*) from ${seats} where ${seats.screenId} = ${screens.id})`.mapWith(Number),
+  // Paid seats have no end time; an unpaid hold counts until its time is up.
+  takenSeats: sql`(select count(*) from ${seatHolds} where ${seatHolds.showId} = ${shows.id} and (${seatHolds.heldUntil} is null or ${seatHolds.heldUntil} > now()))`.mapWith(Number),
   cinema: { id: cinemas.id, name: cinemas.name, city: cinemas.city, address: cinemas.address },
 };
 
