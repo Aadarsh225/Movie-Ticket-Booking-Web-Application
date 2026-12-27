@@ -17,3 +17,12 @@ export function formatRuntime(minutes) {
 
 // Release dates are plain calendar days, so they must not shift with the visitor's time zone.
 export const formatReleaseDate = (date) => releaseDate.format(new Date(`${date}T00:00:00Z`));
+
+const rupees = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', trailingZeroDisplay: 'stripIfInteger' });
+const showDay = new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
+const showTime = new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
+
+export const formatPrice = (paise) => rupees.format(paise / 100);
+// Showtimes are always in cinema time, wherever the visitor is.
+export const formatShowDay = (instant) => showDay.format(new Date(instant));
+export const formatShowTime = (instant) => showTime.format(new Date(instant));

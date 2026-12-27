@@ -11,7 +11,7 @@ afterEach(() => vi.restoreAllMocks());
 test('details show every fact, the cast and the trailer', async () => {
   mockApi(() => ({ ...movie, trailerUrl: 'https://video.example/t', cast: [{ name: 'Asha Rao', character: 'Driver', imageUrl: null }] }));
   open('/movies/m1');
-  expect(screen.getByRole('status')).toHaveTextContent('Loading the movie');
+  expect(screen.getByText('Loading the movie')).toBeInTheDocument();
   expect(await screen.findByRole('heading', { level: 1, name: 'Night Train' })).toBeInTheDocument();
   for (const text of ['1 December 2026', '2 h 5 min', 'Hindi', 'Drama, Thriller', 'Asha Rao', 'Driver', 'Rated 7.8 out of 10']) {
     expect(screen.getByText(text)).toBeInTheDocument();

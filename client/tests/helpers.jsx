@@ -1,12 +1,17 @@
 import { render } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
+import ToastProvider from '../src/context/ToastProvider.jsx';
 import { api } from '../src/lib/api.js';
 import { routes } from '../src/routes.jsx';
 
 export function open(path) {
   window.scrollTo = vi.fn();
   const router = createMemoryRouter(routes, { initialEntries: [path] });
-  render(<RouterProvider router={router} />);
+  render(
+    <ToastProvider>
+      <RouterProvider router={router} />
+    </ToastProvider>,
+  );
   return router;
 }
 
@@ -33,3 +38,15 @@ export const movie = {
   trailerUrl: null,
   cast: [],
 };
+
+export const show = {
+  id: 's1',
+  startsAt: '2027-01-10T13:00:00.000Z',
+  endsAt: '2027-01-10T15:05:00.000Z',
+  prices: { standard: 20000, premium: 30050, recliner: 45000 },
+  screen: { id: 'c1', name: 'Screen 1' },
+  cinema: { id: 'k1', name: 'Regal', city: 'Bhubaneswar', address: '1 Main Road' },
+  movie: { id: 'm1', title: 'Night Train', posterUrl: null, runtime: 125, language: 'hi' },
+};
+
+export const seat = (label, extra) => ({ id: label, row: label[0], number: Number(label.slice(1)), category: 'standard', available: true, ...extra });

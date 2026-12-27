@@ -6,6 +6,7 @@ import Home from './pages/Home.jsx';
 import MovieDetails from './pages/MovieDetails.jsx';
 import Movies from './pages/Movies.jsx';
 import NotFound from './pages/NotFound.jsx';
+import SeatSelection from './pages/SeatSelection.jsx';
 
 export const routes = [
   {
@@ -22,6 +23,7 @@ export const routes = [
               { index: true, element: <Home /> },
               { path: 'movies', element: <Movies /> },
               { path: 'movies/:id', element: <MovieDetails /> },
+              { path: 'shows/:id', element: <SeatSelection /> },
               // Clerk adds its own steps below these addresses.
               { path: 'sign-in/*', element: <AuthPage key="sign-in" mode="sign-in" /> },
               { path: 'sign-up/*', element: <AuthPage key="sign-up" mode="sign-up" /> },

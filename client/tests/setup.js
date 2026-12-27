@@ -7,3 +7,7 @@ HTMLDialogElement.prototype.showModal ??= function showModal() {
 HTMLDialogElement.prototype.close ??= function close() {
   this.open = false;
 };
+
+// jsdom lacks CSS.escape.
+globalThis.CSS ??= {};
+CSS.escape ??= (value) => value.replace(/[^\w-]/g, '\\$&');
