@@ -1,14 +1,43 @@
 import AdminPage from '../../components/admin/AdminPage.jsx';
 import Loaded from '../../components/admin/Loaded.jsx';
 import Table from '../../components/admin/Table.jsx';
-import { formatShowTime, indianDate } from '../../lib/format.js';
+import { formatPrice, formatShowTime, indianDate } from '../../lib/format.js';
 import { useApi } from '../../lib/useApi.js';
 
+const countFormat = new Intl.NumberFormat('en-IN');
+
+const tiles = (stats) => [
+  ['Revenue today', formatPrice(stats.today.revenue)],
+  ['Tickets sold today', countFormat.format(stats.today.tickets)],
+  ['Total revenue', formatPrice(stats.total.revenue)],
+  ['Total tickets sold', countFormat.format(stats.total.tickets)],
+  ['Paid bookings', countFormat.format(stats.total.bookings)],
+  ['Customers', countFormat.format(stats.customers)],
+  ['Active movies', countFormat.format(stats.activeMovies)],
+  ['Upcoming showtimes', countFormat.format(stats.upcomingShows)],
+];
+
 export default function Overview() {
+  const stats = useApi('/admin/reports/stats');
   const shows = useApi(`/admin/shows?date=${indianDate(new Date())}&limit=100`);
   return (
     <AdminPage title="Overview">
-      <h2 className="mb-4 text-3xl">Showing today</h2>
+      <Loaded request={stats}>
+        {(data) => (
+          <>
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-6 rounded-xl bg-midnight p-6 xl:grid-cols-4">
+              {tiles(data).map(([label, value]) => (
+                <div key={label} className="flex flex-col-reverse justify-end">
+                  <dt className="text-haze">{label}</dt>
+                  <dd className="font-display text-4xl font-bold">{value}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="mt-3 text-sm text-haze">Revenue leaves out refunds and unpaid bookings.</p>
+          </>
+        )}
+      </Loaded>
+      <h2 className="mt-10 mb-4 text-3xl">Showing today</h2>
       <Loaded request={shows}>
         {({ items }) =>
           items.length === 0 ? (

@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { clerk } from './clerk-mock.jsx';
 import { adminShow, httpError, mockAdminApi, mockApi, open, page } from './helpers.jsx';
 
@@ -9,12 +10,23 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
+const stats = {
+  total: { revenue: 1234567800, bookings: 1500, tickets: 4200 },
+  today: { revenue: 50050, bookings: 1, tickets: 2 },
+  customers: 9,
+  activeMovies: 12,
+  upcomingShows: 40,
+};
+const answer = (url) => (url.pathname === '/admin/reports/stats' ? stats : page([adminShow]));
+
 test('administrators see the admin link and the shows of today', async () => {
-  mockAdminApi(() => page([adminShow]));
+  mockAdminApi(answer);
   open('/admin');
   const table = await screen.findByRole('region', { name: 'Showing today' });
   expect(within(table).getByText('23 of 126')).toBeInTheDocument();
   expect(within(table).getByText('6:30 pm')).toBeInTheDocument();
+  expect(screen.getByText('Revenue today').parentElement).toHaveTextContent('₹500.50');
+  expect(screen.getByText('Total revenue').parentElement).toHaveTextContent('₹1,23,45,678');
   expect(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Admin' })).toBeInTheDocument();
 });
 
@@ -26,8 +38,13 @@ test('customers see neither the link nor the page, and nothing is requested', as
   expect(get.mock.calls.map(([url]) => url)).toEqual(['/me']);
 });
 
-test('a failed request offers a retry', async () => {
-  mockAdminApi(() => Promise.reject(httpError(500, 'X', 'Broken')));
+test('one failed part can be retried while the rest stays usable', async () => {
+  let working = false;
+  mockAdminApi((url) => (url.pathname === '/admin/shows' || working ? answer(url) : Promise.reject(httpError(500, 'X', 'Broken'))));
   open('/admin');
   expect(await screen.findByRole('alert')).toHaveTextContent('Broken');
+  expect(await screen.findByRole('region', { name: 'Showing today' })).toBeInTheDocument();
+  working = true;
+  await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+  expect(await screen.findByText('Total revenue')).toBeInTheDocument();
 });

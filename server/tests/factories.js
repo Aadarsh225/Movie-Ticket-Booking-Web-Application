@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { bookings, cinemas, movies, screens, seats, shows, users } from '../src/db/schema.js';
+import { bookings, cinemas, movies, payments, screens, seats, shows, users } from '../src/db/schema.js';
 
 const MINUTE = 60_000;
 export const inHours = (hours) => new Date(Date.now() + hours * 60 * MINUTE);
@@ -42,5 +42,7 @@ export function factories(db) {
         startsAt: show.startsAt,
         ...values,
       }),
+    payment: (booking, values) =>
+      insert(payments, { bookingId: booking.id, orderId: randomUUID(), paymentId: randomUUID(), amount: booking.total, status: 'paid', ...values }),
   };
 }
