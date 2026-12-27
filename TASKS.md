@@ -53,7 +53,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T29** Price summary and 5-second refresh. *Check: a seat taken in another browser updates and is deselected.*
 
 ## Phase 8: Bookings
-- [ ] **T30** Create booking with server-side pricing and reference. *Check: tampered seats or prices are rejected.*
+- [x] **T30** Create booking with server-side pricing and reference. *Check: tampered seats or prices are rejected.*
 - [ ] **T31** Booking list, details and unpaid cancellation API. *Check: another customer's booking is inaccessible.*
 - [ ] **T32** Review page with hold countdown. *Check: conflict, expiry and cancel paths.*
 - [ ] **T33** Booking history and details pages. *Check: upcoming and past bookings are separated correctly.*
