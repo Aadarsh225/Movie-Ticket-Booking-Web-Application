@@ -1,8 +1,8 @@
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull } from 'drizzle-orm';
 import { bookings, bookingSeats, payments } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import { getBooking } from './bookings.js';
-import { holdSeats } from './seats.js';
+import { holdSeats, releaseSeats } from './seats.js';
 
 // Starts paying for a booking. The amount comes only from the booking, never from the request.
 export async function startPayment(db, gateway, user, bookingId) {
@@ -28,7 +28,8 @@ export async function startPayment(db, gateway, user, bookingId) {
 }
 
 // Records a payment the gateway has vouched for. Safe to repeat and to run twice at once.
-export async function settlePayment(db, { orderId, paymentId }) {
+// When the booking cannot be honoured any more, the money goes back.
+export async function settlePayment(db, gateway, { orderId, paymentId }) {
   const known = await db.query.payments.findFirst({ where: eq(payments.orderId, orderId) });
   if (!known) throw new HttpError(404, 'PAYMENT_NOT_FOUND', 'This payment was not found.');
 
@@ -45,8 +46,36 @@ export async function settlePayment(db, { orderId, paymentId }) {
 
     if (await secureSeats(tx, booking)) {
       await tx.update(bookings).set({ status: 'confirmed', confirmedAt: new Date() }).where(eq(bookings.id, booking.id));
+      return;
     }
+    // A booking confirmed by another payment stays as it is; only this extra payment is returned.
+    if (booking.status !== 'confirmed') await cancelAndRelease(tx, booking.id);
+    await tx.update(payments).set({ refundRequestedAt: new Date() }).where(eq(payments.id, known.id));
   });
+  await issueRefunds(db, gateway, eq(payments.id, known.id));
+}
+
+async function cancelAndRelease(tx, bookingId) {
+  await tx.update(bookings).set({ status: 'cancelled' }).where(eq(bookings.id, bookingId));
+  await releaseSeats(tx, bookingId);
+}
+
+// Pays back what is due. The request is stored first, so a refund that fails here can be tried again later.
+export async function issueRefunds(db, gateway, only) {
+  const due = and(eq(payments.status, 'paid'), isNotNull(payments.refundRequestedAt), only);
+  for (const { id } of await db.select({ id: payments.id }).from(payments).where(due)) {
+    try {
+      await db.transaction(async (tx) => {
+        // Holding the lock while the gateway works keeps a second attempt from starting.
+        const [payment] = await tx.select().from(payments).where(and(eq(payments.id, id), due)).for('update');
+        if (!payment) return;
+        const refund = await gateway.refund({ paymentId: payment.paymentId, amount: payment.amount });
+        await tx.update(payments).set({ status: 'refunded', refundId: refund.id }).where(eq(payments.id, id));
+      });
+    } catch (error) {
+      console.error(`Refund of payment ${id} failed and stays due:`, error.message);
+    }
+  }
 }
 
 // Makes the seats permanent. After the time ran out this still works, unless someone else took a seat or the show began.
@@ -69,7 +98,7 @@ async function secureSeats(tx, booking) {
 export async function verifyPayment(db, gateway, user, { orderId, paymentId, signature }) {
   if (!gateway.isPaymentGenuine({ orderId, paymentId, signature })) throw new HttpError(400, 'INVALID_SIGNATURE', 'This payment could not be verified.');
   const bookingId = await ownBookingId(db, user, orderId);
-  await settlePayment(db, { orderId, paymentId });
+  await settlePayment(db, gateway, { orderId, paymentId });
   return getBooking(db, user, bookingId);
 }
 

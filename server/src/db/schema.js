@@ -210,6 +210,8 @@ export const payments = pgTable(
     refundId: text().unique(),
     amount: integer().notNull(),
     status: paymentStatus().notNull().default('pending'),
+    // Set when the money must go back; the status becomes refunded once the gateway has done it.
+    refundRequestedAt: instant(),
     ...timestamps,
   },
   (table) => [
@@ -219,7 +221,8 @@ export const payments = pgTable(
   ],
 );
 
-export const bookingRelations = relations(bookings, ({ many }) => ({ seats: many(bookingSeats) }));
+export const bookingRelations = relations(bookings, ({ many }) => ({ seats: many(bookingSeats), payments: many(payments) }));
+export const paymentRelations = relations(payments, ({ one }) => ({ booking: one(bookings, { fields: [payments.bookingId], references: [bookings.id] }) }));
 export const bookingSeatRelations = relations(bookingSeats, ({ one }) => ({
   booking: one(bookings, { fields: [bookingSeats.bookingId], references: [bookings.id] }),
 }));

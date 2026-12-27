@@ -1,9 +1,9 @@
-import { and, asc, count, desc, eq, gt, gte, lt, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, gte, isNull, lt, sql } from 'drizzle-orm';
 import { bookings, bookingSeats, cinemas, movies, payments, screens, shows, users } from '../../db/schema.js';
 import { indianDate, indianDayRange } from '../../time.js';
 
 // Revenue is money kept: paid, not refunded, and for a booking that was confirmed.
-const earned = and(eq(payments.status, 'paid'), eq(bookings.status, 'confirmed'));
+const earned = and(eq(payments.status, 'paid'), eq(bookings.status, 'confirmed'), isNull(payments.refundRequestedAt));
 
 const totals = {
   revenue: sql`coalesce(sum(${payments.amount}), 0)`.mapWith(Number),

@@ -1,7 +1,8 @@
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
-import { afterAll, beforeEach, expect, test } from 'vitest';
+import { afterAll, beforeEach, expect, test, vi } from 'vitest';
 import { bookings, payments, seatHolds } from '../src/db/schema.js';
+import { issueRefunds, settlePayment } from '../src/services/payments.js';
 import { factories, inHours } from './factories.js';
 import { as, demoGateway, testApp } from './test-app.js';
 import { connectTestDb } from './test-db.js';
@@ -134,4 +135,75 @@ test('an interrupted settlement leaves nothing half done and succeeds later', as
   expect((await paymentRow(orderId)).status).toBe('pending');
   expect((await db.select().from(seatHolds)).every((hold) => hold.heldUntil)).toBe(true);
   expect((await verify(approval).expect(200)).body.status).toBe('confirmed');
+});
+
+// The demo gateway with its refunds counted, and failing `failures` times first.
+function countingGateway(failures = 0) {
+  const refunds = [];
+  let left = failures;
+  const refund = async (payment) => {
+    if (left > 0) {
+      left -= 1;
+      throw new Error('Gateway is down');
+    }
+    refunds.push(payment);
+    return demoGateway.refund(payment);
+  };
+  return { gateway: { ...demoGateway, refund }, refunds };
+}
+const settle = (gateway, { orderId, paymentId }) => settlePayment(db, gateway, { orderId, paymentId });
+
+test('when the seats were resold, the late payment is refunded exactly once', async () => {
+  const late = await book();
+  const approval = await pay(await start(late));
+  await setBooking(late, { expiresAt: inHours(-1) });
+  await db.update(seatHolds).set({ heldUntil: inHours(-1) });
+  // Someone else takes one of the two seats and pays.
+  const { body: other } = await post('/bookings', { showId: show.id, seatIds: [seats[0].id] }, 'ravi').expect(201);
+  await verify(await pay(await start(other.id, 'ravi'), 'ravi'), 'ravi').expect(200);
+
+  const { gateway, refunds } = countingGateway();
+  await Promise.all(Array.from({ length: 5 }, () => settle(gateway, approval)));
+  expect(refunds).toEqual([{ paymentId: approval.paymentId, amount: 50000 }]);
+  expect(await paymentRow(approval.orderId)).toMatchObject({ status: 'refunded', refundId: expect.any(String) });
+  expect((await verify(approval).expect(200)).body).toMatchObject({ status: 'cancelled', refund: 'done' });
+  // The other customer keeps the seat, and the seat nobody paid for is free.
+  expect(await db.select().from(seatHolds)).toMatchObject([{ seatId: seats[0].id, bookingId: other.id, heldUntil: null }]);
+});
+
+test('paying a cancelled booking, or one whose show has begun, returns the money', async () => {
+  for (const change of [{ status: 'cancelled' }, { expiresAt: inHours(-1), startsAt: inHours(-0.5) }]) {
+    const id = await book();
+    const approval = await pay(await start(id));
+    await setBooking(id, change);
+    expect((await verify(approval).expect(200)).body).toMatchObject({ status: 'cancelled', refund: 'done' });
+  }
+  expect(await db.select().from(seatHolds)).toEqual([]);
+});
+
+test('a second payment for a confirmed booking is returned and the booking stays', async () => {
+  const id = await book();
+  const first = await start(id);
+  await post('/demo-gateway/pay', { orderId: first, approve: false });
+  await verify(await pay(await start(id))).expect(200);
+  await verify(demoGateway.approve(first)).expect(200);
+  expect((await paymentRow(first)).status).toBe('refunded');
+  expect((await bookingRow(id)).status).toBe('confirmed');
+  expect(await db.select().from(seatHolds)).toHaveLength(2);
+});
+
+test('a refund that fails stays due and can be repeated', async () => {
+  const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const id = await book();
+  const approval = await pay(await start(id));
+  await setBooking(id, { status: 'cancelled' });
+  const { gateway, refunds } = countingGateway(1);
+  await settle(gateway, approval);
+  expect((await request(app).get(`/api/bookings/${id}`).set(as('asha'))).body.refund).toBe('due');
+  await issueRefunds(db, gateway);
+  await issueRefunds(db, gateway);
+  expect(refunds).toHaveLength(1);
+  expect((await paymentRow(approval.orderId)).status).toBe('refunded');
+  expect(logged).toHaveBeenCalledOnce();
+  logged.mockRestore();
 });

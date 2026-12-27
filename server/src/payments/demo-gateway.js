@@ -25,5 +25,10 @@ export function createDemoGateway(secret) {
       const paymentId = `pay_${sign(`id|${orderId}`).slice(0, 24)}`;
       return { orderId, paymentId, signature: sign(`payment|${orderId}|${paymentId}`) };
     },
+
+    // Refunding a payment again gives the same refund, so a retry after a crash never pays twice.
+    async refund({ paymentId }) {
+      return { id: `refund_${sign(`refund|${paymentId}`).slice(0, 24)}` };
+    },
   };
 }
