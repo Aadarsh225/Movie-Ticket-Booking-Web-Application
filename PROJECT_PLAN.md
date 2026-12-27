@@ -146,7 +146,7 @@ Schema changes are made only through committed migrations.
 | Cancelled | Customer cancels before paying or up to 2 hours before the show, admin cancels, or a late payment is refunded |
 | Expired | Hold ran out without payment |
 
-A promo code can be added while the booking is `Pending` and before a payment starts. The server alone calculates the discount.
+A promo code can be added while the booking is `Pending`; orders opened at the old price are closed. The server alone calculates the discount.
 Staff check a confirmed booking in once, by its reference or QR code.
 
 Payment statuses are `Pending`, `Paid`, `Failed` and `Refunded`. A failed attempt can be retried until the hold expires.

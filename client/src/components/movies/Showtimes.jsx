@@ -65,7 +65,7 @@ export default function Showtimes({ movieId }) {
   const { data, error, loading, reload } = useApi(`/movies/${movieId}/shows`);
 
   return (
-    <section id="showtimes" tabIndex={-1} aria-labelledby="showtimes-title" className="mx-auto max-w-7xl scroll-mt-16 px-4 pt-14 outline-none sm:px-6">
+    <section id="showtimes" tabIndex={-1} aria-labelledby="showtimes-title" className="mx-auto max-w-7xl px-4 pt-14 outline-none sm:px-6">
       <h2 id="showtimes-title" className="mb-6 text-4xl">
         Showtimes
       </h2>

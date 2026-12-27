@@ -91,7 +91,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T62** Movie reviews. *Check: only customers whose show has begun can review.*
 
 ## Phase 12: Testing and security
-- [ ] **T52** Full customer and admin journeys in a browser. *Check: findings fixed and rerun.*
+- [x] **T52** Full customer and admin journeys in a browser. *Check: findings fixed and rerun.*
 - [ ] **T53** Security review and dependency audit. *Check: findings fixed or documented.*
 - [ ] **T54** Accessibility and responsive review. *Check: main flows work by keyboard and at three widths.*
 

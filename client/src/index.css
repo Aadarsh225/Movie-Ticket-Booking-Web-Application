@@ -25,6 +25,8 @@
   html {
     color-scheme: dark;
     background-color: var(--color-ink);
+    /* Keeps fields and headings clear of the fixed header when the page jumps to them. */
+    scroll-padding-top: 6rem;
   }
 
   body {
