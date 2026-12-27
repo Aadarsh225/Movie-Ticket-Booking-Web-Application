@@ -188,6 +188,7 @@ export const bookings = pgTable(
     confirmationSentAt: instant(),
     reminderSentAt: instant(),
     cancellationSentAt: instant(),
+    reviewRequestSentAt: instant(),
     // Copied when booking so later edits cannot change a customer's history.
     movieTitle: text().notNull(),
     moviePosterUrl: text(),

@@ -1,6 +1,7 @@
-import { and, asc, eq, exists, gt, isNull, lt, lte, sql } from 'drizzle-orm';
-import { bookings, movies, payments, seatAlerts, users, watchlist } from '../db/schema.js';
-import { cancellationEmail, confirmationEmail, openingEmail, reminderEmail, seatsFreeEmail } from '../email/templates.js';
+import { and, asc, eq, exists, gt, isNotNull, isNull, lt, lte, notExists, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
+import { bookings, movies, payments, reviews, seatAlerts, shows, users, watchlist } from '../db/schema.js';
+import { cancellationEmail, confirmationEmail, openingEmail, reminderEmail, reviewRequestEmail, seatsFreeEmail } from '../email/templates.js';
 import { alertOf, listAlertsDue } from './alerts.js';
 import { hasUpcomingShow } from './movies.js';
 import { listMovieShows } from './shows.js';
@@ -10,7 +11,26 @@ const BATCH = 50;
 
 const isUpcomingTicket = (now) => and(eq(bookings.status, 'confirmed'), gt(bookings.startsAt, new Date(now)));
 
-// What is sent about a booking, and when. `sentAt` is the column that remembers it.
+// The customer has neither reviewed the film nor been asked before, perhaps after another visit.
+function notYetReviewed(db) {
+  const asked = alias(bookings, 'asked');
+  const askedShow = alias(shows, 'asked_show');
+  const one = { one: sql`1` };
+  const film = sql`(select movie_id from shows where shows.id = ${bookings.showId})`;
+  return and(
+    exists(db.select(one).from(movies).where(and(eq(movies.id, film), eq(movies.isActive, true)))),
+    notExists(db.select(one).from(reviews).where(and(eq(reviews.userId, bookings.userId), eq(reviews.movieId, film)))),
+    notExists(
+      db
+        .select(one)
+        .from(asked)
+        .innerJoin(askedShow, eq(askedShow.id, asked.showId))
+        .where(and(eq(asked.userId, bookings.userId), eq(askedShow.movieId, film), isNotNull(asked.reviewRequestSentAt))),
+    ),
+  );
+}
+
+// What is sent about a booking, and when. `sentAt` is the column that remembers it, and `path` the page it links to.
 const kinds = [
   // After a day the customer has long seen the ticket on the site, so an old failure is dropped.
   { sentAt: 'confirmationSentAt', write: confirmationEmail, due: (now) => and(isUpcomingTicket(now), gt(bookings.confirmedAt, new Date(now - 24 * HOUR))) },
@@ -35,6 +55,13 @@ const kinds = [
         ),
       ),
   },
+  {
+    sentAt: 'reviewRequestSentAt',
+    write: reviewRequestEmail,
+    path: (booking) => `/movies/${booking.show.movieId}#reviews`,
+    // The day after the show; after three days the film is no longer fresh.
+    due: (now, db) => and(eq(bookings.status, 'confirmed'), lte(bookings.startsAt, new Date(now - 20 * HOUR)), gt(bookings.startsAt, new Date(now - 72 * HOUR)), notYetReviewed(db)),
+  },
 ];
 
 // Emails are looked up from the bookings instead of being sent by the payment, so a mail failure can never affect a booking.
@@ -53,7 +80,7 @@ export function createEmails({ db, mailer, siteUrl }) {
     }
   }
 
-  async function sendOne({ sentAt, write }, id, due) {
+  async function sendOne({ sentAt, write, path = () => `/bookings/${id}` }, id, due) {
     // Marking first means two runs at the same moment cannot both send it.
     // shortcut: an email is lost if the server stops during this second; use a mail queue if that ever matters.
     const [claimed] = await db
@@ -63,12 +90,12 @@ export function createEmails({ db, mailer, siteUrl }) {
       .returning({ id: bookings.id });
     if (!claimed) return true;
     const load = () =>
-      db.query.bookings.findFirst({ where: eq(bookings.id, id), with: { user: { columns: { name: true, email: true } }, show: { columns: { cancelledAt: true, format: true } }, seats: { columns: { label: true } }, snacks: { columns: { name: true, quantity: true } }, payments: { columns: { amount: true, refundRequestedAt: true } } } });
+      db.query.bookings.findFirst({ where: eq(bookings.id, id), with: { user: { columns: { name: true, email: true } }, show: { columns: { cancelledAt: true, format: true, movieId: true } }, seats: { columns: { label: true } }, snacks: { columns: { name: true, quantity: true } }, payments: { columns: { amount: true, refundRequestedAt: true } } } });
     return deliver(
       `booking ${id}`,
       async () => {
         const booking = await load();
-        return { to: booking.user.email, ...write(booking, `${siteUrl}/bookings/${id}`) };
+        return { to: booking.user.email, ...write(booking, `${siteUrl}${path(booking)}`) };
       },
       () => db.update(bookings).set({ [sentAt]: null }).where(eq(bookings.id, id)),
     );
@@ -121,7 +148,8 @@ export function createEmails({ db, mailer, siteUrl }) {
     let failed = 0;
     for (const kind of kinds) {
       const due = and(isNull(bookings[kind.sentAt]), kind.due(Date.now(), db));
-      const found = await db.select({ id: bookings.id }).from(bookings).where(due).limit(BATCH);
+      // One order for every run, so that two runs cannot each ask for a review of the same film.
+      const found = await db.select({ id: bookings.id }).from(bookings).where(due).orderBy(bookings.id).limit(BATCH);
       for (const { id } of found) if (!(await sendOne(kind, id, due))) failed += 1;
     }
     return failed + (await announceOpenings()) + (await announceFreeSeats());

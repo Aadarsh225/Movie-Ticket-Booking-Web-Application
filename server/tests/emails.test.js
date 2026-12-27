@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeEach, expect, test, vi } from 'vitest';
-import { bookings, movies } from '../src/db/schema.js';
+import { bookings, movies, reviews } from '../src/db/schema.js';
 import { createEmails } from '../src/services/emails.js';
 import { factories, inHours } from './factories.js';
 import { adminClient, as, demoGateway, testApp } from './test-app.js';
@@ -179,4 +179,32 @@ test('an announcement that fails is tried again', async () => {
   expect(await emails.sendDue()).toBe(0);
   expect(mailer.send).toHaveBeenCalledTimes(2);
   log.mockRestore();
+});
+
+test('a review is asked for once for each film, the day after the show', async () => {
+  const seen = { confirmedAt: inHours(-90), startsAt: inHours(-24) };
+  await paid(seen);
+  // A second visit to the same film, one too recent, one too long ago and one that was cancelled.
+  await paid({ ...seen, startsAt: inHours(-50) });
+  const other = await make.show(await make.movie({ title: 'Paper Moons' }), await make.screen(await make.cinema()), inHours(40));
+  await make.booking(asha, other, { ...seen, status: 'confirmed', startsAt: inHours(-19) });
+  await make.booking(asha, other, { ...seen, status: 'confirmed', startsAt: inHours(-73) });
+  await make.booking(asha, other, { ...seen, status: 'cancelled' });
+  await Promise.all([1, 2, 3].map(() => emails.sendDue()));
+  await emails.sendDue();
+  expect(mailer.send).toHaveBeenCalledTimes(1);
+  const [[sent]] = mailer.send.mock.calls;
+  expect(sent).toMatchObject({ to: 'asha@example.com', subject: 'How was Night Train?' });
+  expect(sent.text).toContain(`Rate the film: https://site.example/movies/${show.movieId}#reviews`);
+});
+
+test('nobody is asked about a film they have reviewed or that is hidden', async () => {
+  const seen = { confirmedAt: inHours(-90), startsAt: inHours(-24) };
+  await paid(seen);
+  await db.insert(reviews).values({ movieId: show.movieId, userId: asha.id, rating: 4 });
+  await emails.sendDue();
+  await db.delete(reviews);
+  await db.update(movies).set({ isActive: false });
+  await emails.sendDue();
+  expect(mailer.send).not.toHaveBeenCalled();
 });

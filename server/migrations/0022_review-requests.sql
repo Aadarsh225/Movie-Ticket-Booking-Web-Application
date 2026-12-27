@@ -1,0 +1,1 @@
+ALTER TABLE "bookings" ADD COLUMN "review_request_sent_at" timestamp with time zone;

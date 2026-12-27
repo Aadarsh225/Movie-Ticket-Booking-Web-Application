@@ -10,7 +10,7 @@ afterEach(() => vi.restoreAllMocks());
 
 const review = { id: 'r1', rating: 4, text: 'Lovely <b>film</b>', author: 'Asha', createdAt: '2027-01-10T20:00:00Z' };
 
-function setUp({ role, own = { review: null, canReview: true }, items = [review] } = {}) {
+function setUp({ role, own = { review: null, canReview: true }, items = [review], path = '/movies/m1' } = {}) {
   clerk.state.signedIn = Boolean(role);
   const server = { own, items };
   server.get = mockApi((url) => {
@@ -20,7 +20,7 @@ function setUp({ role, own = { review: null, canReview: true }, items = [review]
     if (url.pathname.endsWith('/reviews')) return { items: server.items, page: 1, pages: 1, total: server.items.length, average: server.items.length ? 4 : null };
     return movie;
   });
-  open('/movies/m1');
+  open(path);
   return server;
 }
 
@@ -69,4 +69,14 @@ test('administrators can remove a review after confirming', async () => {
   await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove review' }));
   expect(remove).toHaveBeenCalledWith('/admin/reviews/r1');
   expect(await screen.findByText('Nobody has reviewed this film yet.')).toBeInTheDocument();
+});
+
+test('the link in the email leads to the reviews', async () => {
+  const scroll = vi.fn();
+  Element.prototype.scrollIntoView = scroll;
+  setUp({ items: [], path: '/movies/m1#reviews' });
+  await screen.findByText('Nobody has reviewed this film yet.');
+  expect(scroll.mock.contexts.at(-1)).toBe(screen.getByRole('heading', { name: 'Reviews' }));
+  expect(new URL(screen.getByRole('link', { name: 'Sign in to rate it' }).href).searchParams.get('redirect_url')).toBe(`${window.location.origin}/movies/m1#reviews`);
+  delete Element.prototype.scrollIntoView;
 });

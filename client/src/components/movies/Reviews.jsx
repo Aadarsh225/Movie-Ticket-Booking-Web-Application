@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Link, useLocation } from 'react-router';
 import { useToast } from '../../context/toast-context.js';
 import { useUser } from '../../context/user-context.js';
 import { api } from '../../lib/api.js';
@@ -100,9 +101,16 @@ function OwnReview({ movieId, onChanged }) {
 export default function Reviews({ movieId }) {
   const [page, setPage] = useState(1);
   const { data, error, reload } = useApi(`/movies/${movieId}/reviews?page=${page}`);
-  const { user } = useUser();
+  const { status, user } = useUser();
   const notify = useToast();
   const [removing, setRemoving] = useState(null);
+  const { hash, pathname } = useLocation();
+  const isWanted = hash === '#reviews';
+
+  // The page arrives in parts, so the browser cannot find this heading by itself. The email that asks for a review links here.
+  useEffect(() => {
+    if (isWanted) document.getElementById('reviews').scrollIntoView();
+  }, [isWanted, data]);
 
   function refresh(message) {
     notify(message);
@@ -111,7 +119,8 @@ export default function Reviews({ movieId }) {
   }
 
   return (
-    <section aria-labelledby="reviews" className="mx-auto max-w-7xl px-4 pt-14 sm:px-6">
+    // A full screen tall, so the heading reaches the top even before the films below have loaded.
+    <section aria-labelledby="reviews" className={`mx-auto max-w-7xl px-4 pt-14 sm:px-6 ${isWanted ? 'min-h-dvh' : ''}`}>
       <h2 id="reviews" className="text-4xl">
         Reviews
       </h2>
@@ -121,6 +130,14 @@ export default function Reviews({ movieId }) {
         </p>
       )}
       {user && <OwnReview movieId={movieId} onChanged={refresh} />}
+      {status === 'signed-out' && (
+        <p className="mt-3">
+          Have you seen it?{' '}
+          <Link to={`/sign-in?${new URLSearchParams({ redirect_url: `${window.location.origin}${pathname}#reviews` })}`} className="font-semibold text-marquee underline underline-offset-4">
+            Sign in to rate it
+          </Link>
+        </p>
+      )}
       {error && <ErrorState message={error.message} onRetry={reload} />}
       {!data && !error && <Skeleton className="mt-6 h-32" />}
       {data?.total === 0 && <p className="mt-3 text-haze">Nobody has reviewed this film yet.</p>}

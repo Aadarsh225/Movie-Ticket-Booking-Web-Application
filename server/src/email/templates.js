@@ -83,6 +83,22 @@ export function seatsFreeEmail({ show, user }, url) {
   });
 }
 
+export function reviewRequestEmail(booking, url) {
+  return compose({
+    subject: `How was ${booking.movieTitle}?`,
+    name: booking.user.name,
+    intro: 'Give the film one to five stars and help others decide. A few words are welcome too.',
+    rows: [
+      ['Movie', booking.movieTitle],
+      ['You saw it on', day.format(booking.startsAt)],
+      ['Cinema', booking.cinemaName],
+    ],
+    url,
+    action: 'Rate the film',
+    closing: 'You get this email once for each film. Your review shows only your first name.',
+  });
+}
+
 export function reminderEmail(booking, url) {
   return compose({
     subject: `Reminder: ${booking.movieTitle} starts at ${time.format(booking.startsAt)}`,
