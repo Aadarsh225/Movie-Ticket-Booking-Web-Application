@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { validate } from '../../middleware/validate.js';
-import { createShow, getShow, listShows, removeShow, updateShow } from '../../services/admin/shows.js';
+import { createShow, getShow, listShows, removeShow, repeatShows, updateShow } from '../../services/admin/shows.js';
 import { idParams } from '../movies.js';
 import { pageQuery, patchOf } from './schemas.js';
 
@@ -12,6 +12,7 @@ const prices = z.strictObject({ standard: price, premium: price, recliner: price
 
 const createBody = z.strictObject({ movieId: z.uuid(), screenId: z.uuid(), startsAt, prices });
 const updateBody = patchOf(z.strictObject({ startsAt, prices }));
+const repeatBody = z.strictObject({ date: z.iso.date(), days: z.number().int().min(1).max(14), cinemaId: z.uuid().optional() });
 const listQuery = z.strictObject({ date: z.iso.date().optional(), movieId: z.uuid().optional(), cinemaId: z.uuid().optional(), ...pageQuery });
 
 export function adminShowsRouter({ db }) {
@@ -23,6 +24,10 @@ export function adminShowsRouter({ db }) {
 
   router.post('/', validate({ body: createBody }), async (req, res) => {
     res.status(201).json(await createShow(db, req.valid.body));
+  });
+
+  router.post('/repeat', validate({ body: repeatBody }), async (req, res) => {
+    res.status(201).json(await repeatShows(db, req.valid.body));
   });
 
   router.get('/:id', validate({ params: idParams }), async (req, res) => {

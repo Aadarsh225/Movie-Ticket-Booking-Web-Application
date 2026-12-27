@@ -85,3 +85,23 @@ test('a booked showtime cannot be deleted and the reason is shown', async () => 
   await userEvent.click(screen.getByRole('button', { name: 'Delete showtime' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('This show has bookings');
 });
+
+test('a day is repeated for the chosen cinema, and the result is reported', async () => {
+  const get = mockAdminApi(answer);
+  const post = vi.spyOn(api, 'post').mockRejectedValueOnce(httpError(400, 'NO_SHOWS_TO_REPEAT', 'There are no showtimes on this day to repeat.'));
+  open('/admin/shows?date=2027-01-10&cinemaId=k1');
+  await screen.findByRole('option', { name: 'Regal, Cuttack' });
+  await userEvent.click(screen.getByRole('button', { name: 'Repeat a day' }));
+  const dialog = within(screen.getByRole('dialog', { name: 'Repeat a day' }));
+  fireEvent.change(dialog.getByLabelText('Number of days to fill'), { target: { value: '3' } });
+  await userEvent.click(dialog.getByRole('button', { name: 'Repeat showtimes' }));
+  expect(post).toHaveBeenCalledWith('/admin/shows/repeat', { date: '2027-01-10', days: 3, cinemaId: 'k1' });
+  expect(await dialog.findByRole('alert')).toHaveTextContent('There are no showtimes on this day');
+
+  post.mockResolvedValue({ data: { added: 12, skipped: 1 } });
+  const lists = () => get.mock.calls.filter(([url]) => url.startsWith('/admin/shows')).length;
+  const before = lists();
+  await userEvent.click(dialog.getByRole('button', { name: 'Repeat showtimes' }));
+  expect(await screen.findByText('12 showtimes added. 1 showtime left out.')).toBeInTheDocument();
+  expect(lists()).toBe(before + 1);
+});

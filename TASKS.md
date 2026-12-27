@@ -3,7 +3,7 @@
 One task = one tested commit. A box is ticked only when the work is implemented and its check has been run.
 Design details are in [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
-**Current task:** none, all tasks are done
+**Current task:** T68 to T72, more features
 **Known errors:** none
 **Next step:** Razorpay can replace the demo gateway once its keys are available. Payments use a demo gateway because Razorpay keys are not available.
 
@@ -94,6 +94,11 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T65** Add a booked show to a calendar. *Check: the file has the right time and special characters are escaped.*
 - [x] **T66** Choose the best seats together. *Check: never picks taken seats or seats across an aisle.*
 - [x] **T67** Download bookings as a spreadsheet file. *Check: admin only; names cannot run as formulas.*
+- [x] **T68** Repeat a day's showtimes on the following days. *Check: busy, closed or past times are left out; running it twice adds nothing twice.*
+- [ ] **T69** Choose a city for showtimes. *Check: remembered on the next visit; a film not showing there says so.*
+- [ ] **T70** Cinema pages with everything showing there. *Check: closed cinemas and screens stay hidden.*
+- [ ] **T71** Similar movies on each film page. *Check: never the film itself or a hidden film.*
+- [ ] **T72** Email when booking opens for a film on the watchlist. *Check: sent once, and not for films that were already open when saved.*
 
 ## Phase 12: Testing and security
 - [x] **T52** Full customer and admin journeys in a browser. *Check: findings fixed and rerun.*

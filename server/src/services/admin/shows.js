@@ -73,6 +73,32 @@ export async function createShow(db, { movieId, screenId, startsAt, prices }) {
   return getShow(db, id);
 }
 
+// Copies the shows of one Indian day to each of the days after it. Copies that do not fit are left out and counted.
+export function repeatShows(db, { date, days, cinemaId }) {
+  const day = indianDayRange(date);
+  return db.transaction(async (tx) => {
+    const originals = await tx
+      .select({ show: shows, runtime: movies.runtime, isOpen: sql`${movies.isActive} and ${screens.isActive} and ${cinemas.isActive}` })
+      .from(shows)
+      .innerJoin(movies, eq(movies.id, shows.movieId))
+      .innerJoin(screens, eq(screens.id, shows.screenId))
+      .innerJoin(cinemas, eq(cinemas.id, screens.cinemaId))
+      .where(and(gte(shows.startsAt, day.start), lt(shows.startsAt, day.end), cinemaId && eq(screens.cinemaId, cinemaId)));
+    if (!originals.length) throw new HttpError(400, 'NO_SHOWS_TO_REPEAT', 'There are no showtimes on this day to repeat.');
+
+    let added = 0;
+    for (let ahead = 1; ahead <= days; ahead += 1) {
+      const copies = originals
+        .map(({ show, runtime, isOpen }) => ({ show, runtime, isOpen, startsAt: new Date(show.startsAt.getTime() + ahead * 24 * 60 * MINUTE) }))
+        .filter(({ isOpen, startsAt }) => isOpen && startsAt > new Date())
+        .map(({ show: { movieId, screenId, standardPrice, premiumPrice, reclinerPrice }, runtime, startsAt }) => ({ movieId, screenId, standardPrice, premiumPrice, reclinerPrice, ...schedule(startsAt, runtime) }));
+      // The rule against overlaps decides here too, so a show added at the same moment cannot collide.
+      if (copies.length) added += (await tx.insert(shows).values(copies).onConflictDoNothing().returning({ id: shows.id })).length;
+    }
+    return { added, skipped: originals.length * days - added };
+  });
+}
+
 export async function updateShow(db, id, { startsAt, prices }) {
   await db.transaction(async (tx) => {
     // Creating a booking needs this row too, so a booking sees either the old or the new show, never a mix.

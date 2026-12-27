@@ -25,6 +25,7 @@ beforeEach(async () => {
 const prices = { standard: 20000, premium: 30000, recliner: 45000 };
 const START = inHours(48);
 const minutesAfter = (minutes) => new Date(START.getTime() + minutes * 60_000).toISOString();
+const minutesOn = (days, minutes) => new Date(START.getTime() + (days * 24 * 60 + minutes) * 60_000);
 const create = (change) => send('post', '/shows', { movieId: movie.id, screenId: screen.id, startsAt: START.toISOString(), prices, ...change });
 const codeOf = (response) => response.body.error.code;
 
@@ -99,4 +100,34 @@ test('the list can be narrowed by day, movie and cinema', async () => {
 
 test('customers are refused', async () => {
   await request(app).post('/api/admin/shows').set(as('customer')).send({}).expect(403);
+});
+
+test('a day is repeated on the following days, and copies that do not fit are left out', async () => {
+  const day = indianDate(START);
+  const other = await make.screen(await make.cinema({ name: 'Other' }));
+  await make.show(movie, screen, START);
+  await make.show(movie, other, START);
+  // Already in use at that time on the second day.
+  await make.show(movie, screen, minutesOn(2, 30));
+  const repeat = (body) => send('post', '/shows/repeat', { date: day, days: 3, ...body });
+
+  expect((await repeat({ cinemaId: screen.cinemaId }).expect(201)).body).toEqual({ added: 2, skipped: 1 });
+  expect((await repeat().expect(201)).body).toEqual({ added: 3, skipped: 3 });
+  expect((await repeat().expect(201)).body).toEqual({ added: 0, skipped: 6 });
+  const { body } = await send('get', `/shows?date=${indianDate(minutesOn(1, 0))}&cinemaId=${screen.cinemaId}`);
+  expect(body.items).toMatchObject([{ startsAt: minutesOn(1, 0).toISOString(), endsAt: minutesOn(1, 100).toISOString(), prices, movie: { id: movie.id } }]);
+});
+
+test('closed screens, hidden films and past times are not repeated', async () => {
+  const closed = await make.screen(await make.cinema(), { isActive: false });
+  await make.show(movie, closed, START);
+  await make.show(await make.movie({ isActive: false }), screen, START);
+  expect((await send('post', '/shows/repeat', { date: indianDate(START), days: 1 }).expect(201)).body).toEqual({ added: 0, skipped: 2 });
+
+  // Three days ago: two of the copies are in the past, the third is in one hour.
+  await make.show(movie, screen, inHours(-71));
+  expect((await send('post', '/shows/repeat', { date: indianDate(inHours(-71)), days: 3 }).expect(201)).body).toEqual({ added: 1, skipped: 2 });
+
+  expect(codeOf(await send('post', '/shows/repeat', { date: '2030-01-01', days: 1 }).expect(400))).toBe('NO_SHOWS_TO_REPEAT');
+  for (const days of [0, 15, 1.5]) await send('post', '/shows/repeat', { date: indianDate(START), days }).expect(400);
 });

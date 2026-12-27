@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import AdminPage from '../../components/admin/AdminPage.jsx';
 import Loaded from '../../components/admin/Loaded.jsx';
+import RepeatShowsForm from '../../components/admin/RepeatShowsForm.jsx';
 import { EditShowForm, NewShowForm } from '../../components/admin/ShowForm.jsx';
 import Table from '../../components/admin/Table.jsx';
 import Button from '../../components/ui/Button.jsx';
@@ -22,9 +23,11 @@ export default function Shows() {
   const shows = useApi(`/admin/shows?${query}`);
   const cinemas = useApi('/admin/cinemas');
   const notify = useToast();
-  // { type: 'add' | 'edit' | 'delete', show }
+  // { type: 'add' | 'repeat' | 'edit' | 'delete', show }
   const [dialog, setDialog] = useState({});
   const close = () => setDialog({});
+
+  const cinemaOptions = [['', 'All cinemas'], ...(cinemas.data?.items ?? []).map((cinema) => [cinema.id, `${cinema.name}, ${cinema.city}`])];
 
   function finish(message) {
     close();
@@ -33,14 +36,24 @@ export default function Shows() {
   }
 
   return (
-    <AdminPage title="Showtimes" actions={<Button onClick={() => setDialog({ type: 'add' })}>Add showtime</Button>}>
+    <AdminPage
+      title="Showtimes"
+      actions={
+        <div className="flex flex-wrap gap-3">
+          <Button variant="secondary" onClick={() => setDialog({ type: 'repeat' })}>
+            Repeat a day
+          </Button>
+          <Button onClick={() => setDialog({ type: 'add' })}>Add showtime</Button>
+        </div>
+      }
+    >
       <div className="mb-6 flex flex-wrap items-end gap-4">
         <Input label="Date" type="date" value={values.date} onChange={(event) => change({ date: event.target.value })} />
         <Select
           label="Cinema"
           value={values.cinemaId}
           onChange={(event) => change({ cinemaId: event.target.value })}
-          options={[['', 'All cinemas'], ...(cinemas.data?.items ?? []).map((cinema) => [cinema.id, `${cinema.name}, ${cinema.city}`])]}
+          options={cinemaOptions}
         />
         {(values.date || values.cinemaId) && (
           <Button variant="quiet" onClick={() => change({ date: '', cinemaId: '' })}>
@@ -90,6 +103,9 @@ export default function Shows() {
       </Loaded>
       <Modal open={dialog.type === 'add'} title="Add showtime" onClose={close}>
         <NewShowForm onSaved={() => finish('The showtime was added.')} />
+      </Modal>
+      <Modal open={dialog.type === 'repeat'} title="Repeat a day" onClose={close}>
+        <RepeatShowsForm date={values.date} cinemaId={values.cinemaId} cinemaOptions={cinemaOptions} onDone={finish} />
       </Modal>
       <Modal open={dialog.type === 'edit'} title="Edit showtime" onClose={close}>
         {dialog.type === 'edit' && <EditShowForm show={dialog.show} onSaved={() => finish('The showtime was saved.')} />}
