@@ -47,7 +47,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [ ] **T25** Date, cinema and showtime picker on movie details. *Check: selection opens the right show.*
 
 ## Phase 7: Seat selection
-- [ ] **T26** Atomic seat hold and release service. *Check: 50 simultaneous requests for a seat produce one winner; overlapping groups never partly succeed.*
+- [x] **T26** Atomic seat hold and release service. *Check: 50 simultaneous requests for a seat produce one winner; overlapping groups never partly succeed.*
 - [ ] **T27** Seat availability API. *Check: expired holds appear free; no customer data is exposed.*
 - [ ] **T28** Interactive seat map. *Check: mouse, touch and keyboard selection.*
 - [ ] **T29** Price summary and 5-second refresh. *Check: a seat taken in another browser updates and is deselected.*
