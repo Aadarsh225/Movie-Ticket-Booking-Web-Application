@@ -12,6 +12,7 @@ export const movieSummary = {
   language: movies.language,
   releaseDate: movies.releaseDate,
   rating: movies.rating,
+  certificate: movies.certificate,
   posterUrl: movies.posterUrl,
   backdropUrl: movies.backdropUrl,
   overview: movies.overview,

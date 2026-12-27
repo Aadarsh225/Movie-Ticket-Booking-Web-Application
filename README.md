@@ -7,6 +7,7 @@ A full-stack platform for finding movies, choosing cinema seats and paying for t
 ## Features
 
 - Browse, search and filter movies, also by the day they are showing, and see the best sellers of the week
+- See the Indian age rating of each film, with a warning before booking one for adults only
 - See showtimes in your own city, which the site remembers, or everything showing at one cinema, with a note when a show is nearly full
 - Choose a cinema, showtime and seats, or let the site pick the best seats together, with protection against double booking
 - Pay through a demo gateway that takes no money, with real server-side verification

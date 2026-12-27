@@ -13,6 +13,7 @@ afterEach(() => vi.restoreAllMocks());
 
 const saved = {
   ...movie,
+  certificate: 'A',
   popularity: 5,
   isFeatured: true,
   isActive: true,
@@ -34,6 +35,7 @@ test('a new movie is sent with proper types and empty fields as null', async () 
   fill('Length in minutes', '125');
   await userEvent.selectOptions(screen.getByLabelText('Language'), 'Odia');
   fill('Release date', '2026-12-01');
+  await userEvent.selectOptions(screen.getByLabelText('Age rating'), 'UA 13+');
   fill('Cast', 'Asha Rao as The guard\n\nJohn Mathew');
   await userEvent.click(screen.getByRole('button', { name: 'Save movie' }));
   expect(post).toHaveBeenCalledWith('/admin/movies', {
@@ -44,6 +46,7 @@ test('a new movie is sent with proper types and empty fields as null', async () 
     language: 'or',
     releaseDate: '2026-12-01',
     rating: null,
+    certificate: 'UA 13+',
     popularity: 0,
     cast: [
       { name: 'Asha Rao', character: 'The guard', imageUrl: null },

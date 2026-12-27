@@ -12,6 +12,8 @@ const timestamps = {
 };
 
 export const userRole = pgEnum('user_role', ['user', 'admin']);
+// The marks of the Indian film board. A plain UA is from before 2024, when the ages were added.
+export const certificate = pgEnum('certificate', ['U', 'UA', 'UA 7+', 'UA 13+', 'UA 16+', 'A']);
 export const seatCategory = pgEnum('seat_category', ['standard', 'premium', 'recliner']);
 
 export const users = pgTable('users', {
@@ -36,6 +38,8 @@ export const movies = pgTable(
     language: text().notNull(),
     releaseDate: date({ mode: 'string' }).notNull(),
     rating: doublePrecision(),
+    // Null until it is known.
+    certificate: certificate(),
     popularity: doublePrecision().notNull().default(0),
     // [{ name, character, imageUrl }]
     cast: jsonb().notNull().default([]),

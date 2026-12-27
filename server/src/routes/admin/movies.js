@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { certificate } from '../../db/schema.js';
 import { validate } from '../../middleware/validate.js';
 import { createMovie, getAnyMovie, listAllMovies, removeMovie, updateMovie } from '../../services/admin/movies.js';
 import { idParams } from '../movies.js';
@@ -17,6 +18,7 @@ const movieFields = z.strictObject({
   language: z.string().regex(/^[a-z]{2,3}$/, 'Use a language code such as en or hi'),
   releaseDate: z.iso.date(),
   rating: z.number().min(0).max(10).nullable().optional(),
+  certificate: z.enum(certificate.enumValues).nullable().optional(),
   popularity: z.number().min(0).optional(),
   cast: z
     .array(z.strictObject({ name: z.string().trim().min(1).max(100), character: z.string().trim().max(200).nullable(), imageUrl: webUrl }))

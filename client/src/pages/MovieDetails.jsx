@@ -9,6 +9,7 @@ import WatchlistButton from '../components/movies/WatchlistButton.jsx';
 import Button from '../components/ui/Button.jsx';
 import Skeleton from '../components/ui/Skeleton.jsx';
 import { EmptyState, ErrorState } from '../components/ui/StateMessage.jsx';
+import { certificates } from '../lib/certificates.js';
 import { formatLanguage, formatReleaseDate, formatRuntime } from '../lib/format.js';
 import { useApi } from '../lib/useApi.js';
 
@@ -79,6 +80,7 @@ export default function MovieDetails() {
     ['Duration', formatRuntime(movie.runtime)],
     ['Language', formatLanguage(movie.language)],
     ['Genre', movie.genres.join(', ')],
+    ['Age rating', movie.certificate && `${movie.certificate}, ${certificates[movie.certificate]}`],
   ].filter(([, value]) => value);
 
   return (

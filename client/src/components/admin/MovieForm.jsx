@@ -1,4 +1,5 @@
 import { fieldError } from '../../lib/api.js';
+import { certificates } from '../../lib/certificates.js';
 import { formatLanguage } from '../../lib/format.js';
 import { useSubmit } from '../../lib/useSubmit.js';
 import Button from '../ui/Button.jsx';
@@ -37,6 +38,7 @@ function readForm(form, movie) {
     language: text('language'),
     releaseDate: text('releaseDate'),
     rating: number('rating'),
+    certificate: text('certificate') || null,
     popularity: number('popularity') ?? 0,
     cast: parseCast(text('cast'), movie.cast ?? []),
     posterUrl: text('posterUrl') || null,
@@ -69,6 +71,7 @@ export default function MovieForm({ movie = {}, save, onSaved }) {
       <Select label="Language" name="language" defaultValue={movie.language ?? 'en'} options={known.map((code) => [code, formatLanguage(code)])} />
       <Input label="Release date" type="date" required {...field('releaseDate')} />
       <Input label="Rating out of 10" type="number" min={0} max={10} step="any" {...field('rating')} />
+      <Select label="Age rating" name="certificate" defaultValue={movie.certificate ?? ''} options={[['', 'Not known'], ...Object.entries(certificates).map(([mark, meaning]) => [mark, `${mark}, ${meaning}`])]} />
       <Input label="Popularity" type="number" min={0} step="any" hint="Higher numbers appear first in lists" {...field('popularity')} />
       <Input label="Poster address" type="url" placeholder="https://" {...field('posterUrl')} />
       <Input label="Wide picture address" type="url" placeholder="https://" {...field('backdropUrl')} />

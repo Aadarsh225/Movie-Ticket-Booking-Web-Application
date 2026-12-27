@@ -107,7 +107,7 @@ Schema changes are made only through committed migrations.
 | Table | Main columns | Keys, indexes and rules |
 |---|---|---|
 | users | clerk_id, name, email, image_url, role | unique clerk_id; role is `user` or `admin` |
-| movies | tmdb_id, title, overview, genres, runtime, language, release_date, rating, popularity, cast, poster, backdrop, trailer_url, is_featured, is_active | unique tmdb_id; index on release_date |
+| movies | tmdb_id, title, overview, genres, runtime, language, release_date, rating, certificate, popularity, cast, poster, backdrop, trailer_url, is_featured, is_active | unique tmdb_id; index on release_date |
 | cinemas | name, city, address, is_active | index on city |
 | screens | cinema, name | unique cinema + name |
 | seats | screen, row, number, category | unique screen + row + number |

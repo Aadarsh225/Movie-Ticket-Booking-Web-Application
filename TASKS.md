@@ -3,7 +3,7 @@
 One task = one tested commit. A box is ticked only when the work is implemented and its check has been run.
 Design details are in [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
-**Current task:** none, all tasks are done
+**Current task:** T83 to T87, more features
 **Known errors:** none
 **Next step:** Razorpay can replace the demo gateway once its keys are available. Payments use a demo gateway because Razorpay keys are not available.
 
@@ -109,6 +109,11 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T80** Films showing on a chosen day. *Check: Indian day; cancelled shows and shows that have begun do not count.*
 - [x] **T81** Report of how full shows are. *Check: only paid seats count; cancelled shows are left out.*
 - [x] **T82** Announcement for every visitor. *Check: only administrators change it; an empty text removes it.*
+- [x] **T83** Age ratings of films. *Check: imported from TMDB when known; adults-only films say so before booking.*
+- [ ] **T84** Find films by actor. *Check: from the cast list and the search box; hidden films stay hidden.*
+- [ ] **T85** Seats out of order. *Check: nobody can book one; tickets already sold are listed for staff.*
+- [ ] **T86** Email when a seat is free in a sold-out show. *Check: sent once; not for cancelled shows or shows that have begun.*
+- [ ] **T87** Offers for customers. *Check: only codes marked as public are shown, and only while they work.*
 
 ## Phase 12: Testing and security
 - [x] **T52** Full customer and admin journeys in a browser. *Check: findings fixed and rerun.*

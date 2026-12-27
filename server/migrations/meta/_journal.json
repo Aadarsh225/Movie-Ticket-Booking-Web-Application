@@ -120,6 +120,13 @@
       "when": 1798386904530,
       "tag": "0016_announcement",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798387324051,
+      "tag": "0017_age-ratings",
+      "breakpoints": true
     }
   ]
 }

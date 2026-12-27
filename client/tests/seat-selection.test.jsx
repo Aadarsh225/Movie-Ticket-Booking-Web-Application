@@ -176,3 +176,12 @@ test('prices show paise only when needed', () => {
   expect(formatPrice(12345600)).toBe('₹1,23,456');
   expect(formatPrice(20050)).toBe('₹200.50');
 });
+
+test.each([
+  ['A', /^Adults only\. Everyone must be 18/],
+  ['UA 16+', 'UA 16+, parental guidance for children under 16'],
+])('the age rating %s is explained before booking', async (certificate, text) => {
+  mockApi((url) => (url.pathname.endsWith('/seats') ? { items: [seat('A1')] } : { ...show, movie: { ...show.movie, certificate } }));
+  open('/shows/s1');
+  expect(await screen.findByText(text)).toBeInTheDocument();
+});

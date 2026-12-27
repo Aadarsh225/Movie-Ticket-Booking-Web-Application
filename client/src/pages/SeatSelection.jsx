@@ -10,6 +10,7 @@ import { EmptyState, ErrorState } from '../components/ui/StateMessage.jsx';
 import { useToast } from '../context/toast-context.js';
 import { useUser } from '../context/user-context.js';
 import { api, describeError } from '../lib/api.js';
+import { certificates } from '../lib/certificates.js';
 import { formatShowDay, formatShowTime } from '../lib/format.js';
 import { useApi } from '../lib/useApi.js';
 
@@ -121,6 +122,12 @@ function SeatSelectionForShow({ showId, path }) {
       <p className="text-haze">
         {cinema.name}, {cinema.city}, {screen.name}
       </p>
+      {movie.certificate === 'A' && <p className="mt-3 font-semibold text-marquee">Adults only. Everyone must be 18 or older and may be asked for proof of age.</p>}
+      {movie.certificate?.startsWith('UA') && (
+        <p className="text-haze">
+          {movie.certificate}, {certificates[movie.certificate]}
+        </p>
+      )}
       <section aria-label="Seat map" className="mt-10">
         <h2 className="mb-6 text-center text-4xl">Choose your seats</h2>
         <BestSeats

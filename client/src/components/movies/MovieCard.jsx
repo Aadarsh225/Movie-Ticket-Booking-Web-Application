@@ -19,6 +19,12 @@ export default function MovieCard({ movie }) {
       <p className="mt-1 flex flex-wrap gap-x-3 text-sm text-haze">
         <Rating value={movie.rating} />
         <span>{formatRuntime(movie.runtime)}</span>
+        {movie.certificate && (
+          <span>
+            <span className="sr-only">Age rating </span>
+            {movie.certificate}
+          </span>
+        )}
       </p>
       {movie.genres.length > 0 && <p className="text-sm text-haze">{movie.genres.slice(0, 2).join(', ')}</p>}
     </article>

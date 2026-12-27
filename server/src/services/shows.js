@@ -41,7 +41,7 @@ export async function listMovieShows(db, movieId, date) {
 
 const showWithMovie = {
   ...showDetails,
-  movie: { id: movies.id, title: movies.title, posterUrl: movies.posterUrl, runtime: movies.runtime, language: movies.language },
+  movie: { id: movies.id, title: movies.title, posterUrl: movies.posterUrl, runtime: movies.runtime, language: movies.language, certificate: movies.certificate },
 };
 
 export const listCinemaShows = (db, cinemaId) =>

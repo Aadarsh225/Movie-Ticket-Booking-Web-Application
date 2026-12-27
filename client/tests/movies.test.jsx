@@ -78,3 +78,10 @@ test('a day is sent, kept in the address and can be cleared', async () => {
   fireEvent.change(screen.getByLabelText('Showing on'), { target: { value: '' } });
   expect(router.state.location.search).toBe('');
 });
+
+test('the age rating is on the card only when it is known', async () => {
+  mockList(() => list([movie, { ...movie, id: 'm2', title: 'Grown Up', certificate: 'A' }]));
+  open('/movies');
+  expect(await screen.findByText('Grown Up')).toBeInTheDocument();
+  expect(screen.getAllByText('Age rating')).toHaveLength(1);
+});

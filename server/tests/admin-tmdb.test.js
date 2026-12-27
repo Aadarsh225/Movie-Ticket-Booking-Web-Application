@@ -80,3 +80,19 @@ test('customers cannot search or import', async () => {
   await request(app).get('/api/admin/tmdb?q=x').set(as('asha')).expect(403);
   await request(app).post('/api/admin/tmdb').set(as('asha')).send({ tmdbId: 1 }).expect(403);
 });
+
+test.each([
+  ['UA 13+', ['UA 13+']],
+  ['UA 13+', ['', 'U/A 13+']],
+  ['A', ['UA 16+', 'A']],
+  [null, ['18+', '']],
+])('the Indian age rating is read as %s', async (expected, marks) => {
+  const day = '2016-12-21T00:00:00.000Z';
+  const streamed = { type: 4, release_date: day, certification: 'A' };
+  const results = [
+    { iso_3166_1: 'US', release_dates: [{ type: 3, release_date: day, certification: 'U' }] },
+    { iso_3166_1: 'IN', release_dates: [streamed, ...marks.map((certification) => ({ type: 3, release_date: day, certification }))] },
+  ];
+  const { admin } = setUp({ ...film, release_dates: { results } });
+  expect((await admin('post', '/tmdb', { tmdbId: 1 }).expect(201)).body.certificate).toBe(expected);
+});

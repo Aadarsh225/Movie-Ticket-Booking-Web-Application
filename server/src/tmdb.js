@@ -1,3 +1,4 @@
+import { certificate } from './db/schema.js';
 import { HttpError } from './errors.js';
 
 const ADDRESS = 'https://api.themoviedb.org/3';
@@ -11,11 +12,19 @@ function trailer(videos) {
   return best ? `https://www.youtube.com/watch?v=${encodeURIComponent(best.key)}` : null;
 }
 
+// 2 and 3 are cinema releases; the others are premieres, streaming, discs and television.
+const indianReleases = (movie) => (movie.release_dates.results.find((country) => country.iso_3166_1 === 'IN')?.release_dates ?? []).filter(({ type }) => type === 2 || type === 3);
+
+// People write the same mark as UA 13+, U/A 13+ or UA13+. Anything else is left out, and of several marks the strictest counts.
+function indianCertificate(movie) {
+  const plain = (mark) => mark.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const marks = indianReleases(movie).map((release) => plain(release.certification ?? ''));
+  return certificate.enumValues.findLast((known) => marks.includes(plain(known))) ?? null;
+}
+
 // The first day in Indian cinemas, or the first day anywhere if TMDB does not know it.
 function releaseDay(movie) {
-  const inIndia = movie.release_dates.results.find((country) => country.iso_3166_1 === 'IN')?.release_dates ?? [];
-  // 2 and 3 are cinema releases; the others are premieres, streaming, discs and television.
-  const days = inIndia.filter(({ type }) => type === 2 || type === 3).map((release) => release.release_date.slice(0, 10));
+  const days = indianReleases(movie).map((release) => release.release_date.slice(0, 10));
   return days.toSorted()[0] ?? movie.release_date;
 }
 
@@ -55,6 +64,7 @@ export function createTmdb(token, send = fetch) {
         language: movie.original_language,
         releaseDate: releaseDay(movie),
         rating: movie.vote_count ? movie.vote_average : null,
+        certificate: indianCertificate(movie),
         popularity: movie.popularity,
         cast: movie.credits.cast.slice(0, CAST).map((person) => ({ name: person.name.slice(0, 100), character: person.character?.slice(0, 200) || null, imageUrl: picture('w185', person.profile_path) })),
         posterUrl: picture('w500', movie.poster_path),

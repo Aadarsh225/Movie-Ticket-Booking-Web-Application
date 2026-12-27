@@ -61,3 +61,11 @@ test('customers cannot use any of these addresses', async () => {
   }
   expect((await request(app).get('/api/movies')).body.total).toBe(1);
 });
+
+test('an age rating is one of the official marks, and customers see it', async () => {
+  const { body: movie } = await send('post', '/movies', { ...input, certificate: 'UA 16+' }).expect(201);
+  await send('patch', `/movies/${movie.id}`, { certificate: '18+' }).expect(400);
+  expect((await request(app).get('/api/movies')).body.items[0].certificate).toBe('UA 16+');
+  expect((await request(app).get(`/api/movies/${movie.id}`)).body.certificate).toBe('UA 16+');
+  expect((await send('patch', `/movies/${movie.id}`, { certificate: null }).expect(200)).body.certificate).toBeNull();
+});
