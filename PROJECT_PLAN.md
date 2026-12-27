@@ -141,7 +141,7 @@ Schema changes are made only through committed migrations.
 |---|---|
 | Pending | Seats are held, payment not verified |
 | Confirmed | Payment verified and seats secured |
-| Cancelled | Customer cancels before paying, admin cancels, or a late payment is refunded |
+| Cancelled | Customer cancels before paying or up to 2 hours before the show, admin cancels, or a late payment is refunded |
 | Expired | Hold ran out without payment |
 
 Payment statuses are `Pending`, `Paid`, `Failed` and `Refunded`. A failed attempt can be retried until the hold expires.
@@ -207,5 +207,4 @@ payment events, and late payments.
 
 ## 14. Not included
 
-Coupons, loyalty points, food orders, reviews, multiple currencies or time zones, native apps, QR ticket scanning,
-and customer-initiated refunds of paid bookings. Admins can cancel and refund a paid booking.
+Loyalty points, food orders, multiple currencies or time zones and native apps.

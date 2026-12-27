@@ -73,9 +73,22 @@ test('cancelling an unpaid booking frees its seats and can be repeated', async (
   await cancel(booking.id).expect(200);
 });
 
-test('a paid booking cannot be cancelled by the customer', async () => {
-  const booking = await held({ status: 'confirmed', confirmedAt: new Date() });
-  expect((await cancel(booking.id).expect(409)).body.error.code).toBe('NOT_CANCELLABLE');
+test('a paid booking can be returned until 2 hours before the show, and is refunded once', async () => {
+  const booking = await held({ status: 'confirmed', confirmedAt: new Date(), startsAt: inHours(2.01) });
+  await make.payment(booking);
+  expect((await get(`/${booking.id}`)).body.canCancel).toBe(true);
+  await cancel(booking.id, 'ravi').expect(404);
+  const answers = await Promise.all([cancel(booking.id), cancel(booking.id)]);
+  for (const { status, body } of answers) expect([status, body.status]).toEqual([200, 'cancelled']);
+  expect((await get(`/${booking.id}`)).body).toMatchObject({ refund: 'done', canCancel: false });
+  expect(await db.select().from(seatHolds)).toHaveLength(0);
+});
+
+test('a paid booking is kept when the show is less than 2 hours away', async () => {
+  const booking = await held({ status: 'confirmed', confirmedAt: new Date(), startsAt: inHours(1.99) });
+  await make.payment(booking);
+  expect((await get(`/${booking.id}`)).body.canCancel).toBe(false);
+  expect((await cancel(booking.id).expect(409)).body.error.code).toBe('TOO_LATE_TO_CANCEL');
   expect(await db.select().from(seatHolds)).toHaveLength(1);
   expect((await db.query.bookings.findFirst({ where: eq(bookings.id, booking.id) })).status).toBe('confirmed');
 });

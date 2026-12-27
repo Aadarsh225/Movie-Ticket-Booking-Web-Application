@@ -57,8 +57,19 @@ test('cancelling asks first, then releases the booking', async () => {
   expect(await screen.findByRole('heading', { name: 'This booking was cancelled' })).toBeInTheDocument();
 });
 
-test('a confirmed booking has no countdown or cancel button', async () => {
+test('cancelling a paid booking says how much is refunded', async () => {
   mockBooking(() => ({ ...booking, status: 'confirmed', secondsLeft: 0 }));
+  vi.spyOn(api, 'post').mockResolvedValue({ data: { ...booking, status: 'cancelled', refund: 'done' } });
+  open('/bookings/b1');
+  await userEvent.click(await screen.findByRole('button', { name: 'Cancel booking' }));
+  const dialog = within(screen.getByRole('dialog', { name: 'Cancel this booking?' }));
+  expect(dialog.getByText(/₹500.50 will be refunded/)).toBeInTheDocument();
+  await userEvent.click(dialog.getByRole('button', { name: 'Cancel booking' }));
+  expect(await screen.findByText('Booking cancelled. Your payment is refunded.')).toBeInTheDocument();
+});
+
+test('shortly before the show a confirmed booking has no countdown or cancel button', async () => {
+  mockBooking(() => ({ ...booking, status: 'confirmed', secondsLeft: 0, canCancel: false }));
   open('/bookings/b1');
   expect(await screen.findByRole('heading', { name: 'Your booking is confirmed' })).toBeInTheDocument();
   expect(screen.queryByRole('timer')).not.toBeInTheDocument();

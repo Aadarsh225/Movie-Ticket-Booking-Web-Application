@@ -1,8 +1,8 @@
 import { and, count, desc, eq, ilike, inArray, or } from 'drizzle-orm';
-import { bookings, payments, users } from '../../db/schema.js';
+import { bookings, users } from '../../db/schema.js';
 import { HttpError } from '../../errors.js';
 import { bookingView, present } from '../bookings.js';
-import { cancelAndRelease, issueRefunds } from '../payments.js';
+import { cancelAndRefund } from '../payments.js';
 import { containsPattern } from '../search.js';
 
 const notFound = () => new HttpError(404, 'BOOKING_NOT_FOUND', 'This booking does not exist.');
@@ -25,20 +25,9 @@ async function getAnyBooking(db, id) {
   return present(booking);
 }
 
-// Cancels a booking, frees its seats and returns the money if it was paid. Safe to repeat.
-export async function cancelAndRefund(db, gateway, id) {
-  await db.transaction(async (tx) => {
-    const [booking] = await tx.select().from(bookings).where(eq(bookings.id, id)).for('update');
-    if (!booking) throw notFound();
+export async function cancelAnyBooking(db, gateway, id) {
+  await cancelAndRefund(db, gateway, eq(bookings.id, id), (booking) => {
     if (booking.status === 'expired') throw new HttpError(409, 'NOT_CANCELLABLE', 'This booking has already expired.');
-    if (booking.status === 'cancelled') return;
-    await cancelAndRelease(tx, id);
-    await tx
-      .update(payments)
-      .set({ refundRequestedAt: new Date() })
-      .where(and(eq(payments.bookingId, id), eq(payments.status, 'paid')));
   });
-  // Outside the transaction, so a gateway failure cannot undo the cancellation. Repeating tries the refund again.
-  await issueRefunds(db, gateway, eq(payments.bookingId, id));
   return getAnyBooking(db, id);
 }

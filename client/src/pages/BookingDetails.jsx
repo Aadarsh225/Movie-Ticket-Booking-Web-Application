@@ -16,7 +16,7 @@ import { useApi } from '../lib/useApi.js';
 
 const headings = {
   pending: ['Review your booking', 'Your seats are held for you until the time runs out.'],
-  confirmed: ['Your booking is confirmed', 'Show the booking reference at the cinema.'],
+  confirmed: ['Your booking is confirmed', 'Show the booking reference at the cinema. You can cancel for a full refund up to 2 hours before the show.'],
   cancelled: ['This booking was cancelled', 'The seats have been released.'],
   expired: ['This booking has expired', 'The seats were not paid for in time and have been released.'],
 };
@@ -69,8 +69,8 @@ export default function BookingDetails() {
   async function cancel() {
     setCancelling(true);
     try {
-      await api.post(`/bookings/${booking.id}/cancel`);
-      notify('Booking cancelled');
+      const { data } = await api.post(`/bookings/${booking.id}/cancel`);
+      notify(data.refund ? 'Booking cancelled. Your payment is refunded.' : 'Booking cancelled');
     } catch (failure) {
       notify(describeError(failure).message, 'error');
     }
@@ -148,17 +148,22 @@ export default function BookingDetails() {
             <Button variant="secondary" onClick={() => navigate(`${showPath}?seats=${booking.seats.map((seat) => seat.label).join(',')}`)}>
               Change seats
             </Button>
-            <Button variant="quiet" onClick={() => setConfirming(true)}>
-              Cancel booking
-            </Button>
           </>
+        )}
+        {booking.canCancel && (
+          <Button variant="quiet" onClick={() => setConfirming(true)}>
+            Cancel booking
+          </Button>
         )}
         {(booking.status === 'expired' || booking.status === 'cancelled') && new Date(booking.startsAt) > new Date() && <Button to={showPath}>Choose seats again</Button>}
       </div>
 
       <PaymentDialog open={paying && booking.status === 'pending'} booking={booking} onClose={closePayment} onSettled={finishPayment} />
       <Modal open={confirming} onClose={() => setConfirming(false)} title="Cancel this booking?">
-        <p>Your seats will be released and someone else can book them.</p>
+        <p>
+          Your seats will be released and someone else can book them.
+          {booking.status === 'confirmed' && ` ${formatPrice(booking.total)} will be refunded to you.`}
+        </p>
         <div className="mt-6 flex flex-wrap justify-end gap-3">
           <Button variant="secondary" onClick={() => setConfirming(false)}>
             Keep booking

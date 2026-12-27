@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNotNull } from 'drizzle-orm';
 import { bookings, bookingSeats, payments } from '../db/schema.js';
 import { HttpError } from '../errors.js';
-import { getBooking } from './bookings.js';
+import { getBooking, isRefundable } from './bookings.js';
 import { holdSeats, releaseSeats } from './seats.js';
 
 // Starts paying for a booking. The amount comes only from the booking, never from the request.
@@ -55,7 +55,7 @@ export async function settlePayment(db, gateway, { orderId, paymentId }) {
   await issueRefunds(db, gateway, eq(payments.id, known.id));
 }
 
-export async function cancelAndRelease(tx, bookingId) {
+async function cancelAndRelease(tx, bookingId) {
   await tx.update(bookings).set({ status: 'cancelled' }).where(eq(bookings.id, bookingId));
   await releaseSeats(tx, bookingId);
 }
@@ -118,4 +118,31 @@ export async function ownBookingId(db, user, orderId) {
 // A decline never undoes a payment that has already succeeded.
 export async function recordDecline(db, orderId) {
   await db.update(payments).set({ status: 'failed' }).where(and(eq(payments.orderId, orderId), eq(payments.status, 'pending')));
+}
+
+// Cancels a booking, frees its seats and returns the money if it was paid. Safe to repeat.
+// `check` sees the locked booking and throws when it may not be cancelled.
+export async function cancelAndRefund(db, gateway, condition, check) {
+  const id = await db.transaction(async (tx) => {
+    const [booking] = await tx.select().from(bookings).where(condition).for('update');
+    if (!booking) throw new HttpError(404, 'BOOKING_NOT_FOUND', 'This booking was not found.');
+    if (booking.status === 'cancelled') return booking.id;
+    check(booking);
+    await cancelAndRelease(tx, booking.id);
+    await tx
+      .update(payments)
+      .set({ refundRequestedAt: new Date() })
+      .where(and(eq(payments.bookingId, booking.id), eq(payments.status, 'paid')));
+    return booking.id;
+  });
+  // Outside the transaction, so a gateway failure cannot undo the cancellation. Repeating tries the refund again.
+  await issueRefunds(db, gateway, eq(payments.bookingId, id));
+}
+
+export async function cancelOwnBooking(db, gateway, user, id) {
+  await cancelAndRefund(db, gateway, and(eq(bookings.id, id), eq(bookings.userId, user.id)), (booking) => {
+    if (booking.status === 'confirmed' && !isRefundable(booking)) throw new HttpError(409, 'TOO_LATE_TO_CANCEL', 'Paid tickets can be cancelled up to 2 hours before the show.');
+    if (booking.status === 'expired') throw new HttpError(409, 'NOT_CANCELLABLE', 'This booking has already expired.');
+  });
+  return getBooking(db, user, id);
 }

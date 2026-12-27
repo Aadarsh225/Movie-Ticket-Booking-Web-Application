@@ -6,6 +6,10 @@ import { holdSeats, releaseSeats, seatLabel } from './seats.js';
 import { getBookableShow } from './shows.js';
 
 export const HOLD_MINUTES = 10;
+// Customers may return paid tickets until this long before the show.
+const REFUND_CUTOFF = 2 * 60 * 60_000;
+
+export const isRefundable = (booking) => booking.status === 'confirmed' && booking.startsAt - Date.now() >= REFUND_CUTOFF;
 
 // No 0, O, 1 or I, because people read references aloud.
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -78,7 +82,7 @@ export function present({ payments, ...booking }) {
   const live = booking.status === 'pending' && secondsLeft > 0;
   const refunds = payments.filter((payment) => payment.refundRequestedAt);
   const refund = refunds.length === 0 ? null : refunds.every((payment) => payment.status === 'refunded') ? 'done' : 'due';
-  return { ...booking, refund, status: booking.status === 'pending' && !live ? 'expired' : booking.status, secondsLeft: live ? secondsLeft : 0 };
+  return { ...booking, refund, canCancel: live || isRefundable(booking), status: booking.status === 'pending' && !live ? 'expired' : booking.status, secondsLeft: live ? secondsLeft : 0 };
 }
 
 export const bookingView = { columns: { userId: false, updatedAt: false }, with: { seats: { columns: { label: true, category: true, price: true } }, payments: { columns: { status: true, refundRequestedAt: true } } } };
@@ -100,11 +104,4 @@ export async function listBookings(db, user, { when, page, limit }) {
     db.select({ total: count() }).from(bookings).where(where),
   ]);
   return { items: items.map(present), page, pages: Math.ceil(total / limit), total };
-}
-
-export async function cancelBooking(db, user, id) {
-  await db.transaction((tx) => closePending(tx, 'cancelled', and(eq(bookings.id, id), eq(bookings.userId, user.id))));
-  const booking = await getBooking(db, user, id);
-  if (booking.status !== 'cancelled') throw new HttpError(409, 'NOT_CANCELLABLE', 'Only an unpaid booking can be cancelled here.');
-  return booking;
 }

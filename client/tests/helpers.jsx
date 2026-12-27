@@ -58,6 +58,7 @@ export const booking = {
   status: 'pending',
   total: 50050,
   secondsLeft: 600,
+  canCancel: true,
   movieTitle: 'Night Train',
   moviePosterUrl: null,
   cinemaName: 'Regal',

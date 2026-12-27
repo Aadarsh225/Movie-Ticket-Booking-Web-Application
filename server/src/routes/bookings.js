@@ -2,8 +2,8 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { limitPerUser } from '../middleware/limits.js';
 import { validate } from '../middleware/validate.js';
-import { cancelBooking, createBooking, getBooking, listBookings } from '../services/bookings.js';
-import { startPayment } from '../services/payments.js';
+import { createBooking, getBooking, listBookings } from '../services/bookings.js';
+import { cancelOwnBooking, startPayment } from '../services/payments.js';
 import { idParams } from './movies.js';
 
 const createBody = z.strictObject({
@@ -42,7 +42,7 @@ export function bookingsRouter({ db, gateway }) {
   });
 
   router.post('/:id/cancel', validate({ params: idParams }), async (req, res) => {
-    res.json(await cancelBooking(db, req.user, req.valid.params.id));
+    res.json(await cancelOwnBooking(db, gateway, req.user, req.valid.params.id));
   });
 
   router.post('/:id/payment', paymentLimit, validate({ params: idParams }), async (req, res) => {
