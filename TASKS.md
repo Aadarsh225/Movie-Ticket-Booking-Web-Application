@@ -3,9 +3,9 @@
 One task = one tested commit. A box is ticked only when the work is implemented and its check has been run.
 Design details are in [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
-**Current task:** T06
+**Current task:** T07
 **Known errors:** none
-**Next step:** create the Express app and environment validation
+**Next step:** connect PostgreSQL with migrations and a guarded test database
 
 Every task also requires passing lint, build and existing tests. **Key** marks tasks needing credentials.
 
@@ -19,7 +19,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T05** Router, responsive navigation, footer, 404 page, error boundary. *Check: navigation works at 375, 768 and 1280 px.*
 
 ## Phase 3: Backend foundation
-- [ ] **T06** Express app, environment validation, security middleware, health route. *Check: health test; startup fails on missing config.*
+- [x] **T06** Express app, environment validation, security middleware, health route. *Check: health test; startup fails on missing config.*
 - [ ] **T07** PostgreSQL connection, migrations and guarded test database. *Check: tests refuse a non-test database.*
 - [ ] **T08** Request validation and central error handling. *Check: consistent 400, 404 and 500 responses.*
 - [ ] **T09** User, movie, cinema, screen and seat tables. *Check: constraint tests.*
