@@ -121,3 +121,29 @@ test('a limited code cannot be collected on expired bookings that are paid later
   await apply(second, 'SAVE20', 'ravi').expect(200);
   expect((await verify(saved.orderId, 'asha').expect(200)).body).toMatchObject({ status: 'cancelled', refund: 'done' });
 });
+
+test('visitors see only public codes that still work', async () => {
+  const offers = async () => (await request(app).get('/api/offers').expect(200)).body.items;
+  const limited = (await promo({ code: 'ONCE', percentOff: 10, maxUses: 1, isPublic: true })).body;
+  await promo({ code: 'BEST', percentOff: 30, lastDay: indianDate(), isPublic: true });
+  await promo({ code: 'SECRET' });
+  await promo({ code: 'ENDED', lastDay: indianDate(inHours(-24)), isPublic: true });
+  const { body: off } = await promo({ code: 'OFF', isPublic: true });
+  await send('patch', `/promos/${off.id}`, { isActive: false }).expect(200);
+  expect(await offers()).toEqual([
+    { code: 'BEST', percentOff: 30, lastDay: indianDate() },
+    { code: 'ONCE', percentOff: 10, lastDay: null },
+  ]);
+
+  const id = await book();
+  await apply(id, 'ONCE').expect(200);
+  await verify((await order(id)).orderId).expect(200);
+  expect((await offers()).map((offer) => offer.code)).toEqual(['BEST']);
+
+  await send('patch', `/promos/${limited.id}`, {}).expect(400);
+  const [best] = (await send('get', '/promos')).body.items.filter((item) => item.code === 'BEST');
+  await send('patch', `/promos/${best.id}`, { isPublic: false }).expect(200);
+  expect(await offers()).toEqual([]);
+  // Hidden is not switched off.
+  await apply(await book('ravi', seats[1]), 'BEST', 'ravi').expect(200);
+});

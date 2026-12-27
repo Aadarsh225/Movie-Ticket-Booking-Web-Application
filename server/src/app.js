@@ -19,6 +19,7 @@ import { watchlistRouter } from './routes/watchlist.js';
 import { paymentWebhook } from './routes/webhooks.js';
 import { createEmails } from './services/emails.js';
 import { getNotice } from './services/notice.js';
+import { listOffers } from './services/promos.js';
 import { listSnacks } from './services/snacks.js';
 
 export function createApp({ env, db, gateway, tmdb, mailer, loadProfile }) {
@@ -51,6 +52,9 @@ export function createApp({ env, db, gateway, tmdb, mailer, loadProfile }) {
   app.use('/api/cinemas', cinemasRouter({ db }));
   app.get('/api/notice', async (req, res) => {
     res.json(await getNotice(db));
+  });
+  app.get('/api/offers', async (req, res) => {
+    res.json({ items: await listOffers(db) });
   });
   app.get('/api/snacks', async (req, res) => {
     res.json({ items: await listSnacks(db) });

@@ -3,6 +3,7 @@ import AdminPage from '../../components/admin/AdminPage.jsx';
 import Loaded from '../../components/admin/Loaded.jsx';
 import Table from '../../components/admin/Table.jsx';
 import Button from '../../components/ui/Button.jsx';
+import Checkbox from '../../components/ui/Checkbox.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import Input from '../../components/ui/Input.jsx';
 import Modal from '../../components/ui/Modal.jsx';
@@ -19,7 +20,7 @@ function PromoForm({ onSaved }) {
   async function save(event) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const values = { code: data.get('code'), percentOff: Number(data.get('percentOff')), lastDay: data.get('lastDay') || null, maxUses: Number(data.get('maxUses')) || null };
+    const values = { code: data.get('code'), percentOff: Number(data.get('percentOff')), lastDay: data.get('lastDay') || null, maxUses: Number(data.get('maxUses')) || null, isPublic: data.has('isPublic') };
     const promo = await submit(() => api.post('/admin/promos', values));
     if (promo) onSaved(`${promo.code} was added.`);
   }
@@ -30,6 +31,7 @@ function PromoForm({ onSaved }) {
       <Input label="Percent off" type="number" required min={1} max={90} {...field('percentOff')} />
       <Input label="Last day" type="date" min={indianDate(new Date())} hint="Leave empty for no end" {...field('lastDay')} />
       <Input label="Number of bookings" type="number" min={1} hint="Leave empty for no limit" {...field('maxUses')} />
+      <Checkbox label="Show it to every visitor as an offer" name="isPublic" />
       {error && (
         <p role="alert" className="text-blush">
           {error.message}
@@ -48,11 +50,25 @@ function stateOf({ isActive, lastDay, maxUses, uses }) {
   return maxUses && uses >= maxUses ? 'Used up' : 'Active';
 }
 
+// What each button of a code asks, sends and reports.
+const changes = {
+  use: ({ code, isActive }) =>
+    isActive
+      ? { label: 'Turn off', values: { isActive: false }, done: `${code} is off.`, message: 'Nobody can use it any more. Bookings that already have the discount keep it.' }
+      : { label: 'Turn on', values: { isActive: true }, done: `${code} is on.`, message: 'Customers can use it again.' },
+  offer: ({ code, isPublic }) =>
+    isPublic
+      ? { label: 'Hide', values: { isPublic: false }, done: `${code} is hidden.`, message: 'It is no longer listed as an offer. People who know the code can still use it.' }
+      : { label: 'Show', values: { isPublic: true }, done: `${code} is shown as an offer.`, message: 'Every visitor sees it on the home page and before paying, while it works.' },
+};
+
 export default function Promos() {
   const promos = useApi('/admin/promos');
   const notify = useToast();
   const [adding, setAdding] = useState(false);
   const [chosen, setChosen] = useState(null);
+
+  const asked = chosen && { ...changes[chosen.change](chosen.promo), code: chosen.promo.code, id: chosen.promo.id };
 
   function finish(message) {
     setAdding(false);
@@ -67,7 +83,7 @@ export default function Promos() {
           items.length === 0 ? (
             <p className="text-haze">There are no promo codes yet.</p>
           ) : (
-            <Table label="Promo codes" columns={['Code', 'Discount', 'Last day', 'Paid bookings', 'State', 'Change']}>
+            <Table label="Promo codes" columns={['Code', 'Discount', 'Last day', 'Paid bookings', 'State', 'Offer', 'Change']}>
               {items.map((promo) => (
                 <tr key={promo.id}>
                   <td className="tracking-wider">{promo.code}</td>
@@ -75,10 +91,18 @@ export default function Promos() {
                   <td className="whitespace-nowrap">{promo.lastDay ? formatReleaseDate(promo.lastDay) : 'No end'}</td>
                   <td>{promo.maxUses ? `${promo.uses} of ${promo.maxUses}` : promo.uses}</td>
                   <td>{stateOf(promo)}</td>
+                  <td>{promo.isPublic ? 'Shown to everyone' : 'Hidden'}</td>
                   <td>
-                    <Button variant="secondary" className="whitespace-nowrap" aria-label={`Turn ${promo.isActive ? 'off' : 'on'} ${promo.code}`} onClick={() => setChosen(promo)}>
-                      Turn {promo.isActive ? 'off' : 'on'}
-                    </Button>
+                    <div className="flex gap-2">
+                      {Object.entries(changes).map(([change, describe]) => {
+                        const { label } = describe(promo);
+                        return (
+                          <Button key={change} variant="secondary" className="whitespace-nowrap" aria-label={`${label} ${promo.code}`} onClick={() => setChosen({ promo, change })}>
+                            {label}
+                          </Button>
+                        );
+                      })}
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -90,13 +114,13 @@ export default function Promos() {
         <PromoForm onSaved={finish} />
       </Modal>
       <ConfirmDialog
-        open={Boolean(chosen)}
-        title={`Turn ${chosen?.isActive ? 'off' : 'on'} ${chosen?.code}?`}
-        message={chosen?.isActive ? 'Nobody can use it any more. Bookings that already have the discount keep it.' : 'Customers can use it again.'}
-        confirmLabel={chosen?.isActive ? 'Turn off' : 'Turn on'}
-        send={() => api.patch(`/admin/promos/${chosen.id}`, { isActive: !chosen.isActive })}
+        open={Boolean(asked)}
+        title={`${asked?.label} ${asked?.code}?`}
+        message={asked?.message}
+        confirmLabel={asked?.label}
+        send={() => api.patch(`/admin/promos/${asked.id}`, asked.values)}
         onClose={() => setChosen(null)}
-        onDone={(promo) => finish(`${promo.code} is ${promo.isActive ? 'on' : 'off'}.`)}
+        onDone={() => finish(asked.done)}
       />
     </AdminPage>
   );

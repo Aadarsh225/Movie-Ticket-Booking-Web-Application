@@ -41,10 +41,41 @@ test('administrators add codes and turn them off', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Add code' }));
   fireEvent.change(screen.getByLabelText('Code'), { target: { value: 'SAVE20' } });
   fireEvent.change(screen.getByLabelText('Percent off'), { target: { value: '20' } });
+  await userEvent.click(screen.getByLabelText('Show it to every visitor as an offer'));
   await userEvent.click(screen.getByRole('button', { name: 'Save code' }));
-  expect(post).toHaveBeenCalledWith('/admin/promos', { code: 'SAVE20', percentOff: 20, lastDay: null, maxUses: null });
+  expect(post).toHaveBeenCalledWith('/admin/promos', { code: 'SAVE20', percentOff: 20, lastDay: null, maxUses: null, isPublic: true });
 
   await userEvent.click(await screen.findByRole('button', { name: 'Turn off SAVE20' }));
   await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Turn off' }));
   expect(patch).toHaveBeenCalledWith('/admin/promos/p1', { isActive: false });
+  expect(await screen.findByText('SAVE20 is off.')).toBeInTheDocument();
+
+  await userEvent.click(await screen.findByRole('button', { name: 'Show SAVE20' }));
+  await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Show' }));
+  expect(patch).toHaveBeenLastCalledWith('/admin/promos/p1', { isPublic: true });
+});
+
+const offers = [
+  { code: 'DIWALI25', percentOff: 25, lastDay: '2027-01-05' },
+  { code: 'TEN', percentOff: 10, lastDay: null },
+];
+
+test('an offer is used with one click, and the one in use is not offered again', async () => {
+  let stored = booking;
+  mockApi((url) => ({ '/me': { id: 'u1', role: 'user' }, '/snacks': { items: [] } })[url.pathname] ?? stored, '', offers);
+  const post = vi.spyOn(api, 'post').mockImplementation(async () => ({ data: (stored = { ...booking, promoCode: 'DIWALI25', discount: 12512, total: 37538 }) }));
+  open('/bookings/b1');
+  await userEvent.click(await screen.findByRole('button', { name: 'Use code DIWALI25' }));
+  expect(post).toHaveBeenCalledWith('/bookings/b1/promo', { code: 'DIWALI25' });
+  expect(await screen.findByRole('button', { name: 'Pay ₹375.38' })).toBeInTheDocument();
+  expect(await screen.findByRole('button', { name: 'Use code TEN' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Use code DIWALI25' })).not.toBeInTheDocument();
+});
+
+test('the home page lists the offers', async () => {
+  mockApi(() => ({ items: [], page: 1, pages: 0, total: 0 }), '', offers);
+  open('/');
+  const section = await screen.findByRole('region', { name: 'Offers' });
+  expect(within(section).getByText('Until 5 January 2027')).toBeInTheDocument();
+  expect(within(section).queryByRole('button')).not.toBeInTheDocument();
 });

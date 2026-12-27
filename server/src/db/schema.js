@@ -149,6 +149,8 @@ export const promoCodes = pgTable(
     // How many bookings may use it; null means no limit.
     maxUses: integer(),
     isActive: boolean().notNull().default(true),
+    // Shown to every visitor as an offer; other codes work only for people who were told about them.
+    isPublic: boolean().notNull().default(false),
     ...timestamps,
   },
   (table) => [

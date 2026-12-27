@@ -15,9 +15,10 @@ export function open(path) {
   return router;
 }
 
-// Answers each address with a function of its URL; `httpError` makes a failure. Every page asks for the announcement, so that is answered here.
-export function mockApi(answer, notice = '') {
-  return vi.spyOn(api, 'get').mockImplementation(async (url) => ({ data: url === '/notice' ? { text: notice } : await answer(new URL(url, 'http://api')) }));
+// Answers each address with a function of its URL; `httpError` makes a failure. The announcement and the offers appear on so many pages that they are answered here.
+export function mockApi(answer, notice = '', offers = []) {
+  const shared = { '/notice': { text: notice }, '/offers': { items: offers } };
+  return vi.spyOn(api, 'get').mockImplementation(async (url) => ({ data: shared[url] ?? (await answer(new URL(url, 'http://api'))) }));
 }
 
 export function httpError(status, code = 'ERROR', message = 'Failed') {

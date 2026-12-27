@@ -141,6 +141,13 @@
       "when": 1798388363217,
       "tag": "0019_seat-alerts",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798388620383,
+      "tag": "0020_offers",
+      "breakpoints": true
     }
   ]
 }
