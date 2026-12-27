@@ -13,6 +13,7 @@ import { meRouter } from './routes/me.js';
 import { moviesRouter } from './routes/movies.js';
 import { paymentsRouter } from './routes/payments.js';
 import { showsRouter } from './routes/shows.js';
+import { paymentWebhook } from './routes/webhooks.js';
 
 export function createApp({ env, db, gateway, loadProfile }) {
   const app = express();
@@ -32,6 +33,8 @@ export function createApp({ env, db, gateway, loadProfile }) {
       message: { error: { code: 'RATE_LIMITED', message: 'Too many requests. Wait a minute and try again.' } },
     }),
   );
+  // Before the JSON parser, because the signature covers the exact bytes that were sent.
+  app.use('/api/webhooks/payments', paymentWebhook({ db, gateway }));
   app.use(express.json({ limit: '100kb' }));
 
   app.use('/api', readToken(env));

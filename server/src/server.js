@@ -9,7 +9,7 @@ const env = loadEnv();
 const { pool, db } = createDb(env.DATABASE_URL);
 await db.execute(sql`select 1`);
 
-const gateway = createDemoGateway(env.CLERK_SECRET_KEY);
+const gateway = createDemoGateway(env.CLERK_SECRET_KEY, { webhookUrl: `http://127.0.0.1:${env.PORT}/api/webhooks/payments` });
 const server = createApp({ env, db, gateway, loadProfile: createProfileLoader(env) }).listen(env.PORT, (error) => {
   if (error) throw error;
   console.log(`API listening on http://localhost:${env.PORT}`);

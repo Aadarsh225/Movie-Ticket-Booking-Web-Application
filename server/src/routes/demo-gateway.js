@@ -14,11 +14,15 @@ export function demoGatewayRouter({ db, gateway }) {
     const { orderId, approve } = req.valid.body;
     await ownBookingId(db, req.user, orderId);
     if (!approve) {
+      // Recorded at once, so that trying again starts a new order.
       await recordDecline(db, orderId);
+      gateway.announce({ type: 'payment.declined', orderId });
       return res.json({ approved: false });
     }
     // Approval alone changes nothing here: the booking is confirmed only after the signature is verified.
-    return res.json({ approved: true, ...gateway.approve(orderId) });
+    const approval = gateway.approve(orderId);
+    gateway.announce({ type: 'payment.approved', orderId, paymentId: approval.paymentId });
+    return res.json({ approved: true, ...approval });
   });
 
   return router;
