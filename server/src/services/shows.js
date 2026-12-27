@@ -8,6 +8,7 @@ const showDetails = {
   id: shows.id,
   startsAt: shows.startsAt,
   endsAt: shows.endsAt,
+  format: shows.format,
   prices: { standard: shows.standardPrice, premium: shows.premiumPrice, recliner: shows.reclinerPrice },
   screen: { id: screens.id, name: screens.name },
   // Seats out of order count neither here nor as taken.

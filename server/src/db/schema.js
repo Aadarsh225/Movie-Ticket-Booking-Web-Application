@@ -105,6 +105,7 @@ export const seats = pgTable(
   ],
 );
 
+export const showFormat = pgEnum('show_format', ['2D', '3D', 'IMAX 2D', 'IMAX 3D']);
 export const bookingStatus = pgEnum('booking_status', ['pending', 'confirmed', 'cancelled', 'expired']);
 export const paymentStatus = pgEnum('payment_status', ['pending', 'paid', 'failed', 'refunded']);
 
@@ -124,6 +125,7 @@ export const shows = pgTable(
     endsAt: instant().notNull(),
     // End of the show plus cleaning time; the next show may start here.
     screenFreeAt: instant().notNull(),
+    format: showFormat().notNull().default('2D'),
     standardPrice: integer().notNull(),
     premiumPrice: integer().notNull(),
     reclinerPrice: integer().notNull(),

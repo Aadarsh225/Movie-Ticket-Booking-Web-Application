@@ -44,6 +44,7 @@ export const show = {
   id: 's1',
   startsAt: '2027-01-10T13:00:00.000Z',
   endsAt: '2027-01-10T15:05:00.000Z',
+  format: '3D',
   prices: { standard: 20000, premium: 30050, recliner: 45000 },
   screen: { id: 'c1', name: 'Screen 1' },
   seatCount: 100,
@@ -67,6 +68,7 @@ export const booking = {
   cinemaName: 'Regal',
   cinemaAddress: '1 Main Road, Bhubaneswar',
   screenName: 'Screen 1',
+  format: '3D',
   startsAt: '2099-01-10T13:00:00.000Z',
   seats: [
     { label: 'A10', category: 'premium', price: 30050 },

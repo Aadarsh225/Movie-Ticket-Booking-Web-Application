@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { showFormat } from '../../db/schema.js';
 import { validate } from '../../middleware/validate.js';
 import { cancelShow, createShow, getShow, listShows, removeShow, repeatShows, updateShow } from '../../services/admin/shows.js';
 import { idParams } from '../movies.js';
@@ -10,8 +11,10 @@ const price = z.number().int().min(100).max(10_000_000);
 const startsAt = z.iso.datetime({ offset: true }).transform((text) => new Date(text));
 const prices = z.strictObject({ standard: price, premium: price, recliner: price });
 
-const createBody = z.strictObject({ movieId: z.uuid(), screenId: z.uuid(), startsAt, prices });
-const updateBody = patchOf(z.strictObject({ startsAt, prices }));
+const format = z.enum(showFormat.enumValues);
+
+const createBody = z.strictObject({ movieId: z.uuid(), screenId: z.uuid(), startsAt, format: format.default('2D'), prices });
+const updateBody = patchOf(z.strictObject({ startsAt, format, prices }));
 const repeatBody = z.strictObject({ date: z.iso.date(), days: z.number().int().min(1).max(14), cinemaId: z.uuid().optional() });
 const listQuery = z.strictObject({ date: z.iso.date().optional(), movieId: z.uuid().optional(), cinemaId: z.uuid().optional(), ...pageQuery });
 

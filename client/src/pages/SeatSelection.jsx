@@ -106,7 +106,7 @@ function SeatSelectionForShow({ showId, path }) {
     );
   }
 
-  const { movie, cinema, screen, startsAt, prices } = show.data;
+  const { movie, cinema, screen, startsAt, format, prices } = show.data;
   const isSoldOut = !seats.data.items.some((seat) => seat.available);
   const selected = seats.data.items.filter((seat) => selectedIds.includes(seat.id));
 
@@ -122,7 +122,7 @@ function SeatSelectionForShow({ showId, path }) {
         {formatShowDay(startsAt)}, {formatShowTime(startsAt)}
       </p>
       <p className="text-haze">
-        {cinema.name}, {cinema.city}, {screen.name}
+        {cinema.name}, {cinema.city}, {screen.name}, {format}
       </p>
       {movie.certificate === 'A' && <p className="mt-3 font-semibold text-marquee">Adults only. Everyone must be 18 or older and may be asked for proof of age.</p>}
       {movie.certificate?.startsWith('UA') && (

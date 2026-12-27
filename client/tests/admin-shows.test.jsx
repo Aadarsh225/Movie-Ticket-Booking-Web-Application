@@ -43,8 +43,9 @@ test('a showtime is added with prices in paise, offering only usable movies and 
   fill('Standard', '199.99');
   fill('Premium', '300');
   fill('Recliner', '450.5');
+  await userEvent.selectOptions(dialog.getByLabelText('Format'), 'IMAX 2D');
   await userEvent.click(dialog.getByRole('button', { name: 'Save showtime' }));
-  expect(post).toHaveBeenCalledWith('/admin/shows', { movieId: 'm1', screenId: 'c1', startsAt: '2027-01-10T18:45:00.000Z', prices: { standard: 19999, premium: 30000, recliner: 45050 } });
+  expect(post).toHaveBeenCalledWith('/admin/shows', { movieId: 'm1', screenId: 'c1', startsAt: '2027-01-10T18:45:00.000Z', format: 'IMAX 2D', prices: { standard: 19999, premium: 30000, recliner: 45050 } });
 
   // An overlap is explained in place, and the form keeps its values for another try.
   expect(await dialog.findByRole('alert')).toHaveTextContent('Another show is using this screen');
@@ -61,7 +62,7 @@ test('changing only a price leaves the time out', async () => {
   await userEvent.click(await screen.findByRole('button', { name: `Edit ${NAME}` }));
   fireEvent.change(screen.getByLabelText('Standard'), { target: { value: '250' } });
   await userEvent.click(screen.getByRole('button', { name: 'Save showtime' }));
-  expect(patch).toHaveBeenCalledWith('/admin/shows/s1', { prices: { standard: 25000, premium: 30050, recliner: 45000 } });
+  expect(patch).toHaveBeenCalledWith('/admin/shows/s1', { format: '3D', prices: { standard: 25000, premium: 30050, recliner: 45000 } });
 });
 
 test('filters go into the address and the request, and can be cleared', async () => {

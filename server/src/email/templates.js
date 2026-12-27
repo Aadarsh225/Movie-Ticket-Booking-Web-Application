@@ -10,7 +10,7 @@ function facts(booking) {
   return [
     ['Movie', booking.movieTitle],
     ['Showtime', `${day.format(booking.startsAt)}, ${time.format(booking.startsAt)}`],
-    ['Cinema', `${booking.cinemaName}, ${booking.screenName}`],
+    ['Cinema', `${booking.cinemaName}, ${booking.screenName}, ${booking.show.format}`],
     ['Address', booking.cinemaAddress],
     [seats.length === 1 ? 'Seat' : 'Seats', seats.join(', ')],
     ...(booking.snacks.length ? [['Snacks', booking.snacks.map(({ name, quantity }) => `${quantity} × ${name}`).join(', ')]] : []),

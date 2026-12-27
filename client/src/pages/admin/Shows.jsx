@@ -76,7 +76,10 @@ export default function Shows() {
                       {formatShowTime(show.startsAt)} to {formatShowTime(show.endsAt)}
                       {show.cancelledAt && <strong className="block text-blush">Cancelled</strong>}
                     </td>
-                    <td>{show.movie.title}</td>
+                    <td>
+                      {show.movie.title}
+                      <span className="block text-sm text-haze">{show.format}</span>
+                    </td>
                     <td>
                       {show.cinema.name}, {show.screen.name}
                     </td>

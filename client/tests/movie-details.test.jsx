@@ -86,7 +86,7 @@ test('showtimes are grouped by Indian day and cinema, and lead to their seats', 
   await userEvent.click(within(section).getByRole('button', { name: 'Mon, 11 Jan' }));
   expect(links()).toEqual(['/shows/midnight', '/shows/elsewhere']);
   expect(within(section).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual(['Regal', 'Lighthouse']);
-  expect(within(section).getByRole('link', { name: /12:15\sam.*from ₹200/i })).toBeInTheDocument();
+  expect(within(section).getByRole('link', { name: /12:15\sam.*Screen 1, 3D, from ₹200/i })).toBeInTheDocument();
 });
 
 test('Book tickets moves to the showtimes, even when none are open', async () => {

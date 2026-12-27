@@ -125,7 +125,7 @@ export default function BookingDetails() {
               <span className="tracking-wider">{booking.reference}</span>
             </Fact>
             <Fact label="Cinema">
-              {booking.cinemaName}, {booking.screenName}
+              {booking.cinemaName}, {booking.screenName}, {booking.format}
               <span className="block font-normal text-haze">{booking.cinemaAddress}</span>
             </Fact>
             <Fact label="Status">

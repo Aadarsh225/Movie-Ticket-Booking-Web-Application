@@ -189,3 +189,21 @@ test('a show that has started or does not exist cannot be cancelled', async () =
   expect(codeOf(await send('post', `/shows/${started.id}/cancel`).expect(409))).toBe('SHOW_STARTED');
   await send('post', `/shows/${movie.id}/cancel`).expect(404);
 });
+
+test('the format is seen by customers, repeated, and fixed once someone has booked', async () => {
+  expect((await create({ startsAt: minutesAfter(-200) }).expect(201)).body.format).toBe('2D');
+  await create({ format: '4D' }).expect(400);
+  const { body: show } = await create({ format: '3D' }).expect(201);
+  await send('patch', `/shows/${show.id}`, { format: 'IMAX 3D' }).expect(200);
+  expect((await request(app).get(`/api/shows/${show.id}`)).body.format).toBe('IMAX 3D');
+
+  const id = await book(show, 'asha', [seat.id]);
+  expect((await request(app).get(`/api/bookings/${id}`).set(as('asha'))).body.format).toBe('IMAX 3D');
+  expect(codeOf(await send('patch', `/shows/${show.id}`, { format: '2D' }).expect(409))).toBe('SHOW_HAS_BOOKINGS');
+  // The form always sends the format, so an unchanged one is no obstacle to a new price.
+  expect((await send('patch', `/shows/${show.id}`, { format: 'IMAX 3D', prices: { ...prices, standard: 25000 } }).expect(200)).body).toMatchObject({ format: 'IMAX 3D', prices: { standard: 25000 } });
+
+  await send('post', '/shows/repeat', { date: indianDate(START), days: 1 }).expect(201);
+  const copies = (await send('get', `/shows?date=${indianDate(minutesOn(1, 0))}`)).body.items;
+  expect(copies.filter((copy) => copy.startsAt === minutesOn(1, 0).toISOString()).map((copy) => copy.format)).toEqual(['IMAX 3D']);
+});

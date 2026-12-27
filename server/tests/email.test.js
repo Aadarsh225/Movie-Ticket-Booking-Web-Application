@@ -10,6 +10,7 @@ const booking = {
   startsAt: new Date('2027-01-10T13:00:00Z'),
   cinemaName: "Raja's",
   screenName: 'Screen 1',
+  show: { format: '3D' },
   cinemaAddress: '1 Main Road',
   reference: 'ABCD2345',
   total: 40050,
@@ -22,6 +23,7 @@ test('the confirmation has the facts in Indian time and escapes names', () => {
   expect(subject).toBe('Your tickets for Tom & "Jerry"');
   expect(text).toMatch(/Sunday,? 10 January, 6:30\spm/);
   expect(text).toContain('Seats: C2, C10');
+  expect(text).toContain("Cinema: Raja's, Screen 1, 3D");
   expect(text).toContain('Snacks: 2 × Salted <popcorn>');
   expect(text).toContain('Paid: ₹400.50');
   expect(html).not.toContain('<img');

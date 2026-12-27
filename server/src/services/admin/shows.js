@@ -25,6 +25,7 @@ function selectShows(db) {
       id: shows.id,
       startsAt: shows.startsAt,
       endsAt: shows.endsAt,
+      format: shows.format,
       cancelledAt: shows.cancelledAt,
       prices: { standard: shows.standardPrice, premium: shows.premiumPrice, recliner: shows.reclinerPrice },
       movie: { id: movies.id, title: movies.title },
@@ -58,7 +59,7 @@ export async function getShow(db, id) {
   return show;
 }
 
-export async function createShow(db, { movieId, screenId, startsAt, prices }) {
+export async function createShow(db, { movieId, screenId, startsAt, format, prices }) {
   const id = await db.transaction(async (tx) => {
     // Conflicts with replacing the layout, so the seats cannot change while the show is added.
     const [screen] = await tx.select().from(screens).where(eq(screens.id, screenId)).for('key share');
@@ -69,7 +70,7 @@ export async function createShow(db, { movieId, screenId, startsAt, prices }) {
     const seat = await tx.query.seats.findFirst({ where: eq(seats.screenId, screenId) });
     if (!seat) throw new HttpError(400, 'SCREEN_HAS_NO_SEATS', 'Add seats to this screen first.');
 
-    const [show] = await noOverlap(tx.insert(shows).values({ movieId, screenId, ...schedule(startsAt, movie.runtime), ...priceColumns(prices) }).returning({ id: shows.id }));
+    const [show] = await noOverlap(tx.insert(shows).values({ movieId, screenId, format, ...schedule(startsAt, movie.runtime), ...priceColumns(prices) }).returning({ id: shows.id }));
     return show.id;
   });
   return getShow(db, id);
@@ -93,7 +94,7 @@ export function repeatShows(db, { date, days, cinemaId }) {
       const copies = originals
         .map(({ show, runtime, isOpen }) => ({ show, runtime, isOpen, startsAt: new Date(show.startsAt.getTime() + ahead * 24 * 60 * MINUTE) }))
         .filter(({ isOpen, startsAt }) => isOpen && startsAt > new Date())
-        .map(({ show: { movieId, screenId, standardPrice, premiumPrice, reclinerPrice }, runtime, startsAt }) => ({ movieId, screenId, standardPrice, premiumPrice, reclinerPrice, ...schedule(startsAt, runtime) }));
+        .map(({ show: { movieId, screenId, format, standardPrice, premiumPrice, reclinerPrice }, runtime, startsAt }) => ({ movieId, screenId, format, standardPrice, premiumPrice, reclinerPrice, ...schedule(startsAt, runtime) }));
       // The rule against overlaps decides here too, so a show added at the same moment cannot collide.
       if (copies.length) added += (await tx.insert(shows).values(copies).onConflictDoNothing().returning({ id: shows.id })).length;
     }
@@ -101,20 +102,22 @@ export function repeatShows(db, { date, days, cinemaId }) {
   });
 }
 
-export async function updateShow(db, id, { startsAt, prices }) {
+export async function updateShow(db, id, { startsAt, format, prices }) {
   await db.transaction(async (tx) => {
     // Creating a booking needs this row too, so a booking sees either the old or the new show, never a mix.
     const [show] = await tx.select().from(shows).where(eq(shows.id, id)).for('update');
     if (!show) throw notFound();
     if (show.cancelledAt) throw new HttpError(409, 'SHOW_CANCELLED', 'This showtime was cancelled, so it cannot be changed.');
+    if (startsAt || (format && format !== show.format)) {
+      const active = await tx.query.bookings.findFirst({ where: and(eq(bookings.showId, id), inArray(bookings.status, ['pending', 'confirmed'])) });
+      if (active) throw new HttpError(409, 'SHOW_HAS_BOOKINGS', 'Customers have booked this show, so its time and format cannot change.');
+    }
     let times = {};
     if (startsAt) {
-      const active = await tx.query.bookings.findFirst({ where: and(eq(bookings.showId, id), inArray(bookings.status, ['pending', 'confirmed'])) });
-      if (active) throw new HttpError(409, 'SHOW_HAS_BOOKINGS', 'Customers have booked this show, so its time cannot change.');
       const movie = await tx.query.movies.findFirst({ where: eq(movies.id, show.movieId) });
       times = schedule(startsAt, movie.runtime);
     }
-    await noOverlap(tx.update(shows).set({ ...times, ...priceColumns(prices) }).where(eq(shows.id, id)));
+    await noOverlap(tx.update(shows).set({ ...times, format, ...priceColumns(prices) }).where(eq(shows.id, id)));
   });
   return getShow(db, id);
 }

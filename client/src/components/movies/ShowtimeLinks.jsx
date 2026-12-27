@@ -17,7 +17,7 @@ export default function ShowtimeLinks({ shows }) {
           <Link to={`/shows/${show.id}`} className="block rounded-md border border-seam px-4 py-2 hover:border-marquee">
             <span className="block text-lg font-semibold">{formatShowTime(show.startsAt)}</span>
             <span className="block text-sm text-haze">
-              {show.screen.name}, from {formatPrice(Math.min(...Object.values(show.prices)))}
+              {show.screen.name}, {show.format}, from {formatPrice(Math.min(...Object.values(show.prices)))}
             </span>
             {/* Still a link when sold out, because an unpaid seat may become free again. */}
             <Availability show={show} />
