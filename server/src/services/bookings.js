@@ -3,7 +3,7 @@ import { and, asc, count, desc, eq, gt, inArray, lte, not, or } from 'drizzle-or
 import { bookings, bookingSeats, seats, shows, users } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import { carryExtras } from './pricing.js';
-import { holdSeats, releaseSeats, seatLabel } from './seats.js';
+import { holdSeats, releaseSeats, seatLabel, seatsTaken } from './seats.js';
 import { getBookableShow } from './shows.js';
 
 export const HOLD_MINUTES = 10;
@@ -50,8 +50,12 @@ export async function createBooking(db, user, { showId, seatIds }) {
     const chosen = await tx
       .select()
       .from(seats)
-      .where(and(inArray(seats.id, seatIds), eq(seats.screenId, show.screen.id)));
+      .where(and(inArray(seats.id, seatIds), eq(seats.screenId, show.screen.id)))
+      // Waits for an administrator who is taking one of these seats out of order.
+      .for('share');
     if (chosen.length !== seatIds.length) throw new HttpError(400, 'INVALID_SEATS', 'Some of these seats do not belong to this showtime.');
+    const broken = chosen.filter((seat) => seat.outOfOrder);
+    if (broken.length) throw seatsTaken(broken.map(seatLabel).sort());
 
     const [replaced] = await closePending(tx, 'cancelled', and(eq(bookings.userId, user.id), eq(bookings.showId, showId)));
     const open = await tx.$count(bookings, and(eq(bookings.userId, user.id), eq(bookings.status, 'pending'), gt(bookings.expiresAt, new Date())));

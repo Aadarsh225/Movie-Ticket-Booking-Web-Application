@@ -111,7 +111,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T82** Announcement for every visitor. *Check: only administrators change it; an empty text removes it.*
 - [x] **T83** Age ratings of films. *Check: imported from TMDB when known; adults-only films say so before booking.*
 - [x] **T84** Find films by actor. *Check: from the cast list and the search box; hidden films stay hidden.*
-- [ ] **T85** Seats out of order. *Check: nobody can book one; tickets already sold are listed for staff.*
+- [x] **T85** Seats out of order. *Check: nobody can book one; tickets already sold are listed for staff.*
 - [ ] **T86** Email when a seat is free in a sold-out show. *Check: sent once; not for cancelled shows or shows that have begun.*
 - [ ] **T87** Offers for customers. *Check: only codes marked as public are shown, and only while they work.*
 

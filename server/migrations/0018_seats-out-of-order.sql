@@ -1,0 +1,1 @@
+ALTER TABLE "seats" ADD COLUMN "out_of_order" boolean DEFAULT false NOT NULL;

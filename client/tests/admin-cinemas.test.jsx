@@ -56,6 +56,7 @@ const saved = {
   name: 'Screen 1',
   isActive: true,
   layoutLocked: false,
+  affected: [],
   cinema,
   seats: [1, 2, 4].map((number) => ({ id: `s${number}`, row: 'A', number, category: 'standard' })),
 };
@@ -127,4 +128,19 @@ test('a screen with showtimes shows its seats without editing', async () => {
   open('/admin/screens/c1');
   expect(await screen.findByRole('row', { name: 'A Standard 3 1, 2, 4' })).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Save layout' })).not.toBeInTheDocument();
+});
+
+test('broken seats are taken out of order, and tickets already sold for them are listed', async () => {
+  const seats = saved.seats.map((seat) => ({ ...seat, outOfOrder: seat.number === 1 }));
+  mockCinemas({ ...saved, layoutLocked: true, seats });
+  const affected = [{ seat: 'A4', reference: 'ABCD2345', movieTitle: 'Night Train', startsAt: '2027-01-10T13:00:00.000Z' }];
+  const put = vi.spyOn(api, 'put').mockResolvedValue({ data: { ...saved, affected } });
+  open('/admin/screens/c1');
+  expect(await screen.findByText('Out of order: A1')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'A1, Standard' }));
+  expect(screen.getByText('Every seat can be used.')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'A4, Standard' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Save seats' }));
+  expect(put).toHaveBeenCalledWith('/admin/screens/c1/out-of-order', { seatIds: ['s4'] });
+  expect(await screen.findByRole('link', { name: 'booking ABCD2345' })).toHaveAttribute('href', '/admin/bookings?q=ABCD2345');
 });

@@ -30,7 +30,7 @@ function Seat({ seat, price, selected, ...props }) {
       type="button"
       id={`seat-${seat.id}`}
       style={{ gridColumn: seat.number }}
-      aria-label={`${seatLabel(seat)}, ${label}, ${seat.available ? formatPrice(price) : 'taken'}`}
+      aria-label={[seatLabel(seat), label, seat.available ? price && formatPrice(price) : 'taken'].filter(Boolean).join(', ')}
       aria-pressed={selected}
       aria-disabled={!seat.available}
       className={`size-9 rounded-t-lg rounded-b-sm border-2 text-sm ${look}`}
@@ -41,8 +41,8 @@ function Seat({ seat, price, selected, ...props }) {
   );
 }
 
-// Seats sit in the column of their number, so missing numbers appear as aisles.
-export default function SeatMap({ seats, prices, selectedIds, onToggle }) {
+// Seats sit in the column of their number, so missing numbers appear as aisles. Staff see it without prices.
+export default function SeatMap({ seats, prices = {}, selectedIds, onToggle }) {
   const rows = groupRows(seats);
   const map = useRef(null);
   const [focusId, setFocusId] = useState(null);

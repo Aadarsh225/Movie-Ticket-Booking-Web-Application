@@ -94,6 +94,8 @@ export const seats = pgTable(
     row: text().notNull(),
     number: integer().notNull(),
     category: seatCategory().notNull().default('standard'),
+    // A broken seat stays in the plan, but nobody can book it.
+    outOfOrder: boolean().notNull().default(false),
     ...timestamps,
   },
   (table) => [

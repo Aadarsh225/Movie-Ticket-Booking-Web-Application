@@ -7,10 +7,13 @@ import Loaded from '../../components/admin/Loaded.jsx';
 import SeatPlan from '../../components/admin/SeatPlan.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Checkbox from '../../components/ui/Checkbox.jsx';
+import SeatMap from '../../components/seats/SeatMap.jsx';
+import { seatLabel } from '../../components/seats/categories.js';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import Input from '../../components/ui/Input.jsx';
 import { useToast } from '../../context/toast-context.js';
 import { api, fieldError } from '../../lib/api.js';
+import { formatShowDay, formatShowTime } from '../../lib/format.js';
 import { useApi } from '../../lib/useApi.js';
 import { useSubmit } from '../../lib/useSubmit.js';
 
@@ -130,6 +133,55 @@ function ScreenLayout({ screen, onLocked }) {
   );
 }
 
+function BrokenSeats({ screen }) {
+  const [saved, setSaved] = useState(screen);
+  const [chosen, setChosen] = useState(() => screen.seats.filter((seat) => seat.outOfOrder).map((seat) => seat.id));
+  const { busy, error, submit } = useSubmit();
+  const notify = useToast();
+  const toggle = ({ id }) => setChosen(chosen.includes(id) ? chosen.filter((other) => other !== id) : [...chosen, id]);
+  const labels = screen.seats.filter((seat) => chosen.includes(seat.id)).map(seatLabel);
+
+  async function save() {
+    const answer = await submit(() => api.put(`/admin/screens/${screen.id}/out-of-order`, { seatIds: chosen }));
+    if (!answer) return;
+    setSaved(answer);
+    notify('The seats were saved.');
+  }
+
+  return (
+    <section aria-labelledby="broken" className="mt-12">
+      <h2 id="broken" className="mb-4 text-3xl">
+        Seats out of order
+      </h2>
+      <p className="mb-6 text-haze">Choose broken seats. Nobody can book them until you make them available again.</p>
+      <SeatMap seats={screen.seats.map((seat) => ({ ...seat, available: true }))} selectedIds={chosen} onToggle={toggle} />
+      <p role="status" className="mt-4">
+        {labels.length ? `Out of order: ${labels.join(', ')}` : 'Every seat can be used.'}
+      </p>
+      {error && <Problem>{error.message}</Problem>}
+      <Button loading={busy} onClick={save} className="mt-4">
+        Save seats
+      </Button>
+      {saved.affected.length > 0 && (
+        <>
+          <h3 className="mt-8 mb-2 text-2xl">Tickets already sold for these seats</h3>
+          <p className="mb-4 text-haze">These tickets stay valid. Give the customers another seat, or cancel the booking with a refund.</p>
+          <ul className="space-y-2">
+            {saved.affected.map(({ seat, reference, movieTitle, startsAt }) => (
+              <li key={`${reference} ${seat}`}>
+                {seat}, {movieTitle}, {formatShowDay(startsAt)}, {formatShowTime(startsAt)}:{' '}
+                <Link to={`/admin/bookings?q=${reference}`} className="font-semibold text-marquee underline underline-offset-4">
+                  booking {reference}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}
+
 export function EditScreen() {
   const { id } = useParams();
   const request = useApi(`/admin/screens/${id}`);
@@ -163,6 +215,7 @@ export function EditScreen() {
               <>
                 <p className="mb-4 text-haze">This screen already has showtimes, so its seats cannot change. For a different layout, add a new screen.</p>
                 <SeatPlan layout={layoutOf(screen.seats)} />
+                <BrokenSeats screen={screen} />
               </>
             ) : (
               <ScreenLayout screen={screen} onLocked={request.reload} />

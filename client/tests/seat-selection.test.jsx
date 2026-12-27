@@ -13,6 +13,7 @@ const mockShow = (items) =>
   mockApi((url) => {
     if (url.pathname === '/me') return { id: 'u1', role: 'user' };
     if (url.pathname.startsWith('/bookings')) return booking;
+    if (url.pathname === '/snacks') return { items: [] };
     return url.pathname.endsWith('/seats') ? { items } : show;
   });
 

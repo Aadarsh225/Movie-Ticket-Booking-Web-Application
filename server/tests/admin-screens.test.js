@@ -75,3 +75,37 @@ test('screens can be renamed, and are archived only when they have showtimes', a
 test('customers are refused', async () => {
   await request(app).post('/api/admin/screens').set(as('customer')).send({ cinemaId: cinema.id, name: 'X', rows }).expect(403);
 });
+
+test('a seat out of order cannot be booked and does not count, until it is repaired', async () => {
+  const { body: screen } = await create();
+  const show = await make.show(await make.movie(), screen);
+  const [a1, a2] = screen.seats;
+  const setBroken = (...list) => send('put', `/screens/${screen.id}/out-of-order`, { seatIds: list.map((seat) => seat.id) });
+  const book = (...list) => request(app).post('/api/bookings').set(as('asha')).send({ showId: show.id, seatIds: list.map((seat) => seat.id) });
+  const free = async () => (await request(app).get(`/api/shows/${show.id}/seats`)).body.items.filter((seat) => seat.available).length;
+  const counts = async () => (({ seatCount, takenSeats }) => [seatCount, takenSeats])((await request(app).get(`/api/shows/${show.id}`)).body);
+
+  expect((await setBroken(a1).expect(200)).body.seats.filter((seat) => seat.outOfOrder).map((seat) => seat.id)).toEqual([a1.id]);
+  const { error } = (await book(a1, a2).expect(409)).body;
+  expect(error).toMatchObject({ code: 'SEATS_TAKEN', details: { seats: ['A1'] } });
+  expect([await free(), await counts()]).toEqual([4, [4, 0]]);
+
+  // A ticket that is already sold stays, and staff are told.
+  await book(a2).expect(201);
+  expect(await counts()).toEqual([4, 1]);
+  const { body } = await setBroken(a2).expect(200);
+  expect(body.affected).toMatchObject([{ seat: 'A2', movieTitle: 'Night Train' }]);
+  expect([await free(), await counts()]).toEqual([4, [4, 0]]);
+  expect((await setBroken().expect(200)).body.affected).toEqual([]);
+  expect(await counts()).toEqual([5, 1]);
+});
+
+test('seats of another screen, repeated seats and customers are refused', async () => {
+  const { body: screen } = await create();
+  const { body: other } = await create({ name: 'Screen 2' });
+  const [seat] = other.seats;
+  await send('put', `/screens/${screen.id}/out-of-order`, { seatIds: [seat.id] }).expect(400);
+  await send('put', `/screens/${other.id}/out-of-order`, { seatIds: [seat.id, seat.id] }).expect(400);
+  await request(app).put(`/api/admin/screens/${other.id}/out-of-order`).set(as('asha')).send({ seatIds: [seat.id] }).expect(403);
+  expect((await send('get', `/screens/${other.id}`)).body.seats.some((item) => item.outOfOrder)).toBe(false);
+});
