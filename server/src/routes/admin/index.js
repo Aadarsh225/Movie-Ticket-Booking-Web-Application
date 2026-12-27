@@ -10,7 +10,7 @@ import { adminShowsRouter } from './shows.js';
 import { adminTmdbRouter } from './tmdb.js';
 import { adminUsersRouter } from './users.js';
 
-export function adminRouter({ db, gateway, tmdb }) {
+export function adminRouter({ db, gateway, tmdb, emails }) {
   const router = Router();
   router.use('/movies', adminMoviesRouter({ db }));
   router.use('/tmdb', adminTmdbRouter({ db, tmdb }));
@@ -19,7 +19,7 @@ export function adminRouter({ db, gateway, tmdb }) {
   router.use('/shows', adminShowsRouter({ db }));
   router.use('/reports', adminReportsRouter({ db }));
   router.use('/users', adminUsersRouter({ db }));
-  router.use('/bookings', adminBookingsRouter({ db, gateway }));
+  router.use('/bookings', adminBookingsRouter({ db, gateway, emails }));
   router.use('/promos', adminPromosRouter({ db }));
   router.use('/reviews', adminReviewsRouter({ db }));
   return router;

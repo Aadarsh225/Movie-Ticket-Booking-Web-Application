@@ -8,7 +8,7 @@ import { pageQuery } from './schemas.js';
 
 const listQuery = z.strictObject({ q: z.string().trim().max(100).optional(), status: z.enum(bookingStatus.enumValues).optional(), ...pageQuery });
 
-export function adminBookingsRouter({ db, gateway }) {
+export function adminBookingsRouter({ db, gateway, emails }) {
   const router = Router();
 
   router.get('/', validate({ query: listQuery }), async (req, res) => {
@@ -16,7 +16,9 @@ export function adminBookingsRouter({ db, gateway }) {
   });
 
   router.post('/:id/cancel', validate({ params: idParams }), async (req, res) => {
-    res.json(await cancelAnyBooking(db, gateway, req.valid.params.id));
+    const booking = await cancelAnyBooking(db, gateway, req.valid.params.id);
+    emails.sendSoon();
+    res.json(booking);
   });
 
   router.post('/:id/check-in', validate({ params: idParams }), async (req, res) => {

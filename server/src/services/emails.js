@@ -1,19 +1,36 @@
-import { and, eq, gt, isNull, lt, lte, sql } from 'drizzle-orm';
-import { bookings } from '../db/schema.js';
-import { confirmationEmail, reminderEmail } from '../email/templates.js';
+import { and, eq, exists, gt, isNull, lt, lte, sql } from 'drizzle-orm';
+import { bookings, payments } from '../db/schema.js';
+import { cancellationEmail, confirmationEmail, reminderEmail } from '../email/templates.js';
 
 const HOUR = 60 * 60_000;
 const BATCH = 50;
 
-// What is sent for a confirmed booking. `sentAt` is the column that remembers it.
+const isUpcomingTicket = (now) => and(eq(bookings.status, 'confirmed'), gt(bookings.startsAt, new Date(now)));
+
+// What is sent about a booking, and when. `sentAt` is the column that remembers it.
 const kinds = [
   // After a day the customer has long seen the ticket on the site, so an old failure is dropped.
-  { sentAt: 'confirmationSentAt', write: confirmationEmail, due: (now) => gt(bookings.confirmedAt, new Date(now - 24 * HOUR)) },
+  { sentAt: 'confirmationSentAt', write: confirmationEmail, due: (now) => and(isUpcomingTicket(now), gt(bookings.confirmedAt, new Date(now - 24 * HOUR))) },
   {
     sentAt: 'reminderSentAt',
     write: reminderEmail,
     // Someone who booked within these 3 hours has only just had the confirmation.
-    due: (now) => and(lte(bookings.startsAt, new Date(now + 3 * HOUR)), lt(bookings.confirmedAt, sql`${bookings.startsAt} - interval '3 hours'`), isNull(bookings.checkedInAt)),
+    due: (now) => and(isUpcomingTicket(now), lte(bookings.startsAt, new Date(now + 3 * HOUR)), lt(bookings.confirmedAt, sql`${bookings.startsAt} - interval '3 hours'`), isNull(bookings.checkedInAt)),
+  },
+  {
+    sentAt: 'cancellationSentAt',
+    write: cancellationEmail,
+    // Only when money goes back: letting go of unpaid seats needs no email.
+    due: (now, db) =>
+      and(
+        eq(bookings.status, 'cancelled'),
+        exists(
+          db
+            .select({ one: sql`1` })
+            .from(payments)
+            .where(and(eq(payments.bookingId, bookings.id), gt(payments.refundRequestedAt, new Date(now - 24 * HOUR)))),
+        ),
+      ),
   },
 ];
 
@@ -29,7 +46,7 @@ export function createEmails({ db, mailer, siteUrl }) {
       .returning({ id: bookings.id });
     if (!claimed) return true;
     try {
-      const booking = await db.query.bookings.findFirst({ where: eq(bookings.id, id), with: { user: { columns: { name: true, email: true } }, seats: { columns: { label: true } } } });
+      const booking = await db.query.bookings.findFirst({ where: eq(bookings.id, id), with: { user: { columns: { name: true, email: true } }, seats: { columns: { label: true } }, payments: { columns: { amount: true, refundRequestedAt: true } } } });
       await mailer.send({ to: booking.user.email, ...write(booking, `${siteUrl}/bookings/${id}`) });
       return true;
     } catch (error) {
@@ -46,8 +63,7 @@ export function createEmails({ db, mailer, siteUrl }) {
     if (!mailer) return 0;
     let failed = 0;
     for (const kind of kinds) {
-      const now = Date.now();
-      const due = and(eq(bookings.status, 'confirmed'), isNull(bookings[kind.sentAt]), gt(bookings.startsAt, new Date(now)), kind.due(now));
+      const due = and(isNull(bookings[kind.sentAt]), kind.due(Date.now(), db));
       const found = await db.select({ id: bookings.id }).from(bookings).where(due).limit(BATCH);
       for (const { id } of found) if (!(await sendOne(kind, id, due))) failed += 1;
     }

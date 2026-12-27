@@ -24,7 +24,7 @@ const listQuery = z.strictObject({
   limit: z.coerce.number().int().min(1).max(50).default(10),
 });
 
-export function bookingsRouter({ db, gateway }) {
+export function bookingsRouter({ db, gateway, emails }) {
   const router = Router();
 
   // Slows down anyone trying to block seats across many showtimes.
@@ -45,7 +45,9 @@ export function bookingsRouter({ db, gateway }) {
   });
 
   router.post('/:id/cancel', validate({ params: idParams }), async (req, res) => {
-    res.json(await cancelOwnBooking(db, gateway, req.user, req.valid.params.id));
+    const booking = await cancelOwnBooking(db, gateway, req.user, req.valid.params.id);
+    emails.sendSoon();
+    res.json(booking);
   });
 
   router.post('/:id/payment', paymentLimit, validate({ params: idParams }), async (req, res) => {

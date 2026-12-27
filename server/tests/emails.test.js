@@ -4,7 +4,7 @@ import { afterAll, beforeEach, expect, test, vi } from 'vitest';
 import { bookings } from '../src/db/schema.js';
 import { createEmails } from '../src/services/emails.js';
 import { factories, inHours } from './factories.js';
-import { as, demoGateway, testApp } from './test-app.js';
+import { adminClient, as, demoGateway, testApp } from './test-app.js';
 import { connectTestDb } from './test-db.js';
 
 const { pool, db, reset } = connectTestDb();
@@ -100,4 +100,31 @@ test('a reminder is sent once, 3 hours before the show, and only for tickets sti
   const sent = mailer.send.mock.calls[0][0];
   expect(sent).toMatchObject({ to: 'asha@example.com', subject: expect.stringMatching(/^Reminder: Night Train starts at \d/) });
   expect(sent.text).toContain(`/bookings/${due.id}`);
+});
+
+test('cancelling a paid booking sends one notice with the refund, whoever cancels', async () => {
+  await make.user({ clerkId: 'boss', role: 'admin' });
+  const app = testApp({ db, mailer });
+  const { id, verify } = await payOnline(app);
+  await verify().expect(200);
+  await vi.waitFor(() => expect(mailer.send).toHaveBeenCalledTimes(1));
+  const { body } = await adminClient(app)('post', `/bookings/${id}/cancel`).expect(200);
+  expect(Object.keys(body).filter((key) => key.endsWith('SentAt'))).toEqual([]);
+  // Cancelling again only repeats the answer.
+  await request(app).post(`/api/bookings/${id}/cancel`).set(as('asha')).expect(200);
+  await vi.waitFor(() => expect(mailer.send).toHaveBeenCalledTimes(2));
+  await Promise.all([1, 2, 3].map(() => emails.sendDue()));
+  expect(mailer.send).toHaveBeenCalledTimes(2);
+  const sent = mailer.send.mock.calls[1][0];
+  expect(sent).toMatchObject({ to: 'asha@example.com', subject: 'Cancelled: Night Train' });
+  expect(sent.text).toContain('Refund: ₹200');
+  expect(sent.text).toContain(`Open your booking: http://localhost:5173/bookings/${id}`);
+});
+
+test('letting go of unpaid seats sends nothing', async () => {
+  const app = testApp({ db, mailer });
+  const { id } = await payOnline(app);
+  await request(app).post(`/api/bookings/${id}/cancel`).set(as('asha')).expect(200);
+  await emails.sendDue();
+  expect(mailer.send).not.toHaveBeenCalled();
 });

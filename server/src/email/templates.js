@@ -18,8 +18,8 @@ function facts(booking) {
 }
 
 // The same content as plain text and as HTML. Everything that came from a person is escaped here, in one place.
-function compose({ subject, name, intro, rows, url, closing }) {
-  const text = [`Hello ${name},`, intro, rows.map(([label, value]) => `${label}: ${value}`).join('\n'), `Open your ticket: ${url}`, closing].join('\n\n');
+function compose({ subject, name, intro, rows, url, action = 'Open your ticket', closing }) {
+  const text = [`Hello ${name},`, intro, rows.map(([label, value]) => `${label}: ${value}`).join('\n'), `${action}: ${url}`, closing].join('\n\n');
   const cells = rows
     .map(([label, value]) => `<tr><th scope="row" style="padding:6px 16px 6px 0;text-align:left;vertical-align:top;font-weight:normal;color:#51607f">${escape(label)}</th><td style="padding:6px 0;font-weight:bold">${escape(value)}</td></tr>`)
     .join('');
@@ -27,12 +27,26 @@ function compose({ subject, name, intro, rows, url, closing }) {
 <body style="margin:0;padding:24px;background:#ffffff;color:#0a1228;font:16px/1.5 Arial,sans-serif"><div style="max-width:560px;margin:0 auto">
 <h1 style="font-size:24px;line-height:1.2">${escape(subject)}</h1><p>Hello ${escape(name)},</p><p>${escape(intro)}</p>
 <table style="border-collapse:collapse;margin:20px 0">${cells}</table>
-<p><a href="${escape(url)}" style="display:inline-block;padding:12px 20px;border-radius:6px;background:#d0213c;color:#ffffff;font-weight:bold;text-decoration:none">Open your ticket</a></p>
+<p><a href="${escape(url)}" style="display:inline-block;padding:12px 20px;border-radius:6px;background:#d0213c;color:#ffffff;font-weight:bold;text-decoration:none">${escape(action)}</a></p>
 <p style="color:#51607f">${escape(closing)}</p></div></body></html>`;
   return { subject, text, html };
 }
 
 const REFUND_RULE = 'You can cancel for a full refund up to 2 hours before the show.';
+
+// Everything that is being returned, which can include an extra payment.
+export function cancellationEmail(booking, url) {
+  const amount = booking.payments.filter((payment) => payment.refundRequestedAt).reduce((sum, payment) => sum + payment.amount, 0);
+  return compose({
+    subject: `Cancelled: ${booking.movieTitle}`,
+    name: booking.user.name,
+    intro: 'Your booking was cancelled and your tickets are no longer valid. Your payment is being returned in full.',
+    rows: [...facts(booking), ['Refund', rupees.format(amount / 100)]],
+    url,
+    action: 'Open your booking',
+    closing: 'You do not need to do anything.',
+  });
+}
 
 export function reminderEmail(booking, url) {
   return compose({
