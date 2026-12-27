@@ -1,0 +1,213 @@
+# Project Plan: Movie Ticket Booking Web Application
+
+Status: **approved**, with the database changed from MongoDB to PostgreSQL at the owner's request.
+Task checklist: [TASKS.md](TASKS.md)
+
+## 1. Goal
+
+A production-quality cinema booking platform with a customer site, an admin dashboard and a REST API.
+The GreatStack tutorial is a functional reference only; the code and UI are original.
+
+The project fails, however good it looks, if:
+
+- two customers can book the same seat;
+- a booking is marked paid without the server verifying the payment;
+- money is taken for seats the customer does not get, without a refund;
+- a non-admin can reach an admin operation.
+
+## 2. Starting point (checked 2026-12-27)
+
+| Item | Finding | Consequence |
+|---|---|---|
+| Project folder | Empty | Nothing to preserve |
+| GitHub remote | Exists, no commits | Clean history on `main` |
+| Node / npm | 26.1.0 / 11.13.0 | Meets every planned package's requirement |
+| PostgreSQL | 18.4 running locally | Transactions and constraints protect seats and payments |
+| Existing databases | Many unrelated ones | Only `movie_booking` and `movie_booking_test` are ever created or changed |
+| Docker | Installed, not running | Not needed |
+
+## 3. Stack
+
+JavaScript throughout. Major versions are the current npm releases.
+
+| Area | Choice |
+|---|---|
+| Frontend | React 19, Vite 8, Tailwind CSS 4, React Router 8, Axios, React Context |
+| Backend | Express 5, Drizzle ORM with `pg`, Zod 4 (validation), Helmet, express-rate-limit |
+| Auth | Clerk: `@clerk/react` 6 and `@clerk/express` 2 (`@clerk/clerk-react` is deprecated) |
+| Payments | Razorpay test mode, INR |
+| Jobs / email | Inngest 4, Nodemailer over SMTP |
+| Movie data | TMDB, imported by an admin into PostgreSQL |
+| Tests | Vitest, Supertest, React Testing Library, ESLint |
+
+## 4. Architecture
+
+```text
+React client ── Bearer token (Clerk) ──> Express API ──> PostgreSQL
+     │                                    │  ▲  │
+     └── Razorpay Checkout                │  │  └──> Inngest ──> email, expiry, reminders
+              │                           │  │
+              └──> Razorpay ── webhook ───┘  └── TMDB (admin import only)
+```
+
+```text
+client/src/
+  components/   reusable UI, layout, route guards
+  context/      signed-in user and role
+  lib/          Axios client, formatters
+  pages/        customer pages
+  pages/admin/  dashboard pages
+server/src/
+  config/       environment validation
+  db/           connection, Drizzle schema, migrations
+  middleware/   auth, admin check, validation, errors
+  routes/       URL to controller
+  controllers/  HTTP handling
+  services/     seat holds, payment settlement, TMDB, email
+  jobs/         Inngest functions
+  scripts/      seed, make-admin
+server/tests/
+```
+
+`client` and `server` are npm workspaces, so one install and one test command cover both.
+
+## 5. Approaches considered
+
+### Seat reservation
+
+| Approach | Trade-off |
+|---|---|
+| **A. One row per held seat, primary key on show + seat (chosen)** | The database itself makes a second hold impossible. All seats are taken in one transaction or none are. |
+| B. Lock the show row while booking | Also safe, but customers booking different seats wait for each other. |
+| C. Check availability, then insert | Not safe: two requests can both pass the check. |
+
+A row in `seat_holds` has a booking and a `held_until` time. A hold can be taken over only after it expires.
+Booked seats have a null `held_until`, which never expires. Seats are always locked in the same order to avoid
+deadlocks. Availability stays correct even when the job service is down.
+
+### Payment gateway
+
+| Approach | Trade-off |
+|---|---|
+| **A. Razorpay (chosen)** | Suits an India-based project: INR, UPI and cards, with a test mode. |
+| B. Stripe (used by the tutorial) | Stripe's support site says new accounts in India are invite-only. |
+
+### Live seat availability
+
+| Approach | Trade-off |
+|---|---|
+| **A. Refresh every 5 seconds while the seat page is visible (chosen)** | Simple and works on any host. A seat can look free for up to 5 seconds, but the server still rejects the second hold. |
+| B. WebSockets | Instant, but adds connection handling and hosting limits. |
+
+## 6. Data model
+
+All tables have timestamps. Money is an integer number of paise. Times are stored with a time zone and shown in IST.
+Schema changes are made only through committed migrations.
+
+| Table | Main columns | Keys, indexes and rules |
+|---|---|---|
+| users | clerk_id, name, email, image_url, role | unique clerk_id; role is `user` or `admin` |
+| movies | tmdb_id, title, overview, genres, runtime, language, release_date, rating, popularity, cast, poster, backdrop, trailer_url, is_featured, is_active | unique tmdb_id; index on release_date |
+| cinemas | name, city, address, is_active | index on city |
+| screens | cinema, name | unique cinema + name |
+| seats | screen, row, number, category | unique screen + row + number |
+| shows | movie, screen, starts_at, ends_at, prices by category | indexes on movie + starts_at; overlap on a screen blocked by an exclusion constraint |
+| seat_holds | show, seat, booking, held_until | primary key show + seat |
+| bookings | reference, user, show, total, status, expires_at, movie and cinema snapshot | unique reference; indexes on user + created_at, status + expires_at |
+| booking_seats | booking, seat, label, category, price | primary key booking + seat |
+| payments | booking, order_id, payment_id, amount, status, refund_id | unique order_id and payment_id |
+
+- Foreign keys link all tables and prevent deleting anything a booking depends on.
+- A screen's seats cannot be changed once it has shows, so sold seats stay valid.
+- A booking copies the movie, cinema, seat labels and prices, so history survives later edits.
+- Movies, cinemas and screens with shows are archived instead of deleted. Shows with bookings cannot be deleted.
+- Shows on the same screen may not overlap, including a 15-minute cleaning gap.
+
+## 7. Booking and payment flow
+
+1. The customer selects up to 10 seats. The client never sends a price.
+2. The server validates the seats against the layout, holds them for **10 minutes**, calculates the total and
+   creates a `Pending` booking.
+3. The server creates a Razorpay order and the client opens Razorpay Checkout.
+4. The server verifies the payment by signature, from either the client callback or the webhook.
+5. Both paths call the same settlement function, which is safe to run repeatedly:
+   in one transaction, mark payment `Paid`, make the seats permanent and mark booking `Confirmed`.
+6. If the hold expired but the seats are free, they are reclaimed. If they were resold, or the booking was
+   cancelled, the payment is refunded automatically and the booking is `Cancelled`.
+7. At expiry, a job asks Razorpay whether the order was paid. If so it settles the booking;
+   otherwise it marks it `Expired` and releases the seats.
+
+| Booking status | Reached when |
+|---|---|
+| Pending | Seats are held, payment not verified |
+| Confirmed | Payment verified and seats secured |
+| Cancelled | Customer cancels before paying, admin cancels, or a late payment is refunded |
+| Expired | Hold ran out without payment |
+
+Payment statuses are `Pending`, `Paid`, `Failed` and `Refunded`. A failed attempt can be retried until the hold expires.
+
+## 8. API outline
+
+| Access | Endpoints |
+|---|---|
+| Public | `GET /api/health`, `/api/movies`, `/api/movies/:id`, `/api/movies/:id/shows`, `/api/shows/:id`, `/api/shows/:id/seats` |
+| Signed in | `GET /api/me`; `POST /api/bookings`; `GET /api/bookings`, `/api/bookings/:id`; `POST /api/bookings/:id/cancel`, `/api/bookings/:id/payment`; `POST /api/payments/verify` |
+| Admin | `/api/admin/` + `stats`, `movies`, `tmdb`, `cinemas`, `screens`, `shows`, `bookings`, `users` |
+| Verified by signature | `POST /api/webhooks/razorpay`, `/api/inngest` |
+
+Errors always have the form `{ "error": { "code", "message", "details" } }`.
+
+## 9. Security
+
+- Roles live in our database and are checked by the server on every admin request. Hiding a page is not protection.
+- The first admin is created with a server script, never through the UI. The last admin cannot be demoted.
+- Customers can read and act on only their own bookings.
+- Zod validates every body, parameter and query. Unknown fields are rejected.
+- Webhook signatures are checked against the raw request body with a constant-time comparison.
+- Secrets live in ignored `.env` files; the server refuses to start if a required one is missing.
+- Helmet, a CORS allowlist and rate limits apply, with stricter limits on booking and payment.
+
+## 10. UI direction
+
+Near-black and navy surfaces, one cinematic red accent, poster-led layouts and skeleton loading.
+Every data view has loading, empty and error states. Seats differ by icon or label as well as colour, and are
+usable by keyboard. Layouts are checked at 375, 768 and 1280 px.
+
+Movie sections are defined by data: **Featured** is chosen by an admin, **Now Showing** has a future show,
+**Upcoming** has a future release date, and **Popular** is ordered by TMDB popularity.
+
+## 11. Credentials needed
+
+| When | Service | Values |
+|---|---|---|
+| Phase 4 | Clerk development instance | publishable key, secret key |
+| Phase 5 | TMDB | API read access token |
+| Phase 9 | Razorpay test mode | key ID, key secret, webhook secret |
+| Phase 10 | SMTP provider | host, port, user, password, sender |
+
+Put these in `server/.env` and `client/.env`, never in chat or Git.
+Inngest needs no account locally. Production also needs Inngest keys and a hosted PostgreSQL database, using a
+dedicated database role instead of the `postgres` superuser.
+
+## 12. Testing
+
+Every task must pass lint, build and its relevant tests before it is committed. Backend tests use the real local
+PostgreSQL in `movie_booking_test`, and the test setup refuses to run against any other database.
+External services are faked in automated tests and then exercised once with real test credentials.
+A task that still needs that live check is not marked complete.
+
+The key tests are many simultaneous requests for one seat with exactly one winner, repeated and out-of-order
+payment events, and late payments.
+
+## 13. Risks
+
+| Risk | Response |
+|---|---|
+| The project folder is in OneDrive, which can lock or sync `node_modules` | Recommended: move it to a path such as `C:\dev` before dependencies are installed |
+| Webhooks cannot reach localhost | Client callback and expiry check settle payments locally; the webhook itself is tested through a tunnel |
+| TMDB may be unreachable on some networks | Admins can also add movies by hand |
+
+## 14. Not included
+
+Coupons, loyalty points, food orders, reviews, multiple currencies or time zones, native apps, QR ticket scanning,
+and customer-initiated refunds of paid bookings. Admins can cancel and refund a paid booking.
