@@ -16,7 +16,7 @@ import { paymentsRouter } from './routes/payments.js';
 import { showsRouter } from './routes/shows.js';
 import { paymentWebhook } from './routes/webhooks.js';
 
-export function createApp({ env, db, gateway, loadProfile }) {
+export function createApp({ env, db, gateway, tmdb, loadProfile }) {
   const app = express();
   const signedIn = requireUser({ db, loadProfile });
 
@@ -48,7 +48,7 @@ export function createApp({ env, db, gateway, loadProfile }) {
   app.use('/api/payments', signedIn, paymentsRouter({ db, gateway }));
   app.use('/api/demo-gateway', signedIn, demoGatewayRouter({ db, gateway }));
   // Everything below /api/admin is refused here, before any admin route is reached.
-  app.use('/api/admin', signedIn, requireAdmin, adminRouter({ db, gateway }));
+  app.use('/api/admin', signedIn, requireAdmin, adminRouter({ db, gateway, tmdb }));
 
   app.use(notFound);
   app.use(errorHandler);

@@ -1,4 +1,4 @@
-import { and, count, desc, eq, ilike } from 'drizzle-orm';
+import { and, count, desc, eq, ilike, inArray } from 'drizzle-orm';
 import { deleteOrArchive, refuse, UNIQUE_VIOLATION } from '../../db/errors.js';
 import { movies } from '../../db/schema.js';
 import { HttpError } from '../../errors.js';
@@ -25,6 +25,12 @@ export async function getAnyMovie(db, id) {
 export async function createMovie(db, values) {
   const [movie] = await unique(db.insert(movies).values(values).returning());
   return movie;
+}
+
+// Our own ids of films that came from TMDB, by their TMDB id.
+export async function findImported(db, tmdbIds) {
+  const rows = await db.select({ id: movies.id, tmdbId: movies.tmdbId }).from(movies).where(inArray(movies.tmdbId, tmdbIds));
+  return new Map(rows.map((row) => [row.tmdbId, row.id]));
 }
 
 export async function updateMovie(db, id, values) {

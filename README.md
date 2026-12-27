@@ -2,7 +2,7 @@
 
 A full-stack platform for finding movies, choosing cinema seats and paying for tickets, with a dashboard for administrators.
 
-> **Status:** in development. Browsing, booking, demo payments, accounts and the admin dashboard work; emails and the TMDB import do not exist yet. Progress is tracked in [TASKS.md](TASKS.md).
+> **Status:** in development. Browsing, booking, demo payments, accounts and the admin dashboard work; emails do not exist yet. Progress is tracked in [TASKS.md](TASKS.md).
 
 ## Features
 
@@ -12,9 +12,9 @@ A full-stack platform for finding movies, choosing cinema seats and paying for t
 - Use promo codes, and cancel a paid booking for a refund up to 2 hours before the show
 - View booking history and print a ticket with a QR code
 - Rate and review films you have watched
-- As an administrator: manage movies, cinemas, screens, showtimes, bookings, promo codes and users, check tickets in, remove reviews and see revenue
+- As an administrator: manage movies, cinemas, screens, showtimes, bookings, promo codes and users, check tickets in, remove reviews, import films from TMDB and see revenue
 
-Still planned: confirmation and reminder emails, and importing movies from TMDB.
+Still planned: confirmation and reminder emails.
 
 ## Technology
 

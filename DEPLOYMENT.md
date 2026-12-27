@@ -27,6 +27,7 @@ Set these variables on the host. Never commit them.
 | `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` | Keys of the production Clerk instance |
 | `DEMO_PAYMENTS` | `true`, to confirm that payments are simulated |
 | `INNGEST_SIGNING_KEY` | Signing key from Inngest |
+| `TMDB_ACCESS_TOKEN` | Optional, for importing movies |
 | `TRUST_PROXY` | Number of proxies in front of the API, usually `1`. A wrong number breaks rate limits |
 | `PORT` | Only if the host does not set it |
 

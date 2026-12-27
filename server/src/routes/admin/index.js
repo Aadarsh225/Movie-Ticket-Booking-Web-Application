@@ -7,11 +7,13 @@ import { adminReportsRouter } from './reports.js';
 import { adminReviewsRouter } from './reviews.js';
 import { adminScreensRouter } from './screens.js';
 import { adminShowsRouter } from './shows.js';
+import { adminTmdbRouter } from './tmdb.js';
 import { adminUsersRouter } from './users.js';
 
-export function adminRouter({ db, gateway }) {
+export function adminRouter({ db, gateway, tmdb }) {
   const router = Router();
   router.use('/movies', adminMoviesRouter({ db }));
+  router.use('/tmdb', adminTmdbRouter({ db, tmdb }));
   router.use('/cinemas', adminCinemasRouter({ db }));
   router.use('/screens', adminScreensRouter({ db }));
   router.use('/shows', adminShowsRouter({ db }));

@@ -8,6 +8,14 @@ export default function Footer() {
         <div>
           <p className="font-display text-2xl font-bold text-screen">Movie Ticket Booking</p>
           <p className="mt-1">Cinema tickets, booked seat by seat.</p>
+          {/* The terms of TMDB require this notice. */}
+          <p className="mt-4 max-w-md text-sm">
+            Some movie details come from{' '}
+            <a href="https://www.themoviedb.org" className="underline underline-offset-4 hover:text-screen">
+              TMDB
+            </a>
+            . This product uses the TMDB API but is not endorsed or certified by TMDB.
+          </p>
         </div>
         <nav aria-label="Footer">
           <ul className="flex flex-wrap gap-x-6">

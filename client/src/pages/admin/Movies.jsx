@@ -27,7 +27,17 @@ export default function Movies() {
   }
 
   return (
-    <AdminPage title="Movies" actions={<Button to="/admin/movies/new">Add movie</Button>}>
+    <AdminPage
+      title="Movies"
+      actions={
+        <div className="flex flex-wrap gap-3">
+          <Button variant="secondary" to="/admin/movies/import">
+            Import from TMDB
+          </Button>
+          <Button to="/admin/movies/new">Add movie</Button>
+        </div>
+      }
+    >
       <SearchForm label="Title" value={values.q} onSearch={(q) => change({ q })} />
       <Loaded request={movies}>
         {({ items, pages }) =>

@@ -34,7 +34,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 ## Phase 5: Movies
 - [x] **T15** Public movie API: list, details, search, filters, paging. *Check: API tests.*
 - [x] **T16** Admin movie API: add, edit, archive or delete, feature. *Check: validation and authorization tests.*
-- [ ] **T17** TMDB search and import, with its admin page. **Key: TMDB.** *Check: a real import from the page; importing twice makes no duplicate.*
+- [x] **T17** TMDB search and import, with its admin page. **Key: TMDB.** *Check: a real import from the page; importing twice makes no duplicate.*
 - [x] **T18** Movie card and home page sections. *Check: loading, empty, error and loaded states.*
 - [x] **T19** Movie listing with search and filters. *Check: filters survive a page refresh.*
 - [x] **T20** Movie details page. *Check: missing optional data and unknown movie are handled.*

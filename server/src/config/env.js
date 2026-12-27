@@ -17,6 +17,8 @@ const schema = z
     CLIENT_URL: z.url().transform((url) => new URL(url).origin),
     // Inngest dashboard. Without it, a production server refuses to run background jobs.
     INNGEST_SIGNING_KEY: z.string().startsWith('signkey-').optional(),
+    // Optional: only importing movies needs it.
+    TMDB_ACCESS_TOKEN: z.string().optional(),
     DEMO_PAYMENTS: z.enum(['true', 'false']).optional(),
   })
   .refine((env) => env.NODE_ENV !== 'production' || env.DEMO_PAYMENTS === 'true', {
