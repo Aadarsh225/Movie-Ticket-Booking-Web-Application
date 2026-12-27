@@ -12,7 +12,7 @@ import { meRouter } from './routes/me.js';
 import { moviesRouter } from './routes/movies.js';
 import { showsRouter } from './routes/shows.js';
 
-export function createApp({ env, db, loadProfile }) {
+export function createApp({ env, db, gateway, loadProfile }) {
   const app = express();
   const signedIn = requireUser({ db, loadProfile });
 
@@ -37,7 +37,7 @@ export function createApp({ env, db, loadProfile }) {
   app.use('/api/shows', showsRouter({ db }));
 
   app.use('/api/me', signedIn, meRouter({ db, loadProfile }));
-  app.use('/api/bookings', signedIn, bookingsRouter({ db }));
+  app.use('/api/bookings', signedIn, bookingsRouter({ db, gateway }));
   // Everything below /api/admin is refused here, before any admin route is reached.
   app.use('/api/admin', signedIn, requireAdmin, adminRouter({ db }));
 

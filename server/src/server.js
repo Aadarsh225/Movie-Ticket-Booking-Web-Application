@@ -3,12 +3,14 @@ import { createProfileLoader } from './auth/clerk.js';
 import { createApp } from './app.js';
 import { loadEnv } from './config/env.js';
 import { createDb } from './db/client.js';
+import { createDemoGateway } from './payments/demo-gateway.js';
 
 const env = loadEnv();
 const { pool, db } = createDb(env.DATABASE_URL);
 await db.execute(sql`select 1`);
 
-const server = createApp({ env, db, loadProfile: createProfileLoader(env) }).listen(env.PORT, (error) => {
+const gateway = createDemoGateway(env.CLERK_SECRET_KEY);
+const server = createApp({ env, db, gateway, loadProfile: createProfileLoader(env) }).listen(env.PORT, (error) => {
   if (error) throw error;
   console.log(`API listening on http://localhost:${env.PORT}`);
 });

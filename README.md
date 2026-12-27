@@ -8,13 +8,13 @@ A full-stack platform for finding movies, choosing cinema seats and paying for t
 
 - Browse, search and filter movies
 - Choose a cinema, showtime and seats, with protection against double booking
-- Pay through Razorpay, verified on the server
+- Pay through a demo gateway that takes no money, with real server-side verification
 - View booking history and receive confirmation and reminder emails
 - Manage movies, cinemas, screens, showtimes, bookings and users as an administrator
 
 ## Technology
 
-React, Vite, Tailwind CSS, Node.js, Express, PostgreSQL, Clerk, Razorpay, Inngest and TMDB.
+React, Vite, Tailwind CSS, Node.js, Express, PostgreSQL, Clerk, Inngest and TMDB.
 
 ## Documentation
 

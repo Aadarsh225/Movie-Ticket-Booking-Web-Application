@@ -1,8 +1,9 @@
 import { Router } from 'express';
-import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
+import { limitPerUser } from '../middleware/limits.js';
 import { validate } from '../middleware/validate.js';
 import { cancelBooking, createBooking, getBooking, listBookings } from '../services/bookings.js';
+import { startPayment } from '../services/payments.js';
 import { idParams } from './movies.js';
 
 const createBody = z.strictObject({
@@ -20,18 +21,12 @@ const listQuery = z.strictObject({
   limit: z.coerce.number().int().min(1).max(50).default(10),
 });
 
-export function bookingsRouter({ db }) {
+export function bookingsRouter({ db, gateway }) {
   const router = Router();
 
   // Slows down anyone trying to block seats across many showtimes.
-  const createLimit = rateLimit({
-    windowMs: 60_000,
-    limit: 10,
-    keyGenerator: (req) => req.user.id,
-    standardHeaders: 'draft-8',
-    legacyHeaders: false,
-    message: { error: { code: 'RATE_LIMITED', message: 'Too many booking attempts. Wait a minute and try again.' } },
-  });
+  const createLimit = limitPerUser(10, 'Too many booking attempts. Wait a minute and try again.');
+  const paymentLimit = limitPerUser(20, 'Too many payment attempts. Wait a minute and try again.');
 
   router.post('/', createLimit, validate({ body: createBody }), async (req, res) => {
     const id = await createBooking(db, req.user, req.valid.body);
@@ -48,6 +43,10 @@ export function bookingsRouter({ db }) {
 
   router.post('/:id/cancel', validate({ params: idParams }), async (req, res) => {
     res.json(await cancelBooking(db, req.user, req.valid.params.id));
+  });
+
+  router.post('/:id/payment', paymentLimit, validate({ params: idParams }), async (req, res) => {
+    res.json(await startPayment(db, gateway, req.user, req.valid.params.id));
   });
 
   return router;

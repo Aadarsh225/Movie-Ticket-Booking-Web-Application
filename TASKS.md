@@ -3,9 +3,9 @@
 One task = one tested commit. A box is ticked only when the work is implemented and its check has been run.
 Design details are in [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
-**Current task:** T35, Razorpay order creation (waiting for test keys)
+**Current task:** T36, payment settlement
 **Known errors:** none
-**Next step:** T17 needs a TMDB token, T35 to T39 need Razorpay test keys, T41 needs SMTP details. T49 follows the payment tasks because it issues refunds.
+**Next step:** payments use a demo gateway because Razorpay keys are not available. T17 needs a TMDB token and T41 needs SMTP details.
 
 Every task also requires passing lint, build and existing tests. **Key** marks tasks needing credentials.
 
@@ -60,11 +60,13 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T34** Profile page and account management. *Check: a profile change persists.*
 
 ## Phase 9: Payments
-- [ ] **T35** Razorpay order creation. **Key: Razorpay.** *Check: amount comes from the booking; expired booking is refused.*
+- [x] **T35** Demo payment gateway and order creation. *Check: amount comes from the booking; expired booking is refused.*
 - [ ] **T36** Repeat-safe settlement and signature verification. *Check: forged, repeated and interrupted settlement tests.*
 - [ ] **T37** Automatic refund for late or cancelled bookings. *Check: resold seat triggers exactly one refund.*
-- [ ] **T38** Razorpay webhook. *Check: bad signature rejected; duplicate and out-of-order events are safe.*
-- [ ] **T39** Checkout, success, failure and retry screens. *Check: test-mode payment succeeds and fails end to end.*
+- [ ] **T38** Payment webhook. *Check: bad signature rejected; duplicate and out-of-order events are safe.*
+- [ ] **T39** Checkout, success, failure and retry screens. *Check: demo payment succeeds and fails end to end.*
+
+**Optional later:** connect Razorpay in place of the demo gateway, once test keys are available.
 
 ## Phase 10: Email and jobs
 - [ ] **T40** Inngest setup and booking expiry job. *Check: abandoned booking expires; paid one is settled.*

@@ -35,7 +35,7 @@ JavaScript throughout. Major versions are the current npm releases.
 | Frontend | React 19, Vite 8, Tailwind CSS 4, React Router 8, Axios, React Context |
 | Backend | Express 5, Drizzle ORM with `pg`, Zod 4 (validation), Helmet, express-rate-limit |
 | Auth | Clerk: `@clerk/react` 6 and `@clerk/express` 2 (`@clerk/clerk-react` is deprecated) |
-| Payments | Razorpay test mode, INR |
+| Payments | Demo gateway that takes no money, INR. Razorpay can replace it |
 | Jobs / email | Inngest 4, Nodemailer over SMTP |
 | Movie data | TMDB, imported by an admin into PostgreSQL |
 | Tests | Vitest, Supertest, React Testing Library, ESLint |
@@ -45,9 +45,9 @@ JavaScript throughout. Major versions are the current npm releases.
 ```text
 React client ── Bearer token (Clerk) ──> Express API ──> PostgreSQL
      │                                    │  ▲  │
-     └── Razorpay Checkout                │  │  └──> Inngest ──> email, expiry, reminders
+     └── Demo payment page                │  │  └──> Inngest ──> email, expiry, reminders
               │                           │  │
-              └──> Razorpay ── webhook ───┘  └── TMDB (admin import only)
+              └──> Gateway ─── webhook ───┘  └── TMDB (admin import only)
 ```
 
 ```text
@@ -88,7 +88,8 @@ deadlocks. Availability stays correct even when the job service is down.
 
 | Approach | Trade-off |
 |---|---|
-| **A. Razorpay (chosen)** | Suits an India-based project: INR, UPI and cards, with a test mode. |
+| **A. Demo gateway (chosen for now)** | Razorpay keys could not be obtained. The demo gateway signs payments and webhooks like a real one, so verification, settlement and refunds are real code. |
+| Razorpay (planned) | Suits an India-based project: INR, UPI and cards, with a test mode. Replaces `server/src/payments/demo-gateway.js`. |
 | B. Stripe (used by the tutorial) | Stripe's support site says new accounts in India are invite-only. |
 
 ### Live seat availability
@@ -127,14 +128,14 @@ Schema changes are made only through committed migrations.
 1. The customer selects up to 10 seats. The client never sends a price.
 2. The server validates the seats against the layout, holds them for **10 minutes**, calculates the total and
    creates a `Pending` booking.
-3. The server creates a Razorpay order and the client opens Razorpay Checkout.
+3. The server creates an order with the gateway and the client opens the demo payment page.
 4. The server verifies the payment by signature, from either the client callback or the webhook.
 5. Both paths call the same settlement function, which is safe to run repeatedly:
    in one transaction, mark payment `Paid`, make the seats permanent and mark booking `Confirmed`.
 6. If the hold expired but the seats are free, they are reclaimed. If they were resold, or the booking was
    cancelled, the payment is refunded automatically and the booking is `Cancelled`.
-7. At expiry, a job asks Razorpay whether the order was paid. If so it settles the booking;
-   otherwise it marks it `Expired` and releases the seats.
+7. At expiry, a job marks the booking `Expired` and releases the seats. A payment that still arrives follows step 6.
+   With a real gateway the job must first ask whether the order was paid.
 
 | Booking status | Reached when |
 |---|---|
@@ -152,7 +153,7 @@ Payment statuses are `Pending`, `Paid`, `Failed` and `Refunded`. A failed attemp
 | Public | `GET /api/health`, `/api/movies`, `/api/movies/:id`, `/api/movies/:id/shows`, `/api/shows/:id`, `/api/shows/:id/seats` |
 | Signed in | `GET /api/me`; `POST /api/bookings`; `GET /api/bookings`, `/api/bookings/:id`; `POST /api/bookings/:id/cancel`, `/api/bookings/:id/payment`; `POST /api/payments/verify` |
 | Admin | `/api/admin/` + `stats`, `movies`, `tmdb`, `cinemas`, `screens`, `shows`, `bookings`, `users` |
-| Verified by signature | `POST /api/webhooks/razorpay`, `/api/inngest` |
+| Verified by signature | `POST /api/webhooks/payments`, `/api/inngest` |
 
 Errors always have the form `{ "error": { "code", "message", "details" } }`.
 
@@ -181,7 +182,6 @@ Movie sections are defined by data: **Featured** is chosen by an admin, **Now Sh
 |---|---|---|
 | Phase 4 | Clerk development instance | publishable key, secret key |
 | Phase 5 | TMDB | API read access token |
-| Phase 9 | Razorpay test mode | key ID, key secret, webhook secret |
 | Phase 10 | SMTP provider | host, port, user, password, sender |
 
 Put these in `server/.env` and `client/.env`, never in chat or Git.
@@ -202,7 +202,7 @@ payment events, and late payments.
 
 | Risk | Response |
 |---|---|
-| Webhooks cannot reach localhost | Client callback and expiry check settle payments locally; the webhook itself is tested through a tunnel |
+| Demo payments used by mistake on a live site | The payment page says that no money is taken, and a production server starts only with `DEMO_PAYMENTS=true` |
 | TMDB may be unreachable on some networks | Admins can also add movies by hand |
 
 ## 14. Not included

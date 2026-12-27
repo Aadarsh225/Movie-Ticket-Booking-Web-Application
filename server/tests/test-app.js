@@ -2,6 +2,7 @@ import { createSign, generateKeyPairSync } from 'node:crypto';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { parseEnv } from '../src/config/env.js';
+import { createDemoGateway } from '../src/payments/demo-gateway.js';
 
 const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const CLIENT_URL = 'http://localhost:5173';
@@ -18,9 +19,11 @@ const env = parseEnv({
   CLERK_JWT_KEY: publicKey.export({ type: 'spki', format: 'pem' }),
 });
 
+export const demoGateway = createDemoGateway('test');
+
 // The real application with Clerk's real token check; only profile lookups are faked.
-export function testApp({ db, settings, loadProfile = async (clerkId) => ({ name: clerkId, email: `${clerkId}@example.com`, imageUrl: null }) }) {
-  return createApp({ env: { ...env, ...settings }, db, loadProfile });
+export function testApp({ db, settings, gateway = demoGateway, loadProfile = async (clerkId) => ({ name: clerkId, email: `${clerkId}@example.com`, imageUrl: null }) }) {
+  return createApp({ env: { ...env, ...settings }, db, gateway, loadProfile });
 }
 
 const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');

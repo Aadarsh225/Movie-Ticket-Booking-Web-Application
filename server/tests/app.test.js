@@ -38,6 +38,12 @@ test.each([
   expect(remaining(await visit('203.0.113.3'))).toBe(newVisitor);
 });
 
+test('production starts only when demo payments are accepted knowingly', () => {
+  const live = { NODE_ENV: 'production', CLIENT_URL: 'https://a.example', DATABASE_URL: 'postgresql://a@b/c', CLERK_PUBLISHABLE_KEY: 'pk_live_x', CLERK_SECRET_KEY: 'sk_live_x' };
+  expect(() => parseEnv(live)).toThrow(/DEMO_PAYMENTS/);
+  expect(parseEnv({ ...live, DEMO_PAYMENTS: 'true' }).NODE_ENV).toBe('production');
+});
+
 test('invalid configuration names the setting but never prints its value', () => {
   expect(() => parseEnv({})).toThrow(/CLIENT_URL/);
   expect(() => parseEnv({ CLIENT_URL: 'secret-value' })).toThrow(/^(?!.*secret-value)/s);

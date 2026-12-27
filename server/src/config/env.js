@@ -2,18 +2,24 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 
-const schema = z.object({
-  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-  PORT: z.coerce.number().int().min(1).max(65535).default(4000),
-  DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
-  CLERK_PUBLISHABLE_KEY: z.string().regex(/^pk_(test|live)_/, 'Expected a Clerk publishable key'),
-  CLERK_SECRET_KEY: z.string().regex(/^sk_(test|live)_/, 'Expected a Clerk secret key'),
-  // Optional: verifies tokens without fetching Clerk's public key.
-  CLERK_JWT_KEY: z.string().optional(),
-  // How many proxies stand in front of the API. Needed to tell visitors apart for rate limits.
-  TRUST_PROXY: z.coerce.number().int().min(0).max(10).default(0),
-  CLIENT_URL: z.url().transform((url) => new URL(url).origin),
-});
+const schema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+    DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
+    CLERK_PUBLISHABLE_KEY: z.string().regex(/^pk_(test|live)_/, 'Expected a Clerk publishable key'),
+    CLERK_SECRET_KEY: z.string().regex(/^sk_(test|live)_/, 'Expected a Clerk secret key'),
+    // Optional: verifies tokens without fetching Clerk's public key.
+    CLERK_JWT_KEY: z.string().optional(),
+    // How many proxies stand in front of the API. Needed to tell visitors apart for rate limits.
+    TRUST_PROXY: z.coerce.number().int().min(0).max(10).default(0),
+    CLIENT_URL: z.url().transform((url) => new URL(url).origin),
+    DEMO_PAYMENTS: z.enum(['true', 'false']).optional(),
+  })
+  .refine((env) => env.NODE_ENV !== 'production' || env.DEMO_PAYMENTS === 'true', {
+    path: ['DEMO_PAYMENTS'],
+    message: 'Only demo payments exist, so tickets would be free. Set this to true to accept that in production',
+  });
 
 export function parseEnv(source) {
   const result = schema.safeParse(source);
