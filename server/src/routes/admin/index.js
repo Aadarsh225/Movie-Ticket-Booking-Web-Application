@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import { recordActivity } from '../../middleware/activity.js';
+import { adminActivityRouter } from './activity.js';
 import { adminBookingsRouter } from './bookings.js';
 import { adminCinemasRouter } from './cinemas.js';
 import { adminMessagesRouter } from './messages.js';
@@ -15,6 +17,8 @@ import { adminUsersRouter } from './users.js';
 
 export function adminRouter({ db, gateway, tmdb, emails }) {
   const router = Router();
+  router.use(recordActivity({ db }));
+  router.use('/activity', adminActivityRouter({ db }));
   router.use('/movies', adminMoviesRouter({ db }));
   router.use('/tmdb', adminTmdbRouter({ db, tmdb }));
   router.use('/cinemas', adminCinemasRouter({ db }));

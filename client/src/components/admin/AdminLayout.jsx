@@ -14,6 +14,7 @@ const links = [
   { to: '/admin/users', label: 'Users' },
   { to: '/admin/revenue', label: 'Revenue' },
   { to: '/admin/occupancy', label: 'Seats sold' },
+  { to: '/admin/activity', label: 'Activity' },
 ];
 
 const linkClass = ({ isActive }) =>

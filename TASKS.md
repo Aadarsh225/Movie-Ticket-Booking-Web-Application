@@ -3,7 +3,7 @@
 One task = one tested commit. A box is ticked only when the work is implemented and its check has been run.
 Design details are in [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
-**Current task:** T93 to T97, more features
+**Current task:** none, all tasks are done
 **Known errors:** none
 **Next step:** Razorpay can replace the demo gateway once its keys are available. Payments use a demo gateway because Razorpay keys are not available.
 
@@ -123,7 +123,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T94** Spoken language and subtitles of a showtime. *Check: existing showtimes get the language of their film; fixed once someone has booked.*
 - [x] **T95** Customers choose which emails they get. *Check: reminders and review requests stop; tickets and refunds are always sent.*
 - [x] **T96** Promo codes with a minimum spend. *Check: refused below it, and dropped when snacks or seats are removed afterwards.*
-- [ ] **T97** Activity log of administrators. *Check: every admin change is recorded with who, what and when; refused changes are not.*
+- [x] **T97** Activity log of administrators. *Check: every admin change is recorded with who, what and when; refused changes are not.*
 
 ## Phase 12: Testing and security
 - [x] **T52** Full customer and admin journeys in a browser. *Check: findings fixed and rerun.*

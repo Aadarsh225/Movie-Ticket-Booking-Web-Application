@@ -1,0 +1,24 @@
+import { screen, within } from '@testing-library/react';
+import { clerk } from './clerk-mock.jsx';
+import { mockAdminApi, open, page } from './helpers.jsx';
+
+vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
+beforeEach(() => {
+  clerk.reset();
+  clerk.state.signedIn = true;
+});
+afterEach(() => vi.restoreAllMocks());
+
+test('changes are listed with person, time and subject', async () => {
+  const get = mockAdminApi(() => page([{ id: 'a1', action: 'Cancelled a booking', subject: 'ABCD2345', createdAt: '2027-01-10T13:00:00Z', user: { name: 'Asha Rao', email: 'asha@example.com' } }], 2));
+  open('/admin/activity?page=2');
+  const [, row] = within(await screen.findByRole('region', { name: 'Activity' })).getAllByRole('row');
+  expect(within(row).getAllByRole('cell').map((cell) => cell.textContent)).toEqual([expect.stringMatching(/^Sun, 10 Jan, 6:30\spm$/), 'Asha Raoasha@example.com', 'Cancelled a booking', 'ABCD2345']);
+  expect(get.mock.calls.at(-1)[0]).toBe('/admin/activity?page=2');
+});
+
+test('an empty list says so', async () => {
+  mockAdminApi(() => page([], 0));
+  open('/admin/activity');
+  expect(await screen.findByText('Nothing has been changed yet.')).toBeInTheDocument();
+});

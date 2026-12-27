@@ -197,6 +197,13 @@
       "when": 1798391006128,
       "tag": "0027_promo-min-spend",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1798391273386,
+      "tag": "0028_activity-log",
+      "breakpoints": true
     }
   ]
 }

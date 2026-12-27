@@ -1,0 +1,49 @@
+import { desc, eq } from 'drizzle-orm';
+import { activity, bookings, cinemas, messages, movies, promoCodes, reviews, screens, shows, snacks, users } from '../../db/schema.js';
+
+const PER_PAGE = 20;
+const showTime = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
+
+const nameIn = (table, column) => (db, id) => db.select({ name: column }).from(table).where(eq(table.id, id));
+
+// How to name the thing that each part of the admin API is about.
+const names = {
+  movies: nameIn(movies, movies.title),
+  tmdb: nameIn(movies, movies.title),
+  cinemas: nameIn(cinemas, cinemas.name),
+  bookings: nameIn(bookings, bookings.reference),
+  snacks: nameIn(snacks, snacks.name),
+  promos: nameIn(promoCodes, promoCodes.code),
+  users: nameIn(users, users.name),
+  screens: async (db, id) => {
+    const rows = await db.select({ cinema: cinemas.name, screen: screens.name }).from(screens).innerJoin(cinemas, eq(cinemas.id, screens.cinemaId)).where(eq(screens.id, id));
+    return rows.map(({ cinema, screen }) => ({ name: `${cinema}, ${screen}` }));
+  },
+  shows: async (db, id) => {
+    const rows = await db.select({ title: movies.title, startsAt: shows.startsAt }).from(shows).innerJoin(movies, eq(movies.id, shows.movieId)).where(eq(shows.id, id));
+    return rows.map(({ title, startsAt }) => ({ name: `${title}, ${showTime.format(startsAt)}` }));
+  },
+  messages: (db, id) => db.select({ name: users.name }).from(messages).innerJoin(users, eq(users.id, messages.userId)).where(eq(messages.id, id)),
+  reviews: (db, id) => db.select({ name: movies.title }).from(reviews).innerJoin(movies, eq(movies.id, reviews.movieId)).where(eq(reviews.id, id)),
+};
+
+export async function nameOf(db, area, id) {
+  const [found] = (await names[area]?.(db, id)) ?? [];
+  return found?.name ?? null;
+}
+
+export const addActivity = (db, entry) => db.insert(activity).values(entry);
+
+export async function listActivity(db, page) {
+  const [items, total] = await Promise.all([
+    db
+      .select({ id: activity.id, action: activity.action, subject: activity.subject, createdAt: activity.createdAt, user: { name: users.name, email: users.email } })
+      .from(activity)
+      .innerJoin(users, eq(users.id, activity.userId))
+      .orderBy(desc(activity.createdAt), activity.id)
+      .limit(PER_PAGE)
+      .offset((page - 1) * PER_PAGE),
+    db.$count(activity),
+  ]);
+  return { items, page, pages: Math.ceil(total / PER_PAGE), total };
+}

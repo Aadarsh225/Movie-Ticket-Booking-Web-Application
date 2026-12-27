@@ -387,6 +387,21 @@ export const notice = pgTable(
   (table) => [check('notice_single_row', sql`${table.id} = 1`)],
 );
 
+// What administrators changed. Kept as plain text, so it still reads well after the thing itself is gone.
+export const activity = pgTable(
+  'activity',
+  {
+    id: id(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    action: text().notNull(),
+    subject: text(),
+    createdAt: timestamps.createdAt,
+  },
+  (table) => [index().on(table.createdAt)],
+);
+
 export const bookingRelations = relations(bookings, ({ one, many }) => ({
   user: one(users, { fields: [bookings.userId], references: [users.id] }),
   show: one(shows, { fields: [bookings.showId], references: [shows.id] }),

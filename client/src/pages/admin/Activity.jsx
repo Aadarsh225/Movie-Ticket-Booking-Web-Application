@@ -1,0 +1,44 @@
+import AdminPage from '../../components/admin/AdminPage.jsx';
+import Loaded from '../../components/admin/Loaded.jsx';
+import Table from '../../components/admin/Table.jsx';
+import Pagination from '../../components/ui/Pagination.jsx';
+import { formatShowDay, formatShowTime } from '../../lib/format.js';
+import { useApi } from '../../lib/useApi.js';
+import { useListParams } from '../../lib/useListParams.js';
+
+export default function Activity() {
+  const { page, query, goTo } = useListParams([]);
+  const activity = useApi(`/admin/activity?${query}`);
+
+  return (
+    <AdminPage title="Activity">
+      <p className="-mt-3 mb-6 text-haze">Every change made by an administrator, the latest first.</p>
+      <Loaded request={activity}>
+        {({ items, pages }) =>
+          items.length === 0 ? (
+            <p className="text-haze">Nothing has been changed yet.</p>
+          ) : (
+            <>
+              <Table label="Activity" columns={['Time', 'Administrator', 'Change', 'About']}>
+                {items.map((entry) => (
+                  <tr key={entry.id}>
+                    <td className="whitespace-nowrap">
+                      {formatShowDay(entry.createdAt)}, {formatShowTime(entry.createdAt)}
+                    </td>
+                    <td>
+                      {entry.user.name}
+                      <span className="block text-sm break-all text-haze">{entry.user.email}</span>
+                    </td>
+                    <td>{entry.action}</td>
+                    <td className="break-words">{entry.subject}</td>
+                  </tr>
+                ))}
+              </Table>
+              <Pagination page={page} pages={pages} onChange={goTo} />
+            </>
+          )
+        }
+      </Loaded>
+    </AdminPage>
+  );
+}
