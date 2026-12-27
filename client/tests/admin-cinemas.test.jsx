@@ -1,0 +1,130 @@
+import { fireEvent, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { addRow, layoutOf, layoutProblem, newLayout, nextRowName, removeRow, setWidth, toggleColumn, toggleSeat } from '../src/components/admin/layout.js';
+import { api } from '../src/lib/api.js';
+import { clerk } from './clerk-mock.jsx';
+import { httpError, mockAdminApi, open } from './helpers.jsx';
+
+vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
+beforeEach(() => {
+  clerk.reset();
+  clerk.state.signedIn = true;
+});
+afterEach(() => vi.restoreAllMocks());
+
+const numbersOf = (layout) => layout.rows.map((row) => `${row.row}:${row.numbers.join(' ')}`);
+
+describe('layout changes', () => {
+  test('row names continue after Z', () => {
+    expect([undefined, 'A', 'Z', 'AA', 'AZ'].map(nextRowName)).toEqual(['A', 'B', 'AA', 'AB', 'BA']);
+  });
+
+  test('columns and seats switch between aisle and seat, in number order', () => {
+    let layout = toggleColumn(newLayout(2, 4), 2);
+    expect(numbersOf(layout)).toEqual(['A:1 3 4', 'B:1 3 4']);
+    layout = toggleSeat(layout, 'A', 2);
+    expect(numbersOf(layout)).toEqual(['A:1 2 3 4', 'B:1 3 4']);
+    // A column with any seat left becomes an aisle first.
+    layout = toggleColumn(layout, 2);
+    expect(numbersOf(toggleColumn(layout, 2))).toEqual(['A:1 2 3 4', 'B:1 2 3 4']);
+  });
+
+  test('width changes keep aisles, and new rows copy the last one', () => {
+    const layout = toggleColumn(newLayout(1, 3), 2);
+    expect(numbersOf(setWidth(layout, 5))).toEqual(['A:1 3 4 5']);
+    expect(numbersOf(setWidth(layout, 1))).toEqual(['A:1']);
+    expect(numbersOf(addRow(layout))).toEqual(['A:1 3', 'B:1 3']);
+  });
+
+  test('saved seats become the same layout again, and empty rows are reported', () => {
+    const seats = [
+      { row: 'A', number: 1, category: 'standard' },
+      { row: 'A', number: 4, category: 'standard' },
+      { row: 'C', number: 2, category: 'recliner' },
+    ];
+    const layout = layoutOf(seats);
+    expect(layout).toEqual({ width: 4, rows: [{ row: 'A', category: 'standard', numbers: [1, 4] }, { row: 'C', category: 'recliner', numbers: [2] }] });
+    expect(layoutProblem(layout)).toBeNull();
+    expect(layoutProblem(toggleSeat(layout, 'C', 2))).toMatch('Row C has no seats');
+    expect(layoutProblem(removeRow(removeRow(layout, 'A'), 'C'))).toMatch('at least one row');
+  });
+});
+
+const cinema = { id: 'k1', name: 'Regal', city: 'Cuttack', address: '2 River Road', isActive: true, screens: [{ id: 'c1', name: 'Screen 1', isActive: false }] };
+const saved = {
+  id: 'c1',
+  name: 'Screen 1',
+  isActive: true,
+  layoutLocked: false,
+  cinema,
+  seats: [1, 2, 4].map((number) => ({ id: `s${number}`, row: 'A', number, category: 'standard' })),
+};
+const mockCinemas = (screenData = saved) =>
+  mockAdminApi((url) => {
+    if (url.pathname === '/admin/cinemas') return { items: [cinema] };
+    return url.pathname.startsWith('/admin/screens') ? screenData : cinema;
+  });
+
+test('cinemas are listed with their screens, and one can be edited', async () => {
+  mockCinemas();
+  const patch = vi.spyOn(api, 'patch').mockResolvedValue({ data: { ...cinema, name: 'Regal East' } });
+  open('/admin/cinemas');
+  expect(await screen.findByRole('link', { name: 'Screen 1 closed' })).toHaveAttribute('href', '/admin/screens/c1');
+  await userEvent.click(screen.getByRole('button', { name: 'Edit Regal' }));
+  const dialog = within(screen.getByRole('dialog', { name: 'Edit cinema' }));
+  fireEvent.change(dialog.getByLabelText('Name'), { target: { value: 'Regal East' } });
+  await userEvent.click(dialog.getByLabelText('Open for booking'));
+  await userEvent.click(dialog.getByRole('button', { name: 'Save cinema' }));
+  expect(patch).toHaveBeenCalledWith('/admin/cinemas/k1', { name: 'Regal East', city: 'Cuttack', address: '2 River Road', isActive: false });
+  expect(await screen.findByText('Regal East was saved.')).toBeInTheDocument();
+});
+
+test('a new screen is sent with the drawn layout', async () => {
+  mockCinemas();
+  const post = vi.spyOn(api, 'post').mockResolvedValue({ data: { ...saved, name: 'Gold' } });
+  const router = open('/admin/cinemas/k1/screens/new');
+  fireEvent.change(await screen.findByLabelText('Screen name'), { target: { value: 'Gold' } });
+  fireEvent.change(screen.getByLabelText('Seats across'), { target: { value: '3' } });
+  for (const row of 'CDEFGH') fireEvent.click(screen.getByRole('button', { name: `Remove row ${row}` }));
+  fireEvent.click(screen.getByRole('button', { name: /^Column 2:/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'B2' }));
+  fireEvent.change(screen.getByLabelText('Seat type in row B'), { target: { value: 'recliner' } });
+  expect(screen.getByText('5 seats')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Save screen' }));
+  expect(post).toHaveBeenCalledWith('/admin/screens', {
+    cinemaId: 'k1',
+    name: 'Gold',
+    rows: [
+      { row: 'A', category: 'standard', numbers: [1, 3] },
+      { row: 'B', category: 'recliner', numbers: [1, 2, 3] },
+    ],
+  });
+  expect(router.state.location.pathname).toBe('/admin/cinemas');
+});
+
+test('arrow keys move through the seats, and an empty row cannot be saved', async () => {
+  mockCinemas();
+  open('/admin/screens/c1');
+  (await screen.findByRole('button', { name: 'A1' })).focus();
+  await userEvent.keyboard(' {ArrowRight} ');
+  expect(screen.getByRole('button', { name: 'A2' })).toHaveFocus();
+  await userEvent.keyboard('{ArrowRight}{ArrowRight} ');
+  expect(screen.getByRole('alert')).toHaveTextContent('Row A has no seats');
+  expect(screen.getByRole('button', { name: 'Save layout' })).toBeDisabled();
+});
+
+test('a layout that was locked meanwhile is explained', async () => {
+  mockCinemas();
+  vi.spyOn(api, 'put').mockRejectedValue(httpError(409, 'LAYOUT_LOCKED', 'This screen already has showtimes.'));
+  open('/admin/screens/c1');
+  await userEvent.click(await screen.findByRole('button', { name: 'Save layout' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('This screen already has showtimes.');
+  expect(screen.getByRole('button', { name: 'Show the saved layout' })).toBeInTheDocument();
+});
+
+test('a screen with showtimes shows its seats without editing', async () => {
+  mockCinemas({ ...saved, layoutLocked: true });
+  open('/admin/screens/c1');
+  expect(await screen.findByRole('row', { name: 'A Standard 3 1, 2, 4' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Save layout' })).not.toBeInTheDocument();
+});

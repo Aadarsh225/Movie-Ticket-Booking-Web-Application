@@ -1,0 +1,126 @@
+import { useState } from 'react';
+import { Link } from 'react-router';
+import AdminPage from '../../components/admin/AdminPage.jsx';
+import Loaded from '../../components/admin/Loaded.jsx';
+import Button from '../../components/ui/Button.jsx';
+import Checkbox from '../../components/ui/Checkbox.jsx';
+import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
+import Input from '../../components/ui/Input.jsx';
+import Modal from '../../components/ui/Modal.jsx';
+import { EmptyState } from '../../components/ui/StateMessage.jsx';
+import { useToast } from '../../context/toast-context.js';
+import { api, fieldError } from '../../lib/api.js';
+import { useApi } from '../../lib/useApi.js';
+import { useSubmit } from '../../lib/useSubmit.js';
+
+function CinemaForm({ cinema, onSaved }) {
+  const { busy, error, submit } = useSubmit();
+  const field = (name) => ({ name, defaultValue: cinema[name], error: fieldError(error, name), required: true });
+
+  async function save(event) {
+    event.preventDefault();
+    const { isActive, ...text } = Object.fromEntries(new FormData(event.currentTarget));
+    const values = { ...text, isActive: Boolean(isActive) };
+    const saved = await submit(() => (cinema.id ? api.patch(`/admin/cinemas/${cinema.id}`, values) : api.post('/admin/cinemas', values)));
+    if (saved) onSaved(saved);
+  }
+
+  return (
+    <form onSubmit={save} className="space-y-4">
+      <Input label="Name" maxLength={100} {...field('name')} />
+      <Input label="City" maxLength={100} {...field('city')} />
+      <Input label="Address" maxLength={300} {...field('address')} />
+      <Checkbox label="Open for booking" name="isActive" defaultChecked={cinema.isActive ?? true} />
+      {error && (
+        <p role="alert" className="text-blush">
+          {error.message}
+        </p>
+      )}
+      <Button type="submit" loading={busy}>
+        Save cinema
+      </Button>
+    </form>
+  );
+}
+
+function CinemaCard({ cinema, onEdit, onDelete }) {
+  return (
+    <li className="rounded-xl bg-midnight p-5">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h2 className="text-3xl">{cinema.name}</h2>
+          <p className="mt-1 text-haze">
+            {cinema.address}, {cinema.city}
+          </p>
+          {!cinema.isActive && <p className="mt-1 text-marquee">Closed for booking</p>}
+        </div>
+        <div className="flex gap-2">
+          <Button variant="secondary" aria-label={`Edit ${cinema.name}`} onClick={onEdit}>
+            Edit
+          </Button>
+          <Button variant="secondary" aria-label={`Delete ${cinema.name}`} onClick={onDelete}>
+            Delete
+          </Button>
+        </div>
+      </div>
+      <ul aria-label={`Screens of ${cinema.name}`} className="mt-4 flex flex-wrap items-center gap-3">
+        {cinema.screens.map((screen) => (
+          <li key={screen.id}>
+            <Link to={`/admin/screens/${screen.id}`} className="flex min-h-11 items-center rounded-md bg-velvet px-4 hover:bg-seam">
+              {screen.name}{' '}
+              {!screen.isActive && <span className="ml-2 text-marquee">closed</span>}
+            </Link>
+          </li>
+        ))}
+        <li>
+          <Button variant="quiet" to={`/admin/cinemas/${cinema.id}/screens/new`} aria-label={`Add screen to ${cinema.name}`}>
+            Add screen
+          </Button>
+        </li>
+      </ul>
+    </li>
+  );
+}
+
+export default function Cinemas() {
+  const cinemas = useApi('/admin/cinemas');
+  const notify = useToast();
+  const [editing, setEditing] = useState(null);
+  const [deleting, setDeleting] = useState(null);
+
+  function finish(message) {
+    setEditing(null);
+    notify(message);
+    cinemas.reload();
+  }
+
+  return (
+    <AdminPage title="Cinemas" actions={<Button onClick={() => setEditing({})}>Add cinema</Button>}>
+      <Loaded request={cinemas}>
+        {({ items }) =>
+          items.length === 0 ? (
+            <EmptyState title="No cinemas yet" message="Add a cinema, then give it a screen with seats." />
+          ) : (
+            <ul className="space-y-4">
+              {items.map((cinema) => (
+                <CinemaCard key={cinema.id} cinema={cinema} onEdit={() => setEditing(cinema)} onDelete={() => setDeleting(cinema)} />
+              ))}
+            </ul>
+          )
+        }
+      </Loaded>
+      <Modal open={Boolean(editing)} title={editing?.id ? 'Edit cinema' : 'Add cinema'} onClose={() => setEditing(null)}>
+        <CinemaForm cinema={editing ?? {}} onSaved={(cinema) => finish(`${cinema.name} was saved.`)} />
+      </Modal>
+      <ConfirmDialog
+        open={Boolean(deleting)}
+        title="Delete cinema?"
+        message={`${deleting?.name} will be deleted. If it has screens, it will be closed for booking instead.`}
+        confirmLabel="Delete cinema"
+        send={() => api.delete(`/admin/cinemas/${deleting.id}`)}
+        onClose={() => setDeleting(null)}
+        onDone={({ result }) => finish(result === 'deleted' ? 'The cinema was deleted.' : 'The cinema has screens, so it was closed for booking instead of deleted.')}
+      />
+    </AdminPage>
+  );
+}

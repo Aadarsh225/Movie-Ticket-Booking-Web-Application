@@ -12,10 +12,12 @@ import Movies from './pages/Movies.jsx';
 import NotFound from './pages/NotFound.jsx';
 import Profile from './pages/Profile.jsx';
 import SeatSelection from './pages/SeatSelection.jsx';
+import Cinemas from './pages/admin/Cinemas.jsx';
 import { EditMovie, NewMovie } from './pages/admin/MovieEditor.jsx';
 import AdminMovies from './pages/admin/Movies.jsx';
 import Overview from './pages/admin/Overview.jsx';
 import Revenue from './pages/admin/Revenue.jsx';
+import { EditScreen, NewScreen } from './pages/admin/Screens.jsx';
 import Users from './pages/admin/Users.jsx';
 
 export const routes = [
@@ -57,6 +59,9 @@ export const routes = [
                       { path: 'movies', element: <AdminMovies /> },
                       { path: 'movies/new', element: <NewMovie /> },
                       { path: 'movies/:id', element: <EditMovie /> },
+                      { path: 'cinemas', element: <Cinemas /> },
+                      { path: 'cinemas/:cinemaId/screens/new', element: <NewScreen /> },
+                      { path: 'screens/:id', element: <EditScreen /> },
                       { path: 'users', element: <Users /> },
                       { path: 'revenue', element: <Revenue /> },
                     ],

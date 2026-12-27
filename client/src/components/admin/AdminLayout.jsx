@@ -4,6 +4,7 @@ import { NavLink, Outlet } from 'react-router';
 const links = [
   { to: '/admin', label: 'Overview' },
   { to: '/admin/movies', label: 'Movies' },
+  { to: '/admin/cinemas', label: 'Cinemas' },
   { to: '/admin/users', label: 'Users' },
   { to: '/admin/revenue', label: 'Revenue' },
 ];
