@@ -1,7 +1,8 @@
 import { and, eq, inArray, isNotNull } from 'drizzle-orm';
 import { bookings, bookingSeats, payments, shows } from '../db/schema.js';
 import { HttpError } from '../errors.js';
-import { getBooking, isRefundable, LATE_GRACE } from './bookings.js';
+import { getBooking, isRefundable } from './bookings.js';
+import { LATE_GRACE } from './pricing.js';
 import { holdSeats, releaseSeats } from './seats.js';
 import { getBookableShow } from './shows.js';
 

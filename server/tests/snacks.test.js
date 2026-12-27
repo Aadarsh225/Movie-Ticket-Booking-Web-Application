@@ -106,3 +106,26 @@ test('a booking without snacks has nothing to hand over', async () => {
   await db.update(bookings).set({ status: 'confirmed', confirmedAt: new Date(), startsAt: inHours(1) }).where(eq(bookings.id, id));
   expect(codeOf(await send('post', `/bookings/${id}/give-snacks`).expect(409))).toBe('NO_SNACKS');
 });
+
+test('changing seats keeps the snacks and the promo code, at current prices', async () => {
+  const { showId, seatIds } = await db.query.bookings.findFirst({ where: eq(bookings.id, id), with: { seats: true } }).then((booking) => ({ showId: booking.showId, seatIds: booking.seats.map((seat) => seat.seatId) }));
+  // A code for one booking: the one being replaced must not count.
+  const promo = (await send('post', '/promos', { code: 'SAVE20', percentOff: 20, lastDay: null, maxUses: 1 }).expect(201)).body;
+  await choose([of(popcorn, 2), of(cola, 1)]).expect(200);
+  await post(`/bookings/${id}/promo`, { code: 'SAVE20' }).expect(200);
+  const again = async () => {
+    const next = (await post('/bookings', { showId, seatIds }).expect(201)).body.id;
+    return (await request(app).get(`/api/bookings/${next}`).set(as('asha')).expect(200)).body;
+  };
+  expect(await again()).toMatchObject({ promoCode: 'SAVE20', discount: 11810, total: 47240, snacks: [{ quantity: expect.any(Number) }, { quantity: expect.any(Number) }] });
+
+  await send('patch', `/snacks/${popcorn.id}`, { price: 20000 }).expect(200);
+  await send('patch', `/snacks/${cola.id}`, { isActive: false }).expect(200);
+  await send('patch', `/promos/${promo.id}`, { isActive: false }).expect(200);
+  const last = await again();
+  expect(last).toMatchObject({ promoCode: null, discount: 0, total: 60000, snacks: [{ name: 'Popcorn', price: 20000, quantity: 2 }] });
+
+  // An old hold that has run out is not brought back.
+  await db.update(bookings).set({ expiresAt: new Date(Date.now() - 1000) }).where(eq(bookings.id, last.id));
+  expect(await again()).toMatchObject({ total: 20000, snacks: [] });
+});

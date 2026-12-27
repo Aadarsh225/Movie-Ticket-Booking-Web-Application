@@ -1,28 +1,16 @@
-import { and, count, desc, eq, gt, inArray, ne, or } from 'drizzle-orm';
+import { and, count, desc, eq } from 'drizzle-orm';
 import { refuse, UNIQUE_VIOLATION } from '../db/errors.js';
 import { bookings, promoCodes } from '../db/schema.js';
 import { HttpError } from '../errors.js';
-import { indianDate } from '../time.js';
-import { getBooking, LATE_GRACE } from './bookings.js';
-import { lockUnpaid, setPrice } from './pricing.js';
-
-const invalid = () => new HttpError(400, 'PROMO_INVALID', 'This promo code is not valid.');
+import { getBooking } from './bookings.js';
+import { lockUnpaid, setPrice, usablePromo } from './pricing.js';
 
 // Lowers the price of an unpaid booking. A second code replaces the first.
 export async function applyPromo(db, user, bookingId, code) {
   await db.transaction(async (tx) => {
     const booking = await lockUnpaid(tx, user, bookingId, 'A promo code can only be used before paying.');
 
-    // Customers using one code at the same moment take turns here, so the limit holds.
-    const [promo] = await tx.select().from(promoCodes).where(eq(promoCodes.code, code)).for('update');
-    if (!promo?.isActive || (promo.lastDay && promo.lastDay < indianDate())) throw invalid();
-    if (promo.maxUses) {
-      // Includes every booking that can still be paid.
-      const inUse = or(eq(bookings.status, 'confirmed'), and(inArray(bookings.status, ['pending', 'expired']), gt(bookings.expiresAt, new Date(Date.now() - LATE_GRACE))));
-      const uses = await tx.$count(bookings, and(eq(bookings.promoCodeId, promo.id), ne(bookings.id, booking.id), inUse));
-      if (uses >= promo.maxUses) throw new HttpError(409, 'PROMO_USED_UP', 'This promo code has been used up.');
-    }
-
+    const promo = await usablePromo(tx, booking, eq(promoCodes.code, code));
     await setPrice(tx, booking, booking.total + booking.discount, promo);
   });
   return getBooking(db, user, bookingId);

@@ -2,12 +2,11 @@ import { randomInt } from 'node:crypto';
 import { and, asc, count, desc, eq, gt, inArray, lte, not, or } from 'drizzle-orm';
 import { bookings, bookingSeats, seats, shows, users } from '../db/schema.js';
 import { HttpError } from '../errors.js';
+import { carryExtras } from './pricing.js';
 import { holdSeats, releaseSeats, seatLabel } from './seats.js';
 import { getBookableShow } from './shows.js';
 
 export const HOLD_MINUTES = 10;
-// A payment this long after the hold ended still counts. Later ones are refunded, so nobody can keep an old price or promo code.
-export const LATE_GRACE = 5 * 60_000;
 // Unpaid bookings per customer, so that one account cannot block seats everywhere.
 const MAX_OPEN = 3;
 // Customers may return paid tickets until this long before the show.
@@ -24,9 +23,9 @@ async function closePending(tx, status, condition) {
     .update(bookings)
     .set({ status })
     .where(and(eq(bookings.status, 'pending'), condition))
-    .returning({ id: bookings.id });
+    .returning({ id: bookings.id, promoCodeId: bookings.promoCodeId, expiresAt: bookings.expiresAt });
   for (const { id } of closed) await releaseSeats(tx, id);
-  return closed.length;
+  return closed;
 }
 
 // Marks unpaid bookings whose time is up. Returns how many. A payment that still arrives later is handled by settlePayment.
@@ -35,7 +34,7 @@ export async function expireBookings(db) {
   const due = await db.select({ id: bookings.id }).from(bookings).where(and(eq(bookings.status, 'pending'), overdue));
   let expired = 0;
   // One at a time, so that a customer who is paying never waits for the whole list.
-  for (const { id } of due) expired += await db.transaction((tx) => closePending(tx, 'expired', and(eq(bookings.id, id), overdue)));
+  for (const { id } of due) expired += (await db.transaction((tx) => closePending(tx, 'expired', and(eq(bookings.id, id), overdue)))).length;
   return expired;
 }
 
@@ -54,7 +53,7 @@ export async function createBooking(db, user, { showId, seatIds }) {
       .where(and(inArray(seats.id, seatIds), eq(seats.screenId, show.screen.id)));
     if (chosen.length !== seatIds.length) throw new HttpError(400, 'INVALID_SEATS', 'Some of these seats do not belong to this showtime.');
 
-    await closePending(tx, 'cancelled', and(eq(bookings.userId, user.id), eq(bookings.showId, showId)));
+    const [replaced] = await closePending(tx, 'cancelled', and(eq(bookings.userId, user.id), eq(bookings.showId, showId)));
     const open = await tx.$count(bookings, and(eq(bookings.userId, user.id), eq(bookings.status, 'pending'), gt(bookings.expiresAt, new Date())));
     if (open >= MAX_OPEN) throw new HttpError(409, 'TOO_MANY_HOLDS', `You have ${MAX_OPEN} unpaid bookings. Pay for or cancel one of them first.`);
 
@@ -78,6 +77,8 @@ export async function createBooking(db, user, { showId, seatIds }) {
       .returning();
     await holdSeats(tx, { showId, seatIds, bookingId: booking.id, heldUntil: expiresAt });
     await tx.insert(bookingSeats).values(items.map((item) => ({ bookingId: booking.id, ...item })));
+    // Changing seats must not cost the customer the snacks and promo code already chosen.
+    if (replaced?.expiresAt > new Date()) await carryExtras(tx, replaced, booking);
     return booking.id;
   });
 }

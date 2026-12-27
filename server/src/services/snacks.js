@@ -1,9 +1,9 @@
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { refuse, UNIQUE_VIOLATION } from '../db/errors.js';
-import { bookingSeats, bookingSnacks, promoCodes, snacks } from '../db/schema.js';
+import { bookingSeats, promoCodes, snacks } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import { getBooking } from './bookings.js';
-import { lockUnpaid, setPrice } from './pricing.js';
+import { lockUnpaid, setPrice, storeSnacks } from './pricing.js';
 
 const details = { id: snacks.id, name: snacks.name, price: snacks.price };
 
@@ -24,13 +24,12 @@ export async function chooseSnacks(db, user, bookingId, items) {
 
     const chosen = items.map(({ snackId, quantity }) => {
       const { name, price } = menu.find((snack) => snack.id === snackId);
-      return { bookingId: booking.id, snackId, name, price, quantity };
+      return { snackId, name, price, quantity };
     });
-    await tx.delete(bookingSnacks).where(eq(bookingSnacks.bookingId, booking.id));
-    if (chosen.length) await tx.insert(bookingSnacks).values(chosen);
+    const snacksPrice = await storeSnacks(tx, booking, chosen);
 
     const seats = await tx.select({ price: bookingSeats.price }).from(bookingSeats).where(eq(bookingSeats.bookingId, booking.id));
-    const price = [...seats.map((seat) => seat.price), ...chosen.map((snack) => snack.price * snack.quantity)].reduce((sum, part) => sum + part, 0);
+    const price = seats.reduce((sum, seat) => sum + seat.price, snacksPrice);
     const promo = booking.promoCodeId && (await tx.query.promoCodes.findFirst({ where: eq(promoCodes.id, booking.promoCodeId) }));
     await setPrice(tx, booking, price, promo);
   });
