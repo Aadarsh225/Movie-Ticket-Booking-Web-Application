@@ -1,0 +1,81 @@
+import { eq } from 'drizzle-orm';
+import request from 'supertest';
+import { afterAll, beforeEach, expect, test } from 'vitest';
+import { bookings, bookingSeats, seatHolds } from '../src/db/schema.js';
+import { factories, inHours } from './factories.js';
+import { as, testApp } from './test-app.js';
+import { connectTestDb } from './test-db.js';
+
+const { pool, db, reset } = connectTestDb();
+const make = factories(db);
+const app = testApp({ db });
+afterAll(() => pool.end());
+
+let asha, future, past, seat;
+
+beforeEach(async () => {
+  await reset();
+  asha = await make.user({ clerkId: 'asha' });
+  await make.user({ clerkId: 'ravi' });
+  const screen = await make.screen(await make.cinema());
+  const movie = await make.movie();
+  future = await make.show(movie, screen, inHours(5));
+  past = await make.show(movie, screen, inHours(-5));
+  [seat] = await make.seats(screen, [{ row: 'A', number: 1 }]);
+});
+
+const get = (path, customer = 'asha') => request(app).get(`/api/bookings${path}`).set(as(customer));
+const cancel = (id, customer = 'asha') => request(app).post(`/api/bookings/${id}/cancel`).set(as(customer));
+
+async function held(values) {
+  const booking = await make.booking(asha, future, values);
+  await db.insert(bookingSeats).values({ bookingId: booking.id, seatId: seat.id, label: 'A1', category: 'standard', price: 20000 });
+  await db.insert(seatHolds).values({ showId: future.id, seatId: seat.id, bookingId: booking.id, heldUntil: values?.status === 'confirmed' ? null : booking.expiresAt });
+  return booking;
+}
+
+test('details include seats and the time left, but no internal ids of the customer', async () => {
+  const booking = await held();
+  const { body } = await get(`/${booking.id}`).expect(200);
+  expect(body).toMatchObject({ reference: booking.reference, status: 'pending', total: 20000, seats: [{ label: 'A1', category: 'standard', price: 20000 }] });
+  expect(body.secondsLeft).toBeGreaterThan(3590);
+  expect(body).not.toHaveProperty('userId');
+});
+
+test("another customer's booking cannot be seen or cancelled", async () => {
+  const booking = await held();
+  await get(`/${booking.id}`, 'ravi').expect(404);
+  await cancel(booking.id, 'ravi').expect(404);
+  expect((await get('', 'ravi').expect(200)).body.items).toEqual([]);
+  expect(await db.select().from(seatHolds)).toHaveLength(1);
+  await request(app).get(`/api/bookings/${booking.id}`).expect(401);
+});
+
+test('upcoming and past bookings are separated and none is lost', async () => {
+  const at = { startsAt: past.startsAt };
+  await make.booking(asha, future, { reference: 'CONFIRMED', status: 'confirmed', confirmedAt: new Date() });
+  await make.booking(asha, future, { reference: 'WAITING' });
+  await make.booking(asha, future, { reference: 'TIMEDOUT', expiresAt: inHours(-1) });
+  await make.booking(asha, future, { reference: 'CANCELLED', status: 'cancelled' });
+  await make.booking(asha, past, { reference: 'WATCHED', status: 'confirmed', confirmedAt: new Date(), ...at });
+
+  const list = async (when) => (await get(`?when=${when}`).expect(200)).body.items;
+  expect((await list('upcoming')).map((item) => item.reference).sort()).toEqual(['CONFIRMED', 'WAITING']);
+  const older = await list('past');
+  expect(older.map((item) => item.reference).sort()).toEqual(['CANCELLED', 'TIMEDOUT', 'WATCHED']);
+  expect(older.find((item) => item.reference === 'TIMEDOUT')).toMatchObject({ status: 'expired', secondsLeft: 0 });
+});
+
+test('cancelling an unpaid booking frees its seats and can be repeated', async () => {
+  const booking = await held();
+  expect((await cancel(booking.id).expect(200)).body.status).toBe('cancelled');
+  expect(await db.select().from(seatHolds)).toHaveLength(0);
+  await cancel(booking.id).expect(200);
+});
+
+test('a paid booking cannot be cancelled by the customer', async () => {
+  const booking = await held({ status: 'confirmed', confirmedAt: new Date() });
+  expect((await cancel(booking.id).expect(409)).body.error.code).toBe('NOT_CANCELLABLE');
+  expect(await db.select().from(seatHolds)).toHaveLength(1);
+  expect((await db.query.bookings.findFirst({ where: eq(bookings.id, booking.id) })).status).toBe('confirmed');
+});

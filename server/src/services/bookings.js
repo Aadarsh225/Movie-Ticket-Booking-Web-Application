@@ -1,5 +1,5 @@
 import { randomInt } from 'node:crypto';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, inArray, not, or } from 'drizzle-orm';
 import { bookings, bookingSeats, seats, users } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import { holdSeats, releaseSeats, seatLabel } from './seats.js';
@@ -58,4 +58,39 @@ export async function createBooking(db, user, { showId, seatIds }) {
     await tx.insert(bookingSeats).values(items.map((item) => ({ bookingId: booking.id, ...item })));
     return booking.id;
   });
+}
+
+// An unpaid booking counts as expired the moment its time is up, even before the clean-up job has run.
+function present(booking) {
+  const secondsLeft = Math.max(0, Math.ceil((booking.expiresAt - Date.now()) / 1000));
+  const live = booking.status === 'pending' && secondsLeft > 0;
+  return { ...booking, status: booking.status === 'pending' && !live ? 'expired' : booking.status, secondsLeft: live ? secondsLeft : 0 };
+}
+
+const bookingView = { columns: { userId: false, updatedAt: false }, with: { seats: { columns: { label: true, category: true, price: true } } } };
+
+export async function getBooking(db, user, id) {
+  const booking = await db.query.bookings.findFirst({ where: and(eq(bookings.id, id), eq(bookings.userId, user.id)), ...bookingView });
+  // The same answer for a missing booking and someone else's, so nothing is revealed.
+  if (!booking) throw new HttpError(404, 'BOOKING_NOT_FOUND', 'This booking was not found.');
+  return present(booking);
+}
+
+export async function listBookings(db, user, { when, page, limit }) {
+  const now = new Date();
+  const upcoming = and(gt(bookings.startsAt, now), or(eq(bookings.status, 'confirmed'), and(eq(bookings.status, 'pending'), gt(bookings.expiresAt, now))));
+  const where = and(eq(bookings.userId, user.id), when === 'upcoming' ? upcoming : not(upcoming));
+  const order = when === 'upcoming' ? asc : desc;
+  const [items, [{ total }]] = await Promise.all([
+    db.query.bookings.findMany({ where, ...bookingView, orderBy: [order(bookings.startsAt), desc(bookings.createdAt), bookings.id], limit, offset: (page - 1) * limit }),
+    db.select({ total: count() }).from(bookings).where(where),
+  ]);
+  return { items: items.map(present), page, pages: Math.ceil(total / limit), total };
+}
+
+export async function cancelBooking(db, user, id) {
+  await db.transaction((tx) => cancelPending(tx, and(eq(bookings.id, id), eq(bookings.userId, user.id))));
+  const booking = await getBooking(db, user, id);
+  if (booking.status !== 'cancelled') throw new HttpError(409, 'NOT_CANCELLABLE', 'Only an unpaid booking can be cancelled here.');
+  return booking;
 }

@@ -2,7 +2,8 @@ import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import { validate } from '../middleware/validate.js';
-import { createBooking } from '../services/bookings.js';
+import { cancelBooking, createBooking, getBooking, listBookings } from '../services/bookings.js';
+import { idParams } from './movies.js';
 
 const createBody = z.strictObject({
   showId: z.uuid(),
@@ -11,6 +12,12 @@ const createBody = z.strictObject({
     .min(1, 'Choose at least one seat')
     .max(10, 'Choose up to 10 seats')
     .refine((ids) => new Set(ids).size === ids.length, 'Each seat can be chosen once'),
+});
+
+const listQuery = z.strictObject({
+  when: z.enum(['upcoming', 'past']).default('upcoming'),
+  page: z.coerce.number().int().min(1).max(1000).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(10),
 });
 
 export function bookingsRouter({ db }) {
@@ -29,6 +36,18 @@ export function bookingsRouter({ db }) {
   router.post('/', createLimit, validate({ body: createBody }), async (req, res) => {
     const id = await createBooking(db, req.user, req.valid.body);
     res.status(201).json({ id });
+  });
+
+  router.get('/', validate({ query: listQuery }), async (req, res) => {
+    res.json(await listBookings(db, req.user, req.valid.query));
+  });
+
+  router.get('/:id', validate({ params: idParams }), async (req, res) => {
+    res.json(await getBooking(db, req.user, req.valid.params.id));
+  });
+
+  router.post('/:id/cancel', validate({ params: idParams }), async (req, res) => {
+    res.json(await cancelBooking(db, req.user, req.valid.params.id));
   });
 
   return router;

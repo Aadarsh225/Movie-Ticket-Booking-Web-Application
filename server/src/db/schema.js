@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm';
+import { relations, sql } from 'drizzle-orm';
 import { boolean, check, date, doublePrecision, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
 
 const id = () => uuid().primaryKey().defaultRandom();
@@ -218,3 +218,8 @@ export const payments = pgTable(
     check('payments_paid_has_id', sql`${table.status} not in ('paid', 'refunded') or ${table.paymentId} is not null`),
   ],
 );
+
+export const bookingRelations = relations(bookings, ({ many }) => ({ seats: many(bookingSeats) }));
+export const bookingSeatRelations = relations(bookingSeats, ({ one }) => ({
+  booking: one(bookings, { fields: [bookingSeats.bookingId], references: [bookings.id] }),
+}));
