@@ -2,6 +2,7 @@ import { useParams } from 'react-router';
 import Poster from '../components/movies/Poster.jsx';
 import Rating from '../components/movies/Rating.jsx';
 import Reviews from '../components/movies/Reviews.jsx';
+import ShareButton from '../components/movies/ShareButton.jsx';
 import Showtimes from '../components/movies/Showtimes.jsx';
 import SimilarMovies from '../components/movies/SimilarMovies.jsx';
 import WatchlistButton from '../components/movies/WatchlistButton.jsx';
@@ -109,6 +110,7 @@ export default function MovieDetails() {
             <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
               <Button onClick={showShowtimes}>Book tickets</Button>
               <WatchlistButton key={movie.id} movieId={movie.id} />
+              <ShareButton title={movie.title} />
               {movie.trailerUrl && (
                 <a href={movie.trailerUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-semibold text-marquee underline underline-offset-4">
                   Watch the trailer (opens in a new tab)
