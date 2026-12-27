@@ -1,0 +1,82 @@
+import { and, arrayContains, asc, count, desc, eq, exists, gt, ilike, sql } from 'drizzle-orm';
+import { cinemas, movies, screens, shows } from '../db/schema.js';
+import { HttpError } from '../errors.js';
+import { indianDate } from '../time.js';
+
+const summary = {
+  id: movies.id,
+  title: movies.title,
+  genres: movies.genres,
+  runtime: movies.runtime,
+  language: movies.language,
+  releaseDate: movies.releaseDate,
+  rating: movies.rating,
+  posterUrl: movies.posterUrl,
+  backdropUrl: movies.backdropUrl,
+  overview: movies.overview,
+};
+
+const orders = {
+  popular: [desc(movies.popularity)],
+  newest: [desc(movies.releaseDate)],
+  soonest: [asc(movies.releaseDate)],
+  title: [asc(movies.title)],
+};
+
+function hasUpcomingShow(db) {
+  return exists(
+    db
+      .select({ one: sql`1` })
+      .from(shows)
+      .innerJoin(screens, eq(screens.id, shows.screenId))
+      .innerJoin(cinemas, eq(cinemas.id, screens.cinemaId))
+      .where(and(eq(shows.movieId, movies.id), gt(shows.startsAt, new Date()), eq(screens.isActive, true), eq(cinemas.isActive, true))),
+  );
+}
+
+export async function listMovies(db, { q, genre, language, section, sort, page, limit }) {
+  // Only undefined conditions are skipped by and(); false would become part of the query.
+  const conditions = [
+    eq(movies.isActive, true),
+    // Backslash first, so that % and _ are searched for literally.
+    q && ilike(movies.title, `%${q.replace(/[\\%_]/g, '\\$&')}%`),
+    genre && arrayContains(movies.genres, [genre]),
+    language && eq(movies.language, language),
+    section === 'featured' && eq(movies.isFeatured, true),
+    section === 'now-showing' && hasUpcomingShow(db),
+    section === 'upcoming' && gt(movies.releaseDate, indianDate()),
+  ];
+  const where = and(...conditions.filter(Boolean));
+
+  const [items, [{ total }]] = await Promise.all([
+    db
+      .select(summary)
+      .from(movies)
+      .where(where)
+      // The id makes the order stable, so no movie repeats or goes missing between pages.
+      .orderBy(...orders[sort], asc(movies.id))
+      .limit(limit)
+      .offset((page - 1) * limit),
+    db.select({ total: count() }).from(movies).where(where),
+  ]);
+
+  return { items, page, pages: Math.ceil(total / limit), total };
+}
+
+export async function movieFilters(db) {
+  const active = eq(movies.isActive, true);
+  const [genres, languages] = await Promise.all([
+    db.selectDistinct({ value: sql`unnest(${movies.genres})`.as('value') }).from(movies).where(active).orderBy(sql`value`),
+    db.selectDistinct({ value: movies.language }).from(movies).where(active).orderBy(movies.language),
+  ]);
+  return { genres: genres.map((row) => row.value), languages: languages.map((row) => row.value) };
+}
+
+export async function getMovie(db, id) {
+  const movie = await db.query.movies.findFirst({
+    where: and(eq(movies.id, id), eq(movies.isActive, true)),
+    columns: { isActive: false, createdAt: false, updatedAt: false },
+  });
+  if (!movie) throw new HttpError(404, 'MOVIE_NOT_FOUND', 'This movie is not available.');
+  return movie;
+}

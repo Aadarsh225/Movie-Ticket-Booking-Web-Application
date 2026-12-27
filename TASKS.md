@@ -3,9 +3,9 @@
 One task = one tested commit. A box is ticked only when the work is implemented and its check has been run.
 Design details are in [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
-**Current task:** T11
-**Known errors:** none
-**Next step:** add Clerk keys to the env files, then integrate sign-up and login
+**Current task:** T11 (code written, not committed). Public API tasks are done meanwhile.
+**Known errors:** none. T11 to T14 are blocked until Clerk keys are saved in `client/.env` and `server/.env`.
+**Next step:** add the Clerk keys, run a real sign-up, login and logout, then commit T11
 
 Every task also requires passing lint, build and existing tests. **Key** marks tasks needing credentials.
 
@@ -32,7 +32,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [ ] **T14** Axios token handling, user context, protected customer and admin routes. *Check: each role is redirected correctly.*
 
 ## Phase 5: Movies
-- [ ] **T15** Public movie API: list, details, search, filters, paging. *Check: API tests.*
+- [x] **T15** Public movie API: list, details, search, filters, paging. *Check: API tests.*
 - [ ] **T16** Admin movie API: add, edit, archive or delete, feature. *Check: validation and authorization tests.*
 - [ ] **T17** TMDB search and import. **Key: TMDB.** *Check: a real import; importing twice makes no duplicate.*
 - [ ] **T18** Movie card and home page sections. *Check: loading, empty, error and loaded states.*

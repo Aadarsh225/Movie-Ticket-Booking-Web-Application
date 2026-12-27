@@ -61,9 +61,8 @@ server/src/
   config/       environment validation
   db/           connection, Drizzle schema, migrations
   middleware/   auth, admin check, validation, errors
-  routes/       URL to controller
-  controllers/  HTTP handling
-  services/     seat holds, payment settlement, TMDB, email
+  routes/       URLs, validation and thin HTTP handlers
+  services/     queries, seat holds, payment settlement, TMDB, email
   jobs/         Inngest functions
   scripts/      seed, make-admin
 server/tests/

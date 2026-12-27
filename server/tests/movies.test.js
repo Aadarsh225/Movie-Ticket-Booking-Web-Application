@@ -1,0 +1,77 @@
+import request from 'supertest';
+import { afterAll, beforeEach, expect, test } from 'vitest';
+import { createApp } from '../src/app.js';
+import { indianDate } from '../src/time.js';
+import { factories, inHours } from './factories.js';
+import { connectTestDb } from './test-db.js';
+
+const { pool, db, reset } = connectTestDb();
+const make = factories(db);
+const app = createApp({ env: { CLIENT_URL: 'http://localhost:5173' }, db });
+beforeEach(reset);
+afterAll(() => pool.end());
+
+const titles = async (query = '') => (await request(app).get(`/api/movies${query}`).expect(200)).body.items.map((movie) => movie.title);
+
+test('hidden movies never appear in lists, filters or details', async () => {
+  const hidden = await make.movie({ title: 'Hidden', genres: ['Secret'], language: 'xx', isActive: false });
+  await make.movie({ title: 'Shown', genres: ['Drama'] });
+  expect(await titles()).toEqual(['Shown']);
+  expect((await request(app).get('/api/movies/filters')).body).toEqual({ genres: ['Drama'], languages: ['en'] });
+  const { body } = await request(app).get(`/api/movies/${hidden.id}`).expect(404);
+  expect(body.error.code).toBe('MOVIE_NOT_FOUND');
+});
+
+test('search ignores case and treats wildcard characters literally', async () => {
+  await make.movie({ title: '100% Love' });
+  await make.movie({ title: 'Night Train' });
+  await make.movie({ title: 'Back\\slash_1' });
+  expect(await titles('?q=night')).toEqual(['Night Train']);
+  expect(await titles('?q=%25')).toEqual(['100% Love']);
+  expect(await titles('?q=_')).toEqual(['Back\\slash_1']);
+  expect(await titles('?q=%5C')).toEqual(['Back\\slash_1']);
+  expect(await titles("?q=' or 1=1 --")).toEqual([]);
+});
+
+test('genre and language filters combine', async () => {
+  await make.movie({ title: 'A', genres: ['Drama', 'Crime'], language: 'hi' });
+  await make.movie({ title: 'B', genres: ['Drama'], language: 'en' });
+  expect(await titles('?genre=Drama&sort=title')).toEqual(['A', 'B']);
+  expect(await titles('?genre=Drama&language=hi')).toEqual(['A']);
+});
+
+test('sections follow showtimes, release dates and the featured choice', async () => {
+  const screen = await make.screen(await make.cinema());
+  const closed = await make.screen(await make.cinema({ isActive: false }));
+  const playing = await make.movie({ title: 'Playing', isFeatured: true });
+  await make.show(playing, screen, inHours(5));
+  await make.show(playing, screen, inHours(9));
+  await make.show(await make.movie({ title: 'Finished' }), screen, inHours(-5));
+  await make.show(await make.movie({ title: 'Closed cinema' }), closed);
+  await make.movie({ title: 'Tomorrow', releaseDate: indianDate(inHours(24)) });
+  await make.movie({ title: 'Today', releaseDate: indianDate() });
+
+  expect(await titles('?section=now-showing')).toEqual(['Playing']);
+  expect(await titles('?section=upcoming')).toEqual(['Tomorrow']);
+  expect(await titles('?section=featured')).toEqual(['Playing']);
+});
+
+test('pages cover every movie once even when popularity ties', async () => {
+  for (let i = 0; i < 7; i++) await make.movie({ title: `Movie ${i}` });
+  const pages = await Promise.all([1, 2, 3].map((page) => request(app).get(`/api/movies?limit=3&page=${page}`)));
+  expect(pages[0].body).toMatchObject({ page: 1, pages: 3, total: 7 });
+  expect(new Set(pages.flatMap(({ body }) => body.items.map((movie) => movie.id))).size).toBe(7);
+});
+
+test('details include the cast', async () => {
+  const cast = [{ name: 'A. Actor', character: 'Driver', imageUrl: null }];
+  const movie = await make.movie({ cast });
+  const { body } = await request(app).get(`/api/movies/${movie.id}`).expect(200);
+  expect(body).toMatchObject({ id: movie.id, cast, runtime: 120 });
+  expect(body).not.toHaveProperty('isActive');
+});
+
+test.each(['?page=0', '?limit=500', '?sort=price', '?q=a&q=b', '?unknown=1', '/not-an-id'])('invalid request %s is rejected', async (path) => {
+  const { body } = await request(app).get(`/api/movies${path}`).expect(400);
+  expect(body.error.code).toBe('VALIDATION_FAILED');
+});

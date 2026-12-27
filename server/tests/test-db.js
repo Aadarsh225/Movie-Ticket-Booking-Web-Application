@@ -1,6 +1,5 @@
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { sql } from 'drizzle-orm';
 import { createDb } from '../src/db/client.js';
 import { databaseName } from '../src/db/setup.js';
 
@@ -16,13 +15,14 @@ export function testDatabaseUrl() {
   return assertTestDatabase(process.env.TEST_DATABASE_URL);
 }
 
+// Children before parents, so foreign keys allow the deletes.
+const tables = ['payments', 'seat_holds', 'booking_seats', 'bookings', 'shows', 'seats', 'screens', 'cinemas', 'movies', 'users'];
+const clear = tables.map((table) => `delete from ${table};`).join(' ');
+
 export function connectTestDb() {
-  const { pool, db } = createDb(testDatabaseUrl());
-
-  async function reset() {
-    const { rows } = await pool.query("select format('%I.%I', schemaname, tablename) as name from pg_tables where schemaname = 'public'");
-    if (rows.length) await db.execute(sql.raw(`truncate ${rows.map((row) => row.name).join(', ')} restart identity cascade`));
-  }
-
-  return { pool, db, reset };
+  const url = new URL(testDatabaseUrl());
+  // Test data is disposable, so commits need not wait for the disk.
+  url.searchParams.set('options', '-c synchronous_commit=off');
+  const { pool, db } = createDb(url.href);
+  return { pool, db, reset: () => pool.query(clear) };
 }
