@@ -1,0 +1,66 @@
+import { act, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { clerk } from './clerk-mock.jsx';
+import { httpError, mockApi, movie, open } from './helpers.jsx';
+
+vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
+beforeEach(() => clerk.reset());
+afterEach(() => vi.restoreAllMocks());
+
+const list = (items, extra) => ({ items, page: 1, pages: 1, total: items.length, ...extra });
+const filters = { genres: ['Drama', 'Thriller'], languages: ['en', 'hi'] };
+
+function mockList(answer) {
+  return mockApi((url) => (url.pathname === '/movies/filters' ? filters : answer(url.searchParams)));
+}
+
+test('filters in the address are applied on load, so a refresh keeps them', async () => {
+  const seen = [];
+  mockList((query) => {
+    seen.push(Object.fromEntries(query));
+    return list([movie]);
+  });
+  open('/movies?q=night&genre=Drama&sort=title&page=2');
+  expect(await screen.findByRole('link', { name: 'Night Train' })).toHaveAttribute('href', '/movies/m1');
+  expect(seen.at(-1)).toEqual({ q: 'night', genre: 'Drama', sort: 'title', page: '2' });
+  expect(screen.getByLabelText('Movie title')).toHaveValue('night');
+  expect(screen.getByLabelText('Genre')).toHaveValue('Drama');
+  expect(screen.getByLabelText('Sort by')).toHaveValue('title');
+});
+
+test('searching and filtering update the address and return to page one', async () => {
+  mockList(() => list([movie], { pages: 3, total: 50 }));
+  const router = open('/movies?page=2');
+  await userEvent.selectOptions(await screen.findByLabelText('Language'), await screen.findByRole('option', { name: 'Hindi' }));
+  expect(router.state.location.search).toBe('?language=hi');
+  await userEvent.type(screen.getByLabelText('Movie title'), '  train {Enter}');
+  await waitFor(() => expect(router.state.location.search).toBe('?language=hi&q=train'));
+  await userEvent.click(await screen.findByRole('button', { name: 'Next' }));
+  expect(router.state.location.search).toBe('?language=hi&q=train&page=2');
+  await act(() => router.navigate(-2));
+  expect(screen.getByLabelText('Movie title')).toHaveValue('');
+});
+
+test('no results can be cleared', async () => {
+  mockList((query) => list(query.get('q') ? [] : [movie]));
+  open('/movies?q=zzz');
+  await userEvent.click(await screen.findByRole('button', { name: 'Clear all filters' }));
+  expect(await screen.findByRole('link', { name: 'Night Train' })).toBeInTheDocument();
+});
+
+test('a slow earlier answer never replaces a newer one', async () => {
+  let finishFirst;
+  mockList((query) => (query.get('genre') ? list([{ ...movie, title: 'New result' }]) : new Promise((resolve) => (finishFirst = resolve))));
+  open('/movies');
+  await userEvent.selectOptions(await screen.findByLabelText('Genre'), await screen.findByRole('option', { name: 'Drama' }));
+  expect(await screen.findByRole('link', { name: 'New result' })).toBeInTheDocument();
+  await act(async () => finishFirst(list([{ ...movie, title: 'Old result' }])));
+  expect(screen.queryByRole('link', { name: 'Old result' })).not.toBeInTheDocument();
+});
+
+test('a server failure is shown with a retry', async () => {
+  mockList(() => Promise.reject(httpError(500, 'INTERNAL_ERROR', 'Something went wrong on our side.')));
+  open('/movies');
+  expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong on our side.');
+  expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+});

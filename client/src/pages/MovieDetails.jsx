@@ -56,7 +56,7 @@ export default function MovieDetails() {
   if (error?.status === 404 || error?.status === 400) {
     return (
       <EmptyState title="Movie not found" message="It may no longer be showing.">
-        <Button to="/">Go to the home page</Button>
+        <Button to="/movies">Browse movies</Button>
       </EmptyState>
     );
   }

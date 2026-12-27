@@ -4,6 +4,7 @@ import AuthPage from './pages/AuthPage.jsx';
 import ErrorPage from './pages/ErrorPage.jsx';
 import Home from './pages/Home.jsx';
 import MovieDetails from './pages/MovieDetails.jsx';
+import Movies from './pages/Movies.jsx';
 import NotFound from './pages/NotFound.jsx';
 
 export const routes = [
@@ -19,6 +20,7 @@ export const routes = [
             errorElement: <ErrorPage />,
             children: [
               { index: true, element: <Home /> },
+              { path: 'movies', element: <Movies /> },
               { path: 'movies/:id', element: <MovieDetails /> },
               // Clerk adds its own steps below these addresses.
               { path: 'sign-in/*', element: <AuthPage key="sign-in" mode="sign-in" /> },
