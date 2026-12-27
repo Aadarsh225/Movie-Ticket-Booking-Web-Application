@@ -2,7 +2,7 @@ import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { api } from '../src/lib/api.js';
 import { clerk } from './clerk-mock.jsx';
-import { booking, httpError, mockAdminApi, mockApi, open } from './helpers.jsx';
+import { booking, httpError, mockAdminApi, mockApi, open, page } from './helpers.jsx';
 
 vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
 beforeEach(() => {
@@ -58,4 +58,16 @@ test('administrators add snacks and take them off the menu', async () => {
   await userEvent.click(dialog.getByLabelText('On the menu'));
   await userEvent.click(dialog.getByRole('button', { name: 'Save snack' }));
   expect(patch).toHaveBeenCalledWith('/admin/snacks/n1', { name: 'Popcorn', price: 15000, isActive: false });
+});
+
+test('staff hand over the snacks once, and the row then says so', async () => {
+  let row = { ...booking, user: { name: 'Asha', email: 'asha@example.com' }, status: 'confirmed', snacks: [{ snackId: 'n1', name: 'Popcorn', price: 15000, quantity: 2 }] };
+  mockAdminApi(() => page([row]));
+  const post = vi.spyOn(api, 'post').mockImplementation(async () => ({ data: (row = { ...row, snacksGivenAt: '2027-01-10T12:30:00Z' }) }));
+  open('/admin/bookings');
+  await userEvent.click(await screen.findByRole('button', { name: 'Give snacks: ABCD2345' }));
+  expect(post).toHaveBeenCalledWith('/admin/bookings/b1/give-snacks');
+  expect(await screen.findByText('ABCD2345: hand over 2 × Popcorn.')).toBeInTheDocument();
+  expect(await screen.findByText(/Snacks collected 6:00/)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /Give snacks/ })).not.toBeInTheDocument();
 });

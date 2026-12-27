@@ -156,6 +156,7 @@ export default function BookingDetails() {
               ))}
             </ul>
           )}
+          {booking.snacksGivenAt && <p className="mt-1 text-haze">The snacks were collected.</p>}
           {booking.promoCode && (
             <p className="mt-1 flex justify-between text-exit">
               <span>Promo code {booking.promoCode}</span>

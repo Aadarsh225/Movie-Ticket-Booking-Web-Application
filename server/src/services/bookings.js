@@ -13,7 +13,7 @@ const MAX_OPEN = 3;
 // Customers may return paid tickets until this long before the show.
 const REFUND_CUTOFF = 2 * 60 * 60_000;
 
-export const isRefundable = (booking) => booking.status === 'confirmed' && !booking.checkedInAt && booking.startsAt - Date.now() >= REFUND_CUTOFF;
+export const isRefundable = (booking) => booking.status === 'confirmed' && !booking.checkedInAt && !booking.snacksGivenAt && booking.startsAt - Date.now() >= REFUND_CUTOFF;
 
 // No 0, O, 1 or I, because people read references aloud.
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';

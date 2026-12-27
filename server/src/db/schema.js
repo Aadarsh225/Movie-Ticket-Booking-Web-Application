@@ -173,6 +173,8 @@ export const bookings = pgTable(
     confirmedAt: instant(),
     // When staff let the customer in; a ticket works once.
     checkedInAt: instant(),
+    // When staff handed over the snacks, which happens once.
+    snacksGivenAt: instant(),
     confirmationSentAt: instant(),
     reminderSentAt: instant(),
     cancellationSentAt: instant(),

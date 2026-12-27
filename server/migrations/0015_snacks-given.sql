@@ -1,0 +1,1 @@
+ALTER TABLE "bookings" ADD COLUMN "snacks_given_at" timestamp with time zone;

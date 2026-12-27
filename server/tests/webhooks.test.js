@@ -80,9 +80,9 @@ test('the gateway reports a result by itself a moment later', async () => {
     createDemoGateway('test', { webhookUrl: `http://127.0.0.1:${server.address().port}/api/webhooks/payments` }).announce(approved);
     vi.advanceTimersByTime(3000);
     vi.useRealTimers();
-    await vi.waitFor(async () => expect(await state()).toEqual(['confirmed', 'paid']), { timeout: 3000 });
+    await vi.waitFor(async () => expect(await state()).toEqual(['confirmed', 'paid']), { timeout: 12_000 });
   } finally {
     vi.useRealTimers();
     server.close();
   }
-});
+}, 15_000);

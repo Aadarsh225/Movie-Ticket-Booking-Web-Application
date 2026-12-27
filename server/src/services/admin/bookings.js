@@ -1,5 +1,5 @@
 import { and, count, desc, eq, ilike, inArray, or } from 'drizzle-orm';
-import { bookings, users } from '../../db/schema.js';
+import { bookings, bookingSnacks, users } from '../../db/schema.js';
 import { HttpError } from '../../errors.js';
 import { bookingView, present } from '../bookings.js';
 import { cancelAndRefund } from '../payments.js';
@@ -40,18 +40,29 @@ async function getAnyBooking(db, id) {
   return present(booking);
 }
 
-// Lets a customer in. The row lock makes sure that only one of two scans succeeds.
-export async function checkIn(db, id) {
+// Something staff do once for a valid ticket. The row lock makes sure that only one of two scans succeeds.
+async function serveOnce(db, id, column, refuse) {
   await db.transaction(async (tx) => {
     const [booking] = await tx.select().from(bookings).where(eq(bookings.id, id)).for('update');
     if (!booking) throw notFound();
     if (booking.status !== 'confirmed') throw new HttpError(409, 'NOT_CONFIRMED', 'This booking is not a valid ticket.');
-    if (booking.checkedInAt) throw new HttpError(409, 'ALREADY_CHECKED_IN', 'This ticket has already been used.');
+    await refuse(booking, tx);
     if (booking.startsAt - Date.now() > CHECK_IN_OPENS) throw new HttpError(409, 'TOO_EARLY', 'Check-in opens 4 hours before the show. Look at the date on the ticket.');
-    await tx.update(bookings).set({ checkedInAt: new Date() }).where(eq(bookings.id, id));
+    await tx.update(bookings).set({ [column]: new Date() }).where(eq(bookings.id, id));
   });
   return getAnyBooking(db, id);
 }
+
+export const checkIn = (db, id) =>
+  serveOnce(db, id, 'checkedInAt', (booking) => {
+    if (booking.checkedInAt) throw new HttpError(409, 'ALREADY_CHECKED_IN', 'This ticket has already been used.');
+  });
+
+export const giveSnacks = (db, id) =>
+  serveOnce(db, id, 'snacksGivenAt', async (booking, tx) => {
+    if (booking.snacksGivenAt) throw new HttpError(409, 'SNACKS_COLLECTED', 'These snacks have already been collected.');
+    if (!(await tx.$count(bookingSnacks, eq(bookingSnacks.bookingId, id)))) throw new HttpError(409, 'NO_SNACKS', 'This booking has no snacks.');
+  });
 
 export async function cancelAnyBooking(db, gateway, id) {
   await cancelAndRefund(db, gateway, eq(bookings.id, id), (booking) => {

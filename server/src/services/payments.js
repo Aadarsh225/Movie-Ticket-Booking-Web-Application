@@ -169,6 +169,7 @@ export async function cancelBookingsOfCancelledShows(db, gateway, only) {
 export async function cancelOwnBooking(db, gateway, user, id) {
   await cancelAndRefund(db, gateway, and(eq(bookings.id, id), eq(bookings.userId, user.id)), (booking) => {
     if (booking.checkedInAt) throw new HttpError(409, 'ALREADY_CHECKED_IN', 'This ticket has already been used.');
+    if (booking.snacksGivenAt) throw new HttpError(409, 'SNACKS_COLLECTED', 'You have already collected your snacks, so this booking can no longer be cancelled.');
     if (booking.status === 'confirmed' && !isRefundable(booking)) throw new HttpError(409, 'TOO_LATE_TO_CANCEL', 'Paid tickets can be cancelled up to 2 hours before the show.');
     if (booking.status === 'expired') throw new HttpError(409, 'NOT_CANCELLABLE', 'This booking has already expired.');
   });

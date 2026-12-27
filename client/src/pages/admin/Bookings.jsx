@@ -17,6 +17,7 @@ import { useListParams } from '../../lib/useListParams.js';
 import { useSubmit } from '../../lib/useSubmit.js';
 
 const statusOptions = [['', 'Any status'], ...Object.entries(statuses).map(([value, { label }]) => [value, label])];
+const orderOf = (snacks) => snacks.map((snack) => `${snack.quantity} × ${snack.name}`).join(', ');
 const refundLabels = { due: 'Refund due', done: 'Refunded' };
 
 function actionFor({ status, refund }) {
@@ -25,18 +26,19 @@ function actionFor({ status, refund }) {
   return status === 'pending' ? 'Cancel' : null;
 }
 
-function CheckInButton({ booking, onDone }) {
+// Something staff do at the counter. A refusal is explained in the row.
+function StaffButton({ booking, path, label, onDone }) {
   const { busy, error, submit } = useSubmit();
 
-  async function checkIn() {
-    const saved = await submit(() => api.post(`/admin/bookings/${booking.id}/check-in`));
+  async function send() {
+    const saved = await submit(() => api.post(`/admin/bookings/${booking.id}/${path}`));
     if (saved) onDone(saved);
   }
 
   return (
     <>
-      <Button loading={busy} className="whitespace-nowrap" aria-label={`Check in: ${booking.reference}`} onClick={checkIn}>
-        Check in
+      <Button loading={busy} className="whitespace-nowrap" aria-label={`${label}: ${booking.reference}`} onClick={send}>
+        {label}
       </Button>
       {error && (
         <p role="alert" className="mt-2 max-w-48 text-sm text-blush">
@@ -84,6 +86,11 @@ export default function Bookings() {
     bookings.reload();
   }
 
+  function finishSnacks({ reference, snacks }) {
+    notify(`${reference}: hand over ${orderOf(snacks)}.`);
+    bookings.reload();
+  }
+
   function finish({ reference, refund }) {
     if (refund === 'due') notify(`${reference} is cancelled, but the refund did not go through. Try the refund again.`, 'error');
     else notify(refund === 'done' ? `${reference} was cancelled and refunded.` : `${reference} was cancelled.`);
@@ -120,16 +127,18 @@ export default function Bookings() {
                       </td>
                       <td>
                         {booking.seats.map((seat) => seat.label).join(', ')}
-                        {booking.snacks.length > 0 && <span className="block text-sm text-haze">{booking.snacks.map((snack) => `${snack.quantity} × ${snack.name}`).join(', ')}</span>}
+                        {booking.snacks.length > 0 && <span className="block text-sm text-haze">{orderOf(booking.snacks)}</span>}
                       </td>
                       <td>{formatPrice(booking.total)}</td>
                       <td className={statuses[booking.status].color}>
                         {statuses[booking.status].label}
                         {booking.checkedInAt && <span className="block text-sm">Checked in {formatShowTime(booking.checkedInAt)}</span>}
+                        {booking.snacksGivenAt && <span className="block text-sm">Snacks collected {formatShowTime(booking.snacksGivenAt)}</span>}
                         {booking.refund && <span className="block text-sm">{refundLabels[booking.refund]}</span>}
                       </td>
                       <td className="space-y-2">
-                        {booking.status === 'confirmed' && !booking.checkedInAt && <CheckInButton booking={booking} onDone={finishCheckIn} />}
+                        {booking.status === 'confirmed' && !booking.checkedInAt && <StaffButton booking={booking} path="check-in" label="Check in" onDone={finishCheckIn} />}
+                        {booking.status === 'confirmed' && booking.snacks.length > 0 && !booking.snacksGivenAt && <StaffButton booking={booking} path="give-snacks" label="Give snacks" onDone={finishSnacks} />}
                         {action && (
                           <Button variant="secondary" className="whitespace-nowrap" aria-label={`${action}: ${booking.reference}`} onClick={() => setChosen(booking)}>
                             {action}

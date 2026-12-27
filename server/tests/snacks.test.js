@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeEach, expect, test } from 'vitest';
 import { bookings, payments } from '../src/db/schema.js';
-import { factories } from './factories.js';
+import { factories, inHours } from './factories.js';
 import { adminClient, as, demoGateway, testApp } from './test-app.js';
 import { connectTestDb } from './test-db.js';
 
@@ -79,4 +79,30 @@ test('taking a snack off the menu or changing its price leaves existing bookings
   expect(codeOf(await choose([of(popcorn, 1)]).expect(400))).toBe('SNACK_NOT_AVAILABLE');
   expect(codeOf(await add('Cola', 100).expect(409))).toBe('SNACK_EXISTS');
   await request(app).post('/api/admin/snacks').set(as('asha')).send({ name: 'X', price: 100, isActive: true }).expect(403);
+});
+
+test('snacks are handed over once, shortly before the show, and end the free cancellation', async () => {
+  const give = () => send('post', `/bookings/${id}/give-snacks`);
+  const pay = async () => {
+    const { orderId } = (await post(`/bookings/${id}/payment`).expect(200)).body;
+    await post('/payments/verify', demoGateway.approve(orderId)).expect(200);
+  };
+  await choose([of(popcorn, 1)]).expect(200);
+  expect(codeOf(await give().expect(409))).toBe('NOT_CONFIRMED');
+  await pay();
+  const startsIn = (hours) => db.update(bookings).set({ startsAt: inHours(hours) }).where(eq(bookings.id, id));
+  await startsIn(5);
+  expect(codeOf(await give().expect(409))).toBe('TOO_EARLY');
+  await startsIn(3);
+  const answers = await Promise.all([give(), give()]);
+  expect(answers.map(({ status }) => status).sort()).toEqual([200, 409]);
+  expect(answers.find(({ status }) => status === 200).body).toMatchObject({ snacksGivenAt: expect.any(String), checkedInAt: null, canCancel: false });
+  expect(codeOf(await post(`/bookings/${id}/cancel`).expect(409))).toBe('SNACKS_COLLECTED');
+  await send('post', `/bookings/${id}/check-in`).expect(200);
+  await post(`/admin/bookings/${id}/give-snacks`).expect(403);
+});
+
+test('a booking without snacks has nothing to hand over', async () => {
+  await db.update(bookings).set({ status: 'confirmed', confirmedAt: new Date(), startsAt: inHours(1) }).where(eq(bookings.id, id));
+  expect(codeOf(await send('post', `/bookings/${id}/give-snacks`).expect(409))).toBe('NO_SNACKS');
 });
