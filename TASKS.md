@@ -50,7 +50,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T26** Atomic seat hold and release service. *Check: 50 simultaneous requests for a seat produce one winner; overlapping groups never partly succeed.*
 - [x] **T27** Seat availability API. *Check: expired holds appear free; no customer data is exposed.*
 - [x] **T28** Interactive seat map. *Check: mouse, touch and keyboard selection.*
-- [ ] **T29** Price summary and 5-second refresh. *Check: a seat taken in another browser updates and is deselected.*
+- [x] **T29** Price summary and 5-second refresh. *Check: a seat taken in another browser updates and is deselected.*
 
 ## Phase 8: Bookings
 - [ ] **T30** Create booking with server-side pricing and reference. *Check: tampered seats or prices are rejected.*

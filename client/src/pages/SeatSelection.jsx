@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
+import { seatLabel } from '../components/seats/categories.js';
+import PriceSummary from '../components/seats/PriceSummary.jsx';
 import SeatMap, { SeatLegend } from '../components/seats/SeatMap.jsx';
 import Button from '../components/ui/Button.jsx';
 import Skeleton from '../components/ui/Skeleton.jsx';
@@ -9,6 +11,7 @@ import { formatShowDay, formatShowTime } from '../lib/format.js';
 import { useApi } from '../lib/useApi.js';
 
 const MAX_SEATS = 10;
+const REFRESH_MS = 5000;
 
 export default function SeatSelection() {
   const { id } = useParams();
@@ -18,9 +21,16 @@ export default function SeatSelection() {
 
 function SeatSelectionForShow({ path }) {
   const show = useApi(path);
-  const seats = useApi(`${path}/seats`);
+  const seats = useApi(`${path}/seats`, { refreshMs: REFRESH_MS, onData: dropTakenSeats });
   const notify = useToast();
   const [selectedIds, setSelectedIds] = useState([]);
+
+  function dropTakenSeats({ items }) {
+    const lost = items.filter((seat) => !seat.available && selectedIds.includes(seat.id));
+    if (lost.length === 0) return;
+    setSelectedIds(selectedIds.filter((id) => !lost.some((seat) => seat.id === id)));
+    notify(`Just taken by someone else: ${lost.map(seatLabel).join(', ')}. Choose another seat.`, 'error');
+  }
 
   function toggle(seat) {
     if (selectedIds.includes(seat.id)) setSelectedIds(selectedIds.filter((id) => id !== seat.id));
@@ -58,6 +68,7 @@ function SeatSelectionForShow({ path }) {
   }
 
   const { movie, cinema, screen, startsAt, prices } = show.data;
+  const selected = seats.data.items.filter((seat) => selectedIds.includes(seat.id));
 
   return (
     <div className="mx-auto max-w-7xl px-4 pt-10 sm:px-6">
@@ -80,6 +91,7 @@ function SeatSelectionForShow({ path }) {
           <SeatLegend seats={seats.data.items} prices={prices} />
         </div>
       </section>
+      <PriceSummary seats={selected} prices={prices} />
     </div>
   );
 }

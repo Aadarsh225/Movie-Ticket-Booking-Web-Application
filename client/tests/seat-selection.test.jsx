@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { formatPrice } from '../src/lib/format.js';
 import { clerk } from './clerk-mock.jsx';
@@ -56,6 +56,71 @@ test('no more than ten seats can be chosen', async () => {
   for (const button of screen.getAllByRole('button', { name: /^A\d/ })) await userEvent.click(button);
   expect(screen.getAllByRole('button', { pressed: true })).toHaveLength(10);
   expect(screen.getByText('You can choose up to 10 seats in one booking.')).toBeInTheDocument();
+});
+
+test('the total follows the chosen seats and their types', async () => {
+  mockShow([seat('A1'), seat('A2'), seat('B1', { category: 'premium' })]);
+  open('/shows/s1');
+  expect(await screen.findByText('Choose a seat to see the price.')).toBeInTheDocument();
+  for (const label of ['A1', 'A2', 'B1']) await userEvent.click(screen.getByRole('button', { name: new RegExp(`^${label}`) }));
+  const summary = screen.getByRole('region', { name: 'Your seats' });
+  expect(summary).toHaveTextContent('Standard: A1, A22 × ₹200');
+  expect(summary).toHaveTextContent('Total for 3 seats₹700.50');
+  await userEvent.click(screen.getByRole('button', { name: /^B1/ }));
+  expect(summary).toHaveTextContent('Total for 2 seats₹400');
+});
+
+describe('live refresh', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+  const wait = (ms) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+  test('a chosen seat taken by someone else is removed and explained', async () => {
+    let items = [seat('A1'), seat('A2')];
+    mockApi((url) => (url.pathname.endsWith('/seats') ? { items } : show));
+    open('/shows/s1');
+    await wait(0);
+    fireEvent.click(screen.getByRole('button', { name: /^A1/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^A2/ }));
+    items = [seat('A1', { available: false }), seat('A2')];
+    await wait(5000);
+    expect(screen.getByRole('button', { name: 'A1, Standard, taken' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: /^A2/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText(/Just taken by someone else: A1\./)).toBeInTheDocument();
+    expect(screen.getByText('Total for 1 seat')).toBeInTheDocument();
+  });
+
+  test('a short outage keeps the page, but a withdrawn show ends it', async () => {
+    let failure = null;
+    const get = mockApi((url) => {
+      if (!url.pathname.endsWith('/seats')) return show;
+      return failure ? Promise.reject(failure) : { items: [seat('A1')] };
+    });
+    open('/shows/s1');
+    await wait(0);
+    failure = new Error('Network Error');
+    await wait(5000);
+    expect(screen.getByRole('button', { name: /^A1/ })).toBeInTheDocument();
+    failure = httpError(404);
+    await wait(5000);
+    expect(screen.getByRole('heading', { name: 'Showtime not available' })).toBeInTheDocument();
+    const calls = get.mock.calls.length;
+    await wait(20000);
+    expect(get.mock.calls).toHaveLength(calls);
+  });
+
+  test('a hidden tab does not ask for updates', async () => {
+    const get = mockShow([seat('A1')]);
+    open('/shows/s1');
+    await wait(0);
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    const calls = get.mock.calls.length;
+    await wait(15000);
+    expect(get.mock.calls).toHaveLength(calls);
+    hidden.mockReturnValue(false);
+    await wait(5000);
+    expect(get.mock.calls).toHaveLength(calls + 1);
+  });
 });
 
 test('an unavailable showtime leads to other movies', async () => {
