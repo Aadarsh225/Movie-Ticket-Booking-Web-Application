@@ -64,12 +64,12 @@ export default function MovieDetails() {
   if (loading) return <Loading />;
   if (error?.status === 404 || error?.status === 400) {
     return (
-      <EmptyState title="Movie not found" message="It may no longer be showing.">
+      <EmptyState page title="Movie not found" message="It may no longer be showing.">
         <Button to="/movies">Browse movies</Button>
       </EmptyState>
     );
   }
-  if (error) return <ErrorState message={error.message} onRetry={reload} />;
+  if (error) return <ErrorState page message={error.message} onRetry={reload} />;
 
   const facts = [
     ['Released', formatReleaseDate(movie.releaseDate)],

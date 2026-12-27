@@ -33,7 +33,7 @@ test('administrators see the admin link and the shows of today', async () => {
 test('customers see neither the link nor the page, and nothing is requested', async () => {
   const get = mockApi(() => ({ id: 'u1', role: 'user' }));
   open('/admin');
-  expect(await screen.findByRole('heading', { name: 'Administrators only' })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { level: 1, name: 'Administrators only' })).toBeInTheDocument();
   expect(screen.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument();
   expect(get.mock.calls.map(([url]) => url)).toEqual(['/me']);
 });

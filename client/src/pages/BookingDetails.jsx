@@ -57,12 +57,12 @@ export default function BookingDetails() {
   }
   if (error?.status === 404 || error?.status === 400) {
     return (
-      <EmptyState title="Booking not found" message="Check that you are signed in with the account that made it.">
+      <EmptyState page title="Booking not found" message="Check that you are signed in with the account that made it.">
         <Button to="/movies">Browse movies</Button>
       </EmptyState>
     );
   }
-  if (error) return <ErrorState message={error.message} onRetry={reload} />;
+  if (error) return <ErrorState page message={error.message} onRetry={reload} />;
 
   const [title, usual] = headings[booking.status];
   const message = (booking.status !== 'confirmed' && refundMessages[booking.refund]) || usual;

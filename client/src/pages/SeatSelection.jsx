@@ -77,14 +77,14 @@ function SeatSelectionForShow({ showId, path }) {
   const error = show.error ?? seats.error;
   if (error?.status === 404 || error?.status === 400) {
     return (
-      <EmptyState title="Showtime not available" message="It may have started or been withdrawn. Choose another one.">
+      <EmptyState page title="Showtime not available" message="It may have started or been withdrawn. Choose another one.">
         <Button to="/movies?section=now-showing">See what is showing</Button>
       </EmptyState>
     );
   }
   if (error) {
     return (
-      <ErrorState
+      <ErrorState page
         message={error.message}
         onRetry={() => {
           show.reload();

@@ -47,7 +47,7 @@ test('a broken poster is replaced by the title', async () => {
 test.each([404, 400])('status %i shows that the movie was not found', async (status) => {
   mockApi(() => Promise.reject(httpError(status)));
   open('/movies/unknown');
-  expect(await screen.findByRole('heading', { name: 'Movie not found' })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { level: 1, name: 'Movie not found' })).toBeInTheDocument();
 });
 
 test('a connection failure can be retried', async () => {

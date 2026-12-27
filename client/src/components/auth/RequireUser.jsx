@@ -26,10 +26,10 @@ export default function RequireUser({ admin = false }) {
     const returnTo = new URLSearchParams({ redirect_url: `${window.location.origin}${pathname}${search}` });
     return <Navigate to={`/sign-in?${returnTo}`} replace />;
   }
-  if (status === 'error') return <ErrorState title="Your account could not be loaded" message={error.message} onRetry={reload} />;
+  if (status === 'error') return <ErrorState page title="Your account could not be loaded" message={error.message} onRetry={reload} />;
   if (admin && user.role !== 'admin') {
     return (
-      <EmptyState title="Administrators only" message="Your account does not have access to this page.">
+      <EmptyState page title="Administrators only" message="Your account does not have access to this page.">
         <Button to="/">Go to the home page</Button>
       </EmptyState>
     );
