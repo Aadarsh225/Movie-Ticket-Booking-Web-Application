@@ -122,7 +122,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T93** Cinema facilities and a map link. *Check: seen by customers; unknown facilities are refused.*
 - [x] **T94** Spoken language and subtitles of a showtime. *Check: existing showtimes get the language of their film; fixed once someone has booked.*
 - [x] **T95** Customers choose which emails they get. *Check: reminders and review requests stop; tickets and refunds are always sent.*
-- [ ] **T96** Promo codes with a minimum spend. *Check: refused below it, and dropped when snacks or seats are removed afterwards.*
+- [x] **T96** Promo codes with a minimum spend. *Check: refused below it, and dropped when snacks or seats are removed afterwards.*
 - [ ] **T97** Activity log of administrators. *Check: every admin change is recorded with who, what and when; refused changes are not.*
 
 ## Phase 12: Testing and security

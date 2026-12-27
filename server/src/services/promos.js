@@ -2,9 +2,10 @@ import { and, count, desc, eq, gte, isNull, or, sql } from 'drizzle-orm';
 import { refuse, UNIQUE_VIOLATION } from '../db/errors.js';
 import { bookings, promoCodes } from '../db/schema.js';
 import { HttpError } from '../errors.js';
+import { formatPrice } from '../money.js';
 import { indianDate } from '../time.js';
 import { getBooking } from './bookings.js';
-import { lockUnpaid, setPrice, usablePromo } from './pricing.js';
+import { lockUnpaid, reaches, setPrice, usablePromo } from './pricing.js';
 
 // Lowers the price of an unpaid booking. A second code replaces the first.
 export async function applyPromo(db, user, bookingId, code) {
@@ -12,7 +13,9 @@ export async function applyPromo(db, user, bookingId, code) {
     const booking = await lockUnpaid(tx, user, bookingId, 'A promo code can only be used before paying.');
 
     const promo = await usablePromo(tx, booking, eq(promoCodes.code, code));
-    await setPrice(tx, booking, booking.total + booking.discount, promo);
+    const price = booking.total + booking.discount;
+    if (!reaches(price, promo)) throw new HttpError(409, 'PROMO_MIN_SPEND', `This promo code is for bookings of ${formatPrice(promo.minSpend)} or more.`);
+    await setPrice(tx, booking, price, promo);
   });
   return getBooking(db, user, bookingId);
 }
@@ -21,7 +24,7 @@ export async function applyPromo(db, user, bookingId, code) {
 export async function listOffers(db) {
   const uses = sql`(select count(*) from ${bookings} where ${bookings.promoCodeId} = ${promoCodes.id} and ${bookings.status} = 'confirmed')`;
   return db
-    .select({ code: promoCodes.code, percentOff: promoCodes.percentOff, lastDay: promoCodes.lastDay })
+    .select({ code: promoCodes.code, percentOff: promoCodes.percentOff, lastDay: promoCodes.lastDay, minSpend: promoCodes.minSpend })
     .from(promoCodes)
     .where(and(promoCodes.isPublic, promoCodes.isActive, or(isNull(promoCodes.lastDay), gte(promoCodes.lastDay, indianDate())), or(isNull(promoCodes.maxUses), sql`${uses} < ${promoCodes.maxUses}`)))
     .orderBy(desc(promoCodes.percentOff), promoCodes.code);
@@ -29,7 +32,7 @@ export async function listOffers(db) {
 
 export async function listPromos(db) {
   return db
-    .select({ id: promoCodes.id, code: promoCodes.code, percentOff: promoCodes.percentOff, lastDay: promoCodes.lastDay, maxUses: promoCodes.maxUses, isActive: promoCodes.isActive, isPublic: promoCodes.isPublic, uses: count(bookings.id) })
+    .select({ id: promoCodes.id, code: promoCodes.code, percentOff: promoCodes.percentOff, lastDay: promoCodes.lastDay, maxUses: promoCodes.maxUses, minSpend: promoCodes.minSpend, isActive: promoCodes.isActive, isPublic: promoCodes.isPublic, uses: count(bookings.id) })
     .from(promoCodes)
     .leftJoin(bookings, and(eq(bookings.promoCodeId, promoCodes.id), eq(bookings.status, 'confirmed')))
     .groupBy(promoCodes.id)

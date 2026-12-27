@@ -18,10 +18,13 @@ export async function lockUnpaid(tx, user, bookingId, refusal) {
   return booking;
 }
 
-// Stores the price of everything in the booking, less the percentage of its promo code.
+export const reaches = (price, promo) => price >= (promo.minSpend ?? 0);
+
+// Stores the price of everything in the booking, less the percentage of its promo code. A code whose minimum is no longer reached is dropped.
 export async function setPrice(tx, booking, price, promo) {
-  const discount = promo ? Math.floor((price * promo.percentOff) / 100) : 0;
-  await tx.update(bookings).set({ promoCodeId: promo?.id ?? null, discount, total: price - discount }).where(eq(bookings.id, booking.id));
+  const usable = promo && reaches(price, promo) ? promo : null;
+  const discount = usable ? Math.floor((price * usable.percentOff) / 100) : 0;
+  await tx.update(bookings).set({ promoCodeId: usable?.id ?? null, discount, total: price - discount }).where(eq(bookings.id, booking.id));
   // Orders made at the old price are closed; paying starts a new one.
   await tx
     .update(payments)

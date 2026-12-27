@@ -71,3 +71,13 @@ test('staff hand over the snacks once, and the row then says so', async () => {
   expect(await screen.findByText(/Snacks collected 6:00/)).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /Give snacks/ })).not.toBeInTheDocument();
 });
+
+test('removing snacks says so when the promo code goes with them', async () => {
+  const stored = { ...booking, promoCode: 'SAVE20', discount: 16010, total: 64040, snacks: [{ snackId: 'n1', name: 'Popcorn', price: 15000, quantity: 2 }] };
+  answer([popcorn], stored);
+  vi.spyOn(api, 'put').mockResolvedValue({ data: { ...booking, promoCode: null, discount: 0 } });
+  open('/bookings/b1');
+  await userEvent.selectOptions(await screen.findByLabelText(/^Popcorn/), 'None');
+  expect(await screen.findByText(/^SAVE20 was removed, because/)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Pay ₹500.50' })).toBeInTheDocument();
+});

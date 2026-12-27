@@ -131,8 +131,8 @@ test('visitors see only public codes that still work', async () => {
   const { body: off } = await promo({ code: 'OFF', isPublic: true });
   await send('patch', `/promos/${off.id}`, { isActive: false }).expect(200);
   expect(await offers()).toEqual([
-    { code: 'BEST', percentOff: 30, lastDay: indianDate() },
-    { code: 'ONCE', percentOff: 10, lastDay: null },
+    { code: 'BEST', percentOff: 30, lastDay: indianDate(), minSpend: null },
+    { code: 'ONCE', percentOff: 10, lastDay: null, minSpend: null },
   ]);
 
   const id = await book();
@@ -146,4 +146,29 @@ test('visitors see only public codes that still work', async () => {
   expect(await offers()).toEqual([]);
   // Hidden is not switched off.
   await apply(await book('ravi', seats[1]), 'BEST', 'ravi').expect(200);
+});
+
+test('a minimum price is needed for the code, and losing it later drops the code', async () => {
+  await promo({ minSpend: 30000, isPublic: true }).expect(201);
+  expect((await request(app).get('/api/offers')).body.items).toEqual([{ code: 'SAVE20', percentOff: 20, lastDay: null, minSpend: 30000 }]);
+  const snack = (await send('post', '/snacks', { name: 'Popcorn', price: 10001, isActive: true }).expect(201)).body;
+  const id = await book();
+  const refused = await apply(id, 'SAVE20').expect(409);
+  expect(refused.body.error).toMatchObject({ code: 'PROMO_MIN_SPEND', message: 'This promo code is for bookings of ₹300 or more.' });
+
+  const choose = (quantity) => request(app).put(`/api/bookings/${id}/snacks`).set(as('asha')).send({ items: quantity ? [{ snackId: snack.id, quantity }] : [] });
+  await choose(1).expect(200);
+  // 19999 + 10001 is exactly the minimum, although the price after the discount is lower.
+  expect((await apply(id, 'SAVE20').expect(200)).body).toMatchObject({ total: 24000, discount: 6000 });
+  await apply(id, 'SAVE20').expect(200);
+  expect((await choose(0).expect(200)).body).toMatchObject({ total: 19999, discount: 0, promoCode: null });
+});
+
+test('changing to fewer seats drops a code whose minimum is no longer reached', async () => {
+  await promo({ minSpend: 39998 }).expect(201);
+  const two = (await post('/bookings', { showId: show.id, seatIds: [seats[0].id, seats[1].id] }).expect(201)).body.id;
+  await apply(two, 'SAVE20').expect(200);
+  const one = await book();
+  expect((await request(app).get(`/api/bookings/${one}`).set(as('asha')).expect(200)).body).toMatchObject({ total: 19999, discount: 0, promoCode: null });
+  for (const minSpend of [0, 99.5, '300']) await promo({ code: 'OTHER', minSpend }).expect(400);
 });

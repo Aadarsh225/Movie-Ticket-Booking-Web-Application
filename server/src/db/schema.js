@@ -159,6 +159,8 @@ export const promoCodes = pgTable(
     lastDay: date({ mode: 'string' }),
     // How many bookings may use it; null means no limit.
     maxUses: integer(),
+    // The booking must cost at least this much before the discount; null means any price.
+    minSpend: integer(),
     isActive: boolean().notNull().default(true),
     // Shown to every visitor as an offer; other codes work only for people who were told about them.
     isPublic: boolean().notNull().default(false),
@@ -169,6 +171,7 @@ export const promoCodes = pgTable(
     // Never the full price, because every booking needs a payment.
     check('promo_codes_percent_range', sql`${table.percentOff} between 1 and 90`),
     check('promo_codes_uses_positive', sql`${table.maxUses} > 0`),
+    check('promo_codes_spend_positive', sql`${table.minSpend} > 0`),
   ],
 );
 

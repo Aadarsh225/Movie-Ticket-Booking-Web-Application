@@ -9,7 +9,7 @@ import Input from '../../components/ui/Input.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import { useToast } from '../../context/toast-context.js';
 import { api, fieldError } from '../../lib/api.js';
-import { formatReleaseDate, indianDate } from '../../lib/format.js';
+import { formatPrice, formatReleaseDate, indianDate } from '../../lib/format.js';
 import { useApi } from '../../lib/useApi.js';
 import { useSubmit } from '../../lib/useSubmit.js';
 
@@ -20,7 +20,7 @@ function PromoForm({ onSaved }) {
   async function save(event) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const values = { code: data.get('code'), percentOff: Number(data.get('percentOff')), lastDay: data.get('lastDay') || null, maxUses: Number(data.get('maxUses')) || null, isPublic: data.has('isPublic') };
+    const values = { code: data.get('code'), percentOff: Number(data.get('percentOff')), lastDay: data.get('lastDay') || null, maxUses: Number(data.get('maxUses')) || null, minSpend: Math.round(Number(data.get('minSpend')) * 100) || null, isPublic: data.has('isPublic') };
     const promo = await submit(() => api.post('/admin/promos', values));
     if (promo) onSaved(`${promo.code} was added.`);
   }
@@ -31,6 +31,7 @@ function PromoForm({ onSaved }) {
       <Input label="Percent off" type="number" required min={1} max={90} {...field('percentOff')} />
       <Input label="Last day" type="date" min={indianDate(new Date())} hint="Leave empty for no end" {...field('lastDay')} />
       <Input label="Number of bookings" type="number" min={1} hint="Leave empty for no limit" {...field('maxUses')} />
+      <Input label="Minimum price in rupees" type="number" min={1} max={100000} step="0.01" hint="What the booking must cost before the discount. Leave empty for any price" {...field('minSpend')} />
       <Checkbox label="Show it to every visitor as an offer" name="isPublic" />
       {error && (
         <p role="alert" className="text-blush">
@@ -87,7 +88,9 @@ export default function Promos() {
               {items.map((promo) => (
                 <tr key={promo.id}>
                   <td className="tracking-wider">{promo.code}</td>
-                  <td>{promo.percentOff}%</td>
+                  <td className="whitespace-nowrap">
+                    {promo.percentOff}%{promo.minSpend && <span className="block text-sm text-haze">from {formatPrice(promo.minSpend)}</span>}
+                  </td>
                   <td className="whitespace-nowrap">{promo.lastDay ? formatReleaseDate(promo.lastDay) : 'No end'}</td>
                   <td>{promo.maxUses ? `${promo.uses} of ${promo.maxUses}` : promo.uses}</td>
                   <td>{stateOf(promo)}</td>

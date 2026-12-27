@@ -1,6 +1,7 @@
+import { formatPrice } from '../money.js';
+
 const day = new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' });
 const time = new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
-const rupees = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', trailingZeroDisplay: 'stripIfInteger' });
 
 const languages = new Intl.DisplayNames('en-IN', { type: 'language' });
 
@@ -48,7 +49,7 @@ export function cancellationEmail(booking, url) {
     subject: `Cancelled: ${booking.movieTitle}`,
     name: booking.user.name,
     intro: `${booking.show.cancelledAt ? 'The cinema cancelled this showtime, so your tickets are no longer valid.' : 'Your booking was cancelled and your tickets are no longer valid.'} Your payment is being returned in full.`,
-    rows: [...facts(booking), ['Refund', rupees.format(amount / 100)]],
+    rows: [...facts(booking), ['Refund', formatPrice(amount)]],
     url,
     action: 'Open your booking',
     closing: 'You do not need to do anything.',
@@ -138,7 +139,7 @@ export function confirmationEmail(booking, url) {
     subject: `Your tickets for ${booking.movieTitle}`,
     name: booking.user.name,
     intro: 'Your payment was received and your seats are booked. Show the code on your ticket at the entrance.',
-    rows: [...facts(booking), ['Paid', rupees.format(booking.total / 100)]],
+    rows: [...facts(booking), ['Paid', formatPrice(booking.total)]],
     url,
     closing: REFUND_RULE,
   });

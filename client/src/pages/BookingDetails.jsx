@@ -90,6 +90,11 @@ export default function BookingDetails() {
     reload();
   }
 
+  function showSnacks(saved) {
+    if (booking.promoCode && !saved.promoCode) notify(`${booking.promoCode} was removed, because the booking is now below its minimum price.`, 'error');
+    setChanged({ from: loaded, booking: saved });
+  }
+
   function closePayment() {
     setPaying(false);
     // Something may have been recorded even when the last answer was an error.
@@ -172,7 +177,7 @@ export default function BookingDetails() {
         </div>
       </article>
 
-      {booking.status === 'pending' && <SnackPicker booking={booking} onChanged={(saved) => setChanged({ from: loaded, booking: saved })} />}
+      {booking.status === 'pending' && <SnackPicker booking={booking} onChanged={showSnacks} />}
       {booking.status === 'pending' && (
         <PromoForm
           booking={booking}
