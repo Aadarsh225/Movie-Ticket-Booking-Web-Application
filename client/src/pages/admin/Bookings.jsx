@@ -1,0 +1,104 @@
+import { useState } from 'react';
+import AdminPage from '../../components/admin/AdminPage.jsx';
+import Loaded from '../../components/admin/Loaded.jsx';
+import SearchForm from '../../components/admin/SearchForm.jsx';
+import Table from '../../components/admin/Table.jsx';
+import { statuses } from '../../components/bookings/status.js';
+import Button from '../../components/ui/Button.jsx';
+import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
+import Pagination from '../../components/ui/Pagination.jsx';
+import Select from '../../components/ui/Select.jsx';
+import { useToast } from '../../context/toast-context.js';
+import { api } from '../../lib/api.js';
+import { formatPrice, formatShowDay, formatShowTime } from '../../lib/format.js';
+import { useApi } from '../../lib/useApi.js';
+import { useListParams } from '../../lib/useListParams.js';
+
+const statusOptions = [['', 'Any status'], ...Object.entries(statuses).map(([value, { label }]) => [value, label])];
+const refundLabels = { due: 'Refund due', done: 'Refunded' };
+
+function actionFor({ status, refund }) {
+  if (refund === 'due') return 'Retry refund';
+  if (status === 'confirmed') return 'Cancel and refund';
+  return status === 'pending' ? 'Cancel' : null;
+}
+
+export default function Bookings() {
+  const { values, page, query, change, goTo } = useListParams(['q', 'status']);
+  const bookings = useApi(`/admin/bookings?${query}`);
+  const notify = useToast();
+  const [chosen, setChosen] = useState(null);
+
+  function finish({ reference, refund }) {
+    if (refund === 'due') notify(`${reference} is cancelled, but the refund did not go through. Try the refund again.`, 'error');
+    else notify(refund === 'done' ? `${reference} was cancelled and refunded.` : `${reference} was cancelled.`);
+    bookings.reload();
+  }
+
+  return (
+    <AdminPage title="Bookings">
+      <div className="flex flex-wrap items-start gap-x-4">
+        <SearchForm label="Reference, name or email" value={values.q} onSearch={(q) => change({ q })} />
+        <Select label="Status" value={values.status} onChange={(event) => change({ status: event.target.value })} options={statusOptions} className="mb-6" />
+      </div>
+      <Loaded request={bookings}>
+        {({ items, pages }) =>
+          items.length === 0 ? (
+            <p className="text-haze">{values.q || values.status ? 'No booking matches these filters.' : 'There are no bookings yet.'}</p>
+          ) : (
+            <>
+              <Table label="Bookings" columns={['Reference', 'Customer', 'Showtime', 'Seats', 'Total', 'Status', 'Change']}>
+                {items.map((booking) => {
+                  const action = actionFor(booking);
+                  return (
+                    <tr key={booking.id}>
+                      <td className="tracking-wider">{booking.reference}</td>
+                      <td>
+                        {booking.user.name}
+                        <span className="block text-sm break-all text-haze">{booking.user.email}</span>
+                      </td>
+                      <td>
+                        {booking.movieTitle}
+                        <span className="block text-sm text-haze">
+                          {formatShowDay(booking.startsAt)}, {formatShowTime(booking.startsAt)}, {booking.cinemaName}, {booking.screenName}
+                        </span>
+                      </td>
+                      <td>{booking.seats.map((seat) => seat.label).join(', ')}</td>
+                      <td>{formatPrice(booking.total)}</td>
+                      <td className={statuses[booking.status].color}>
+                        {statuses[booking.status].label}
+                        {booking.refund && <span className="block text-sm">{refundLabels[booking.refund]}</span>}
+                      </td>
+                      <td>
+                        {action && (
+                          <Button variant="secondary" className="whitespace-nowrap" aria-label={`${action}: ${booking.reference}`} onClick={() => setChosen(booking)}>
+                            {action}
+                          </Button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </Table>
+              <Pagination page={page} pages={pages} onChange={goTo} />
+            </>
+          )
+        }
+      </Loaded>
+      <ConfirmDialog
+        open={Boolean(chosen)}
+        title={chosen?.refund === 'due' ? 'Retry the refund?' : 'Cancel this booking?'}
+        message={
+          chosen &&
+          (chosen.status === 'pending'
+            ? `${chosen.reference} is not paid yet. Its seats will be released.`
+            : `${formatPrice(chosen.total)} will be returned to ${chosen.user.name}.${chosen.status === 'confirmed' ? ' The seats will be released. This cannot be undone.' : ''}`)
+        }
+        confirmLabel={chosen && actionFor(chosen)}
+        send={() => api.post(`/admin/bookings/${chosen.id}/cancel`)}
+        onClose={() => setChosen(null)}
+        onDone={finish}
+      />
+    </AdminPage>
+  );
+}

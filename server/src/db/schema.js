@@ -221,7 +221,11 @@ export const payments = pgTable(
   ],
 );
 
-export const bookingRelations = relations(bookings, ({ many }) => ({ seats: many(bookingSeats), payments: many(payments) }));
+export const bookingRelations = relations(bookings, ({ one, many }) => ({
+  user: one(users, { fields: [bookings.userId], references: [users.id] }),
+  seats: many(bookingSeats),
+  payments: many(payments),
+}));
 export const paymentRelations = relations(payments, ({ one }) => ({ booking: one(bookings, { fields: [payments.bookingId], references: [bookings.id] }) }));
 export const bookingSeatRelations = relations(bookingSeats, ({ one }) => ({
   booking: one(bookings, { fields: [bookingSeats.bookingId], references: [bookings.id] }),

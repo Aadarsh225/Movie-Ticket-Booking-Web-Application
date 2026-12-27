@@ -63,7 +63,7 @@ export async function createBooking(db, user, { showId, seatIds }) {
 }
 
 // An unpaid booking counts as expired the moment its time is up, even before the clean-up job has run.
-function present({ payments, ...booking }) {
+export function present({ payments, ...booking }) {
   const secondsLeft = Math.max(0, Math.ceil((booking.expiresAt - Date.now()) / 1000));
   const live = booking.status === 'pending' && secondsLeft > 0;
   const refunds = payments.filter((payment) => payment.refundRequestedAt);
@@ -71,7 +71,7 @@ function present({ payments, ...booking }) {
   return { ...booking, refund, status: booking.status === 'pending' && !live ? 'expired' : booking.status, secondsLeft: live ? secondsLeft : 0 };
 }
 
-const bookingView = { columns: { userId: false, updatedAt: false }, with: { seats: { columns: { label: true, category: true, price: true } }, payments: { columns: { status: true, refundRequestedAt: true } } } };
+export const bookingView = { columns: { userId: false, updatedAt: false }, with: { seats: { columns: { label: true, category: true, price: true } }, payments: { columns: { status: true, refundRequestedAt: true } } } };
 
 export async function getBooking(db, user, id) {
   const booking = await db.query.bookings.findFirst({ where: and(eq(bookings.id, id), eq(bookings.userId, user.id)), ...bookingView });

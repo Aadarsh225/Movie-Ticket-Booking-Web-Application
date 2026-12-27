@@ -1,0 +1,94 @@
+import request from 'supertest';
+import { afterAll, beforeEach, expect, test, vi } from 'vitest';
+import { payments, seatHolds } from '../src/db/schema.js';
+import { factories, inHours } from './factories.js';
+import { adminClient, as, demoGateway, testApp } from './test-app.js';
+import { connectTestDb } from './test-db.js';
+
+const { pool, db, reset } = connectTestDb();
+const make = factories(db);
+const refund = vi.fn(demoGateway.refund);
+const app = testApp({ db, gateway: { ...demoGateway, refund } });
+const send = adminClient(app);
+afterAll(() => pool.end());
+
+let show, seat;
+beforeEach(async () => {
+  await reset();
+  refund.mockClear();
+  await make.user({ clerkId: 'boss', role: 'admin', name: 'Boss', email: 'boss@example.com' });
+  await make.user({ clerkId: 'asha', name: 'Asha Rao', email: 'asha@example.com' });
+  const screen = await make.screen(await make.cinema());
+  [seat] = await make.seats(screen, [{ row: 'A', number: 1 }]);
+  show = await make.show(await make.movie(), screen);
+});
+
+const post = (path, body) => request(app).post(`/api${path}`).set(as('asha')).send(body);
+async function book({ paid }) {
+  const { id } = (await post('/bookings', { showId: show.id, seatIds: [seat.id] }).expect(201)).body;
+  if (paid) {
+    const { orderId } = (await post(`/bookings/${id}/payment`).expect(200)).body;
+    await post('/payments/verify', demoGateway.approve(orderId)).expect(200);
+  }
+  return id;
+}
+const cancel = (id) => send('post', `/bookings/${id}/cancel`);
+
+test('cancelling a paid booking refunds it, frees the seats and lowers the revenue', async () => {
+  const id = await book({ paid: true });
+  expect((await send('get', '/reports/stats')).body.total.revenue).toBe(20000);
+  const { body } = await cancel(id).expect(200);
+  expect(body).toMatchObject({ status: 'cancelled', refund: 'done', user: { name: 'Asha Rao' } });
+  expect(await db.select().from(payments)).toMatchObject([{ status: 'refunded', refundId: expect.any(String) }]);
+  expect(await db.select().from(seatHolds)).toEqual([]);
+  expect((await send('get', '/reports/stats')).body.total.revenue).toBe(0);
+  // The customer sees it, and the seat can be sold again.
+  expect((await request(app).get(`/api/bookings/${id}`).set(as('asha'))).body).toMatchObject({ status: 'cancelled', refund: 'done' });
+  await book({ paid: true });
+});
+
+test('cancelling at the same moment refunds once', async () => {
+  const id = await book({ paid: true });
+  const answers = await Promise.all([cancel(id), cancel(id), cancel(id)]);
+  expect(answers.map(({ status }) => status)).toEqual([200, 200, 200]);
+  expect(refund).toHaveBeenCalledOnce();
+});
+
+test('a refund the gateway refuses stays due, and cancelling again completes it', async () => {
+  const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+  refund.mockRejectedValueOnce(new Error('Gateway is down'));
+  const id = await book({ paid: true });
+  expect((await cancel(id).expect(200)).body).toMatchObject({ status: 'cancelled', refund: 'due' });
+  expect((await send('get', '/reports/stats')).body.total.revenue).toBe(0);
+  expect((await cancel(id).expect(200)).body.refund).toBe('done');
+  logged.mockRestore();
+});
+
+test('an unpaid booking is cancelled without a refund, and an expired one is refused', async () => {
+  const id = await book({ paid: false });
+  expect((await cancel(id).expect(200)).body).toMatchObject({ status: 'cancelled', refund: null });
+  expect(refund).not.toHaveBeenCalled();
+  const old = await make.booking(await make.user(), show, { status: 'expired', expiresAt: inHours(-1) });
+  await cancel(old.id).expect(409);
+  await cancel('00000000-0000-4000-8000-000000000000').expect(404);
+});
+
+test('bookings are found by reference, customer and status', async () => {
+  const id = await book({ paid: true });
+  await make.booking(await make.user({ name: 'Ravi', email: 'ravi@example.com' }), show, { reference: 'WAITING2' });
+  const find = async (query) => (await send('get', `/bookings?${query}`).expect(200)).body.items.map((item) => item.user.name);
+  expect(await find('')).toEqual(['Ravi', 'Asha Rao']);
+  expect(await find('q=waiting')).toEqual(['Ravi']);
+  expect(await find('q=ASHA@')).toEqual(['Asha Rao']);
+  expect(await find('status=confirmed')).toEqual(['Asha Rao']);
+  expect(await find('status=confirmed&q=ravi')).toEqual([]);
+  await send('get', '/bookings?status=lost').expect(400);
+  expect((await send('get', '/bookings?status=confirmed')).body.items[0]).toMatchObject({ id, seats: [{ label: 'A1' }] });
+});
+
+test('customers cannot list or refund bookings', async () => {
+  const id = await book({ paid: true });
+  await request(app).get('/api/admin/bookings').set(as('asha')).expect(403);
+  await post(`/admin/bookings/${id}/cancel`).expect(403);
+  expect(refund).not.toHaveBeenCalled();
+});

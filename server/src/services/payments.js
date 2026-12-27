@@ -55,7 +55,7 @@ export async function settlePayment(db, gateway, { orderId, paymentId }) {
   await issueRefunds(db, gateway, eq(payments.id, known.id));
 }
 
-async function cancelAndRelease(tx, bookingId) {
+export async function cancelAndRelease(tx, bookingId) {
   await tx.update(bookings).set({ status: 'cancelled' }).where(eq(bookings.id, bookingId));
   await releaseSeats(tx, bookingId);
 }

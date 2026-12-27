@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { adminBookingsRouter } from './bookings.js';
 import { adminCinemasRouter } from './cinemas.js';
 import { adminMoviesRouter } from './movies.js';
 import { adminReportsRouter } from './reports.js';
@@ -6,7 +7,7 @@ import { adminScreensRouter } from './screens.js';
 import { adminShowsRouter } from './shows.js';
 import { adminUsersRouter } from './users.js';
 
-export function adminRouter({ db }) {
+export function adminRouter({ db, gateway }) {
   const router = Router();
   router.use('/movies', adminMoviesRouter({ db }));
   router.use('/cinemas', adminCinemasRouter({ db }));
@@ -14,5 +15,6 @@ export function adminRouter({ db }) {
   router.use('/shows', adminShowsRouter({ db }));
   router.use('/reports', adminReportsRouter({ db }));
   router.use('/users', adminUsersRouter({ db }));
+  router.use('/bookings', adminBookingsRouter({ db, gateway }));
   return router;
 }

@@ -61,6 +61,7 @@ export const routes = [
                       { path: 'cinemas/:cinemaId/screens/new', lazy: page(() => import('./pages/admin/Screens.jsx'), 'NewScreen') },
                       { path: 'screens/:id', lazy: page(() => import('./pages/admin/Screens.jsx'), 'EditScreen') },
                       { path: 'shows', lazy: page(() => import('./pages/admin/Shows.jsx')) },
+                      { path: 'bookings', lazy: page(() => import('./pages/admin/Bookings.jsx')) },
                       { path: 'users', lazy: page(() => import('./pages/admin/Users.jsx')) },
                       { path: 'revenue', lazy: page(() => import('./pages/admin/Revenue.jsx')) },
                     ],
