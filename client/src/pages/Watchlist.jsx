@@ -14,6 +14,7 @@ export default function Watchlist() {
     <div className="mx-auto max-w-7xl px-4 pt-10 sm:px-6">
       <title>Watchlist | Movie Ticket Booking</title>
       <h1 className="text-5xl font-extrabold sm:text-6xl">Watchlist</h1>
+      <p className="mt-3 max-w-prose text-haze">Save a film before its showtimes are out, and you get an email when booking opens.</p>
       <div className="mt-10">
         {loading && <MovieCardsLoading count={5} />}
         {error && <ErrorState message={error.message} onRetry={reload} />}

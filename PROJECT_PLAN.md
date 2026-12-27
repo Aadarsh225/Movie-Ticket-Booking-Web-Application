@@ -118,7 +118,7 @@ Schema changes are made only through committed migrations.
 | payments | booking, order_id, payment_id, amount, status, refund_id | unique order_id and payment_id |
 | promo_codes | code, percent_off, last_day, max_uses, is_active | unique code; 1 to 90 percent |
 | reviews | movie, user, rating, text | unique movie + user; rating 1 to 5 |
-| watchlist | user, movie | primary key user + movie |
+| watchlist | user, movie, awaits_opening | primary key user + movie |
 
 - Foreign keys link all tables and prevent deleting anything a booking depends on.
 - A screen's seats cannot be changed once it has shows, so sold seats stay valid.
@@ -137,7 +137,7 @@ Schema changes are made only through committed migrations.
    in one transaction, mark payment `Paid`, make the seats permanent and mark booking `Confirmed`.
 6. If the hold expired up to 5 minutes ago and the seats are free, they are reclaimed. If the payment is later,
    the seats were resold, the show changed or the booking was cancelled, the payment is refunded automatically and the booking is `Cancelled`.
-   A confirmed booking gets one email, and a reminder 3 hours before the show. Cancelling a paid booking sends one more, with the refund. It is sent after the payment is stored, and a job repeats failed emails.
+   A confirmed booking gets one email, and a reminder 3 hours before the show. Cancelling a paid booking sends one more, with the refund. A film saved before it has showtimes brings one email when booking opens. It is sent after the payment is stored, and a job repeats failed emails.
 7. At expiry, a job marks the booking `Expired` and releases the seats. A payment that still arrives follows step 6.
    With a real gateway the job must first ask whether the order was paid.
 

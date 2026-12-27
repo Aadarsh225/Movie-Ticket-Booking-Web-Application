@@ -48,6 +48,23 @@ export function cancellationEmail(booking, url) {
   });
 }
 
+export function openingEmail({ movie, user, shows }, url) {
+  const [{ startsAt }] = shows;
+  return compose({
+    subject: `Booking is open: ${movie.title}`,
+    name: user.name,
+    intro: 'A film on your watchlist can now be booked.',
+    rows: [
+      ['Movie', movie.title],
+      ['First showtime', `${day.format(startsAt)}, ${time.format(startsAt)}`],
+      ['Showing in', [...new Set(shows.map((show) => show.cinema.city))].sort().join(', ')],
+    ],
+    url,
+    action: 'Choose a showtime',
+    closing: 'You get this email once for each film you saved before its booking opened.',
+  });
+}
+
 export function reminderEmail(booking, url) {
   return compose({
     subject: `Reminder: ${booking.movieTitle} starts at ${time.format(booking.startsAt)}`,

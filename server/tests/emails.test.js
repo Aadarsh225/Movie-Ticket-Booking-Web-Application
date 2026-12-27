@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeEach, expect, test, vi } from 'vitest';
-import { bookings } from '../src/db/schema.js';
+import { bookings, movies } from '../src/db/schema.js';
 import { createEmails } from '../src/services/emails.js';
 import { factories, inHours } from './factories.js';
 import { adminClient, as, demoGateway, testApp } from './test-app.js';
@@ -127,4 +127,56 @@ test('letting go of unpaid seats sends nothing', async () => {
   await request(app).post(`/api/bookings/${id}/cancel`).set(as('asha')).expect(200);
   await emails.sendDue();
   expect(mailer.send).not.toHaveBeenCalled();
+});
+
+const save = (app, movie, customer = 'asha') => request(app).put(`/api/watchlist/${movie.id}`).set(as(customer)).expect(200);
+
+test('the first showtime of a saved film is announced once to everyone waiting for it', async () => {
+  await make.user({ clerkId: 'boss', role: 'admin' });
+  await make.user({ clerkId: 'ravi', name: 'Ravi', email: 'ravi@example.com' });
+  const app = testApp({ db, mailer });
+  const film = await make.movie({ title: 'Paper Moons' });
+  await save(app, film);
+  await save(app, film, 'ravi');
+  await emails.sendDue();
+  expect(mailer.send).not.toHaveBeenCalled();
+
+  const add = (hours) => adminClient(app)('post', '/shows', { movieId: film.id, screenId: show.screenId, startsAt: inHours(hours).toISOString(), prices: { standard: 20000, premium: 30000, recliner: 45000 } }).expect(201);
+  await add(50);
+  await vi.waitFor(() => expect(mailer.send).toHaveBeenCalledTimes(2));
+  await add(60);
+  await Promise.all([1, 2, 3].map(() => emails.sendDue()));
+  expect(mailer.send.mock.calls.map(([message]) => message.to).sort()).toEqual(['asha@example.com', 'ravi@example.com']);
+  const [message] = mailer.send.mock.calls[0];
+  expect(message.subject).toBe('Booking is open: Paper Moons');
+  expect(message.text).toContain('Showing in: Bhubaneswar');
+  expect(message.text).toContain(`Choose a showtime: http://localhost:5173/movies/${film.id}`);
+});
+
+test('films that were already open, removed from the list or hidden are not announced', async () => {
+  const app = testApp({ db });
+  await save(app, { id: show.movieId });
+  const removed = await make.movie({ title: 'Removed' });
+  const hidden = await make.movie({ title: 'Hidden' });
+  for (const film of [removed, hidden]) await save(app, film);
+  await request(app).delete(`/api/watchlist/${removed.id}`).set(as('asha')).expect(200);
+  await db.update(movies).set({ isActive: false }).where(eq(movies.id, hidden.id));
+  const screen = await make.screen(await make.cinema());
+  await make.show(removed, screen, inHours(10));
+  await make.show(hidden, screen, inHours(20));
+  await emails.sendDue();
+  expect(mailer.send).not.toHaveBeenCalled();
+});
+
+test('an announcement that fails is tried again', async () => {
+  const log = quiet();
+  const film = await make.movie({ title: 'Paper Moons' });
+  await save(testApp({ db }), film);
+  await make.show(film, await make.screen(await make.cinema()), inHours(10));
+  mailer.send.mockRejectedValueOnce(new Error('mail server is down'));
+  expect(await emails.sendDue()).toBe(1);
+  expect(await emails.sendDue()).toBe(0);
+  expect(await emails.sendDue()).toBe(0);
+  expect(mailer.send).toHaveBeenCalledTimes(2);
+  log.mockRestore();
 });

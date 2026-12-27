@@ -24,7 +24,7 @@ const orders = {
   title: [asc(movies.title)],
 };
 
-function hasUpcomingShow(db) {
+export function hasUpcomingShow(db) {
   return exists(
     db
       .select({ one: sql`1` })

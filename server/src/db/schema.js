@@ -278,6 +278,8 @@ export const watchlist = pgTable(
     movieId: uuid()
       .notNull()
       .references(() => movies.id, { onDelete: 'cascade' }),
+    // True while the customer waits for an email about the first showtimes.
+    awaitsOpening: boolean().notNull().default(false),
     createdAt: timestamps.createdAt,
   },
   (table) => [primaryKey({ columns: [table.userId, table.movieId] })],

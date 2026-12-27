@@ -1,6 +1,6 @@
 import { and, count, desc, eq } from 'drizzle-orm';
 import { movies, watchlist } from '../db/schema.js';
-import { getMovie, movieSummary } from './movies.js';
+import { getMovie, hasUpcomingShow, movieSummary } from './movies.js';
 
 const PER_PAGE = 20;
 
@@ -29,7 +29,9 @@ export async function isSaved(db, user, movieId) {
 
 export async function saveMovie(db, user, movieId) {
   await getMovie(db, movieId);
-  await db.insert(watchlist).values({ userId: user.id, movieId }).onConflictDoNothing();
+  // Someone who can already book does not need to be told that booking has opened.
+  const isOpen = (await db.$count(movies, and(eq(movies.id, movieId), hasUpcomingShow(db)))) > 0;
+  await db.insert(watchlist).values({ userId: user.id, movieId, awaitsOpening: !isOpen }).onConflictDoNothing();
 }
 
 export const forgetMovie = (db, user, movieId) => db.delete(watchlist).where(entry(user, movieId));

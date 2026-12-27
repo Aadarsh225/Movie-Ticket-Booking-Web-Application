@@ -1,0 +1,1 @@
+ALTER TABLE "watchlist" ADD COLUMN "awaits_opening" boolean DEFAULT false NOT NULL;

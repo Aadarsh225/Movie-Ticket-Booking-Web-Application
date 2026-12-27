@@ -15,7 +15,7 @@ const updateBody = patchOf(z.strictObject({ startsAt, prices }));
 const repeatBody = z.strictObject({ date: z.iso.date(), days: z.number().int().min(1).max(14), cinemaId: z.uuid().optional() });
 const listQuery = z.strictObject({ date: z.iso.date().optional(), movieId: z.uuid().optional(), cinemaId: z.uuid().optional(), ...pageQuery });
 
-export function adminShowsRouter({ db }) {
+export function adminShowsRouter({ db, emails }) {
   const router = Router();
 
   router.get('/', validate({ query: listQuery }), async (req, res) => {
@@ -23,11 +23,15 @@ export function adminShowsRouter({ db }) {
   });
 
   router.post('/', validate({ body: createBody }), async (req, res) => {
-    res.status(201).json(await createShow(db, req.valid.body));
+    const show = await createShow(db, req.valid.body);
+    emails.sendSoon();
+    res.status(201).json(show);
   });
 
   router.post('/repeat', validate({ body: repeatBody }), async (req, res) => {
-    res.status(201).json(await repeatShows(db, req.valid.body));
+    const result = await repeatShows(db, req.valid.body);
+    emails.sendSoon();
+    res.status(201).json(result);
   });
 
   router.get('/:id', validate({ params: idParams }), async (req, res) => {
