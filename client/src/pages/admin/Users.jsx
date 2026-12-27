@@ -1,0 +1,75 @@
+import { useState } from 'react';
+import AdminPage from '../../components/admin/AdminPage.jsx';
+import Loaded from '../../components/admin/Loaded.jsx';
+import SearchForm from '../../components/admin/SearchForm.jsx';
+import Table from '../../components/admin/Table.jsx';
+import Button from '../../components/ui/Button.jsx';
+import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
+import Pagination from '../../components/ui/Pagination.jsx';
+import { useToast } from '../../context/toast-context.js';
+import { useUser } from '../../context/user-context.js';
+import { api } from '../../lib/api.js';
+import { formatReleaseDate, indianDate } from '../../lib/format.js';
+import { useApi } from '../../lib/useApi.js';
+import { useListParams } from '../../lib/useListParams.js';
+
+export default function Users() {
+  const { values, page, query, change, goTo } = useListParams(['q']);
+  const users = useApi(`/admin/users?${query}`);
+  const me = useUser();
+  const notify = useToast();
+  const [chosen, setChosen] = useState(null);
+  const promoting = chosen?.role === 'user';
+
+  function finish(user) {
+    notify(user.role === 'admin' ? `${user.name} is now an administrator.` : `${user.name} is no longer an administrator.`);
+    // Our own access may have just changed.
+    if (user.id === me.user.id) me.reload();
+    else users.reload();
+  }
+
+  return (
+    <AdminPage title="Users">
+      <SearchForm label="Name or email" value={values.q} onSearch={(q) => change({ q })} />
+      <Loaded request={users}>
+        {({ items, pages }) =>
+          items.length === 0 ? (
+            <p className="text-haze">No user matches this search.</p>
+          ) : (
+            <>
+              <Table label="Users" columns={['Name', 'Email', 'Role', 'Joined', 'Change']}>
+                {items.map((user) => (
+                  <tr key={user.id}>
+                    <td>{user.name}</td>
+                    <td>{user.email}</td>
+                    <td className={user.role === 'admin' ? 'text-marquee' : ''}>{user.role === 'admin' ? 'Administrator' : 'Customer'}</td>
+                    <td className="whitespace-nowrap">{formatReleaseDate(indianDate(user.createdAt))}</td>
+                    <td>
+                      <Button variant="secondary" className="whitespace-nowrap" aria-label={`${user.role === 'admin' ? 'Remove admin access' : 'Make admin'}: ${user.name}`} onClick={() => setChosen(user)}>
+                        {user.role === 'admin' ? 'Remove admin access' : 'Make admin'}
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </Table>
+              <Pagination page={page} pages={pages} onChange={goTo} />
+            </>
+          )
+        }
+      </Loaded>
+      <ConfirmDialog
+        open={Boolean(chosen)}
+        title={promoting ? 'Make administrator?' : 'Remove admin access?'}
+        message={
+          promoting
+            ? `${chosen.name} (${chosen.email}) will be able to change movies, showtimes, bookings and users.`
+            : `${chosen?.name} (${chosen?.email}) will keep their account but lose access to these pages.`
+        }
+        confirmLabel={promoting ? 'Make admin' : 'Remove access'}
+        send={() => api.patch(`/admin/users/${chosen.id}`, { role: promoting ? 'admin' : 'user' })}
+        onClose={() => setChosen(null)}
+        onDone={finish}
+      />
+    </AdminPage>
+  );
+}

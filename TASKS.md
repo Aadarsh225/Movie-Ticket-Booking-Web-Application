@@ -79,7 +79,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [ ] **T47** Cinema and screen pages with seat layout editor. *Check: saved layout matches the customer seat map.*
 - [ ] **T48** Showtime management page. *Check: overlap errors are shown clearly.*
 - [ ] **T49** Booking management with cancel and refund. *Check: refund updates booking, payment and seats.*
-- [ ] **T50** User management. *Check: the last admin cannot be demoted.*
+- [x] **T50** User management. *Check: the last admin cannot be demoted.*
 - [x] **T51** Revenue report by date, movie and cinema. *Check: totals match the overview.*
 
 ## Phase 12: Testing and security

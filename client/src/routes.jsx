@@ -14,6 +14,7 @@ import Profile from './pages/Profile.jsx';
 import SeatSelection from './pages/SeatSelection.jsx';
 import Overview from './pages/admin/Overview.jsx';
 import Revenue from './pages/admin/Revenue.jsx';
+import Users from './pages/admin/Users.jsx';
 
 export const routes = [
   {
@@ -51,6 +52,7 @@ export const routes = [
                     element: <AdminLayout />,
                     children: [
                       { index: true, element: <Overview /> },
+                      { path: 'users', element: <Users /> },
                       { path: 'revenue', element: <Revenue /> },
                     ],
                   },
