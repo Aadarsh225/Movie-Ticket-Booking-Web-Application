@@ -1,6 +1,7 @@
 import { and, asc, eq, exists, gt, isNull, lt, lte, sql } from 'drizzle-orm';
-import { bookings, movies, payments, users, watchlist } from '../db/schema.js';
-import { cancellationEmail, confirmationEmail, openingEmail, reminderEmail } from '../email/templates.js';
+import { bookings, movies, payments, seatAlerts, users, watchlist } from '../db/schema.js';
+import { cancellationEmail, confirmationEmail, openingEmail, reminderEmail, seatsFreeEmail } from '../email/templates.js';
+import { alertOf, listAlertsDue } from './alerts.js';
 import { hasUpcomingShow } from './movies.js';
 import { listMovieShows } from './shows.js';
 
@@ -98,6 +99,22 @@ export function createEmails({ db, mailer, siteUrl }) {
     return failed;
   }
 
+  // Tells customers that a sold-out show has a free seat again. Returns how many have to be tried again.
+  async function announceFreeSeats() {
+    let failed = 0;
+    for (const { show, user } of await listAlertsDue(db, BATCH)) {
+      const [claimed] = await db.delete(seatAlerts).where(alertOf(user.id, show.id)).returning();
+      if (!claimed) continue;
+      const sent = await deliver(
+        `free seats in show ${show.id}`,
+        async () => ({ to: user.email, ...seatsFreeEmail({ show, user }, `${siteUrl}/shows/${show.id}`) }),
+        () => db.insert(seatAlerts).values(claimed).onConflictDoNothing(),
+      );
+      if (!sent) failed += 1;
+    }
+    return failed;
+  }
+
   // Sends everything that is due and returns how many emails have to be tried again.
   async function sendDue() {
     if (!mailer) return 0;
@@ -107,7 +124,7 @@ export function createEmails({ db, mailer, siteUrl }) {
       const found = await db.select({ id: bookings.id }).from(bookings).where(due).limit(BATCH);
       for (const { id } of found) if (!(await sendOne(kind, id, due))) failed += 1;
     }
-    return failed + (await announceOpenings());
+    return failed + (await announceOpenings()) + (await announceFreeSeats());
   }
 
   return {

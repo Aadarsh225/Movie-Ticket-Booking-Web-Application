@@ -66,6 +66,23 @@ export function openingEmail({ movie, user, shows }, url) {
   });
 }
 
+export function seatsFreeEmail({ show, user }, url) {
+  return compose({
+    subject: `Seats are free: ${show.movie.title}`,
+    name: user.name,
+    intro: 'A showtime that was sold out has free seats again. They go to whoever books first.',
+    rows: [
+      ['Movie', show.movie.title],
+      ['Showtime', `${day.format(show.startsAt)}, ${time.format(show.startsAt)}`],
+      ['Cinema', `${show.cinema.name}, ${show.cinema.city}`],
+      ['Free seats', show.seatCount - show.takenSeats],
+    ],
+    url,
+    action: 'Choose your seats',
+    closing: 'You get this email once. If the seats are gone again, you can ask for another one on the same page.',
+  });
+}
+
 export function reminderEmail(booking, url) {
   return compose({
     subject: `Reminder: ${booking.movieTitle} starts at ${time.format(booking.startsAt)}`,

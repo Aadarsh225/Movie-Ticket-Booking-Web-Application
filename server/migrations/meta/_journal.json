@@ -134,6 +134,13 @@
       "when": 1798388165559,
       "tag": "0018_seats-out-of-order",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798388363217,
+      "tag": "0019_seat-alerts",
+      "breakpoints": true
     }
   ]
 }

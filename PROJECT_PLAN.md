@@ -122,6 +122,7 @@ Schema changes are made only through committed migrations.
 | promo_codes | code, percent_off, last_day, max_uses, is_active | unique code; 1 to 90 percent |
 | reviews | movie, user, rating, text | unique movie + user; rating 1 to 5 |
 | watchlist | user, movie, awaits_opening | primary key user + movie |
+| seat_alerts | user, show | primary key user + show |
 
 - Foreign keys link all tables and prevent deleting anything a booking depends on.
 - A screen's seats cannot be changed once it has shows, so sold seats stay valid.
@@ -161,7 +162,7 @@ Payment statuses are `Pending`, `Paid`, `Failed` and `Refunded`. A failed attemp
 | Access | Endpoints |
 |---|---|
 | Public | `GET /api/health`, `/api/movies`, `/api/movies/:id`, `/api/movies/:id/shows`, `/api/movies/:id/similar`, `/api/movies/:id/reviews`, `/api/cinemas`, `/api/cinemas/:id`, `/api/snacks`, `/api/notice`, `/api/shows/:id`, `/api/shows/:id/seats` |
-| Signed in | `GET /api/me`; `POST /api/bookings`; `GET /api/bookings`, `/api/bookings/:id`; `POST /api/bookings/:id/cancel`, `/api/bookings/:id/payment`, `/api/bookings/:id/promo`; `PUT /api/bookings/:id/snacks`; `POST /api/payments/verify`; `GET`, `PUT`, `DELETE /api/movies/:id/review`; `GET /api/watchlist`; `GET`, `PUT`, `DELETE /api/watchlist/:id` |
+| Signed in | `GET /api/me`; `POST /api/bookings`; `GET /api/bookings`, `/api/bookings/:id`; `POST /api/bookings/:id/cancel`, `/api/bookings/:id/payment`, `/api/bookings/:id/promo`; `PUT /api/bookings/:id/snacks`; `POST /api/payments/verify`; `GET`, `PUT`, `DELETE /api/movies/:id/review`; `GET`, `PUT`, `DELETE /api/shows/:id/alert`; `GET /api/watchlist`; `GET`, `PUT`, `DELETE /api/watchlist/:id` |
 | Admin | `/api/admin/` + `stats`, `movies`, `tmdb`, `cinemas`, `screens`, `shows`, `bookings`, `snacks`, `notice`, `promos`, `reviews`, `users` |
 | Verified by signature | `POST /api/webhooks/payments`, `/api/inngest` |
 

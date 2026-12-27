@@ -328,6 +328,21 @@ export const watchlist = pgTable(
   (table) => [primaryKey({ columns: [table.userId, table.movieId] })],
 );
 
+// Customers waiting for a free seat in a sold-out show. The row goes when the email is sent.
+export const seatAlerts = pgTable(
+  'seat_alerts',
+  {
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    showId: uuid()
+      .notNull()
+      .references(() => shows.id, { onDelete: 'cascade' }),
+    createdAt: timestamps.createdAt,
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.showId] }), index().on(table.showId)],
+);
+
 // At most one row: the message that every visitor sees above the page.
 export const notice = pgTable(
   'notice',

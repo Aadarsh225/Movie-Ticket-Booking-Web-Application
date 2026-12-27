@@ -47,7 +47,7 @@ export function createApp({ env, db, gateway, tmdb, mailer, loadProfile }) {
   app.use('/api/inngest', jobsHandler({ env, db, gateway, emails }));
   app.use('/api', readToken(env));
   app.use('/api/movies', moviesRouter({ db, signedIn }));
-  app.use('/api/shows', showsRouter({ db }));
+  app.use('/api/shows', showsRouter({ db, signedIn }));
   app.use('/api/cinemas', cinemasRouter({ db }));
   app.get('/api/notice', async (req, res) => {
     res.json(await getNotice(db));

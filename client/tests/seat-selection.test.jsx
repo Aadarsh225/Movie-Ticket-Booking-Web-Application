@@ -186,3 +186,21 @@ test.each([
   open('/shows/s1');
   expect(await screen.findByText(text)).toBeInTheDocument();
 });
+
+test('a sold-out show offers an email, but only while no seat is free', async () => {
+  clerk.state.signedIn = true;
+  let waiting = false;
+  mockApi((url) => {
+    if (url.pathname === '/me') return { id: 'u1', role: 'user' };
+    if (url.pathname.endsWith('/alert')) return { saved: waiting };
+    return url.pathname.endsWith('/seats') ? { items: [seat('A1', { available: url.pathname.includes('s2') }), seat('A2', { available: false })] } : show;
+  });
+  const put = vi.spyOn(api, 'put').mockImplementation(async () => ({ data: { saved: (waiting = true) } }));
+  const router = open('/shows/s1');
+  await userEvent.click(await screen.findByRole('button', { name: 'Email me when a seat is free' }));
+  expect(put).toHaveBeenCalledWith('/shows/s1/alert');
+  expect(await screen.findByRole('button', { name: 'Stop waiting for a seat' })).toBeInTheDocument();
+  await act(() => router.navigate('/shows/s2'));
+  await screen.findByRole('button', { name: /^A1, Standard, ₹/ });
+  expect(screen.queryByText('Every seat is taken.')).not.toBeInTheDocument();
+});

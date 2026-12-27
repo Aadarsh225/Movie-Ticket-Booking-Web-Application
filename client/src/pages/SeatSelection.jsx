@@ -4,6 +4,7 @@ import BestSeats from '../components/seats/BestSeats.jsx';
 import { seatLabel } from '../components/seats/categories.js';
 import PriceSummary from '../components/seats/PriceSummary.jsx';
 import SeatMap, { SeatLegend } from '../components/seats/SeatMap.jsx';
+import SoldOut from '../components/seats/SoldOut.jsx';
 import Button from '../components/ui/Button.jsx';
 import Skeleton from '../components/ui/Skeleton.jsx';
 import { EmptyState, ErrorState } from '../components/ui/StateMessage.jsx';
@@ -106,6 +107,7 @@ function SeatSelectionForShow({ showId, path }) {
   }
 
   const { movie, cinema, screen, startsAt, prices } = show.data;
+  const isSoldOut = !seats.data.items.some((seat) => seat.available);
   const selected = seats.data.items.filter((seat) => selectedIds.includes(seat.id));
 
   return (
@@ -130,6 +132,7 @@ function SeatSelectionForShow({ showId, path }) {
       )}
       <section aria-label="Seat map" className="mt-10">
         <h2 className="mb-6 text-center text-4xl">Choose your seats</h2>
+        {isSoldOut && <SoldOut showId={showId} />}
         <BestSeats
           seats={seats.data.items}
           prices={prices}

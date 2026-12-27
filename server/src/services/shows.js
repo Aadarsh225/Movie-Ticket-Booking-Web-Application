@@ -18,11 +18,11 @@ const showDetails = {
 };
 
 // A show can be booked until it starts, unless it was cancelled, while its movie, screen and cinema are active.
-function bookable() {
+export function bookable() {
   return and(gt(shows.startsAt, new Date()), isNull(shows.cancelledAt), eq(movies.isActive, true), eq(screens.isActive, true), eq(cinemas.isActive, true));
 }
 
-function selectShows(db, columns) {
+export function selectShows(db, columns) {
   return db
     .select(columns)
     .from(shows)
@@ -40,7 +40,9 @@ export async function listMovieShows(db, movieId, date) {
     .orderBy(asc(shows.startsAt), asc(cinemas.name), asc(shows.id));
 }
 
-const showWithMovie = {
+export const hasFreeSeats = sql`${showDetails.seatCount} > ${showDetails.takenSeats}`;
+
+export const showWithMovie = {
   ...showDetails,
   movie: { id: movies.id, title: movies.title, posterUrl: movies.posterUrl, runtime: movies.runtime, language: movies.language, certificate: movies.certificate },
 };
