@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Link, useParams } from 'react-router';
 import Poster from '../components/movies/Poster.jsx';
 import Rating from '../components/movies/Rating.jsx';
@@ -11,6 +12,7 @@ import Skeleton from '../components/ui/Skeleton.jsx';
 import { EmptyState, ErrorState } from '../components/ui/StateMessage.jsx';
 import { certificates } from '../lib/certificates.js';
 import { formatLanguage, formatReleaseDate, formatRuntime } from '../lib/format.js';
+import { forgetMovie, rememberMovie } from '../lib/recentMovies.js';
 import { useApi } from '../lib/useApi.js';
 
 function Loading() {
@@ -67,8 +69,14 @@ export default function MovieDetails() {
   const { id } = useParams();
   const { data: movie, error, loading, reload } = useApi(`/movies/${encodeURIComponent(id)}`);
 
+  const isGone = error?.status === 404;
+  useEffect(() => {
+    if (movie) rememberMovie(movie);
+    if (isGone) forgetMovie(id);
+  }, [movie, isGone, id]);
+
   if (loading) return <Loading />;
-  if (error?.status === 404 || error?.status === 400) {
+  if (isGone || error?.status === 400) {
     return (
       <EmptyState page title="Movie not found" message="It may no longer be showing.">
         <Button to="/movies">Browse movies</Button>
