@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
+import BestSeats from '../components/seats/BestSeats.jsx';
 import { seatLabel } from '../components/seats/categories.js';
 import PriceSummary from '../components/seats/PriceSummary.jsx';
 import SeatMap, { SeatLegend } from '../components/seats/SeatMap.jsx';
@@ -122,6 +123,13 @@ function SeatSelectionForShow({ showId, path }) {
       </p>
       <section aria-label="Seat map" className="mt-10">
         <h2 className="mb-6 text-center text-4xl">Choose your seats</h2>
+        <BestSeats
+          seats={seats.data.items}
+          prices={prices}
+          max={MAX_SEATS}
+          onFound={(found) => setSelectedIds(found.map((seat) => seat.id))}
+          onMissing={(count) => notify(count === 1 ? 'No seat of this type is free.' : `There are no ${count} free seats together of this type. Try fewer seats, another type, or choose them on the map.`, 'error')}
+        />
         <SeatMap seats={seats.data.items} prices={prices} selectedIds={selectedIds} onToggle={toggle} />
         <div className="mt-6">
           <SeatLegend seats={seats.data.items} prices={prices} />

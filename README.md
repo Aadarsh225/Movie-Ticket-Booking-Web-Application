@@ -7,7 +7,7 @@ A full-stack platform for finding movies, choosing cinema seats and paying for t
 ## Features
 
 - Browse, search and filter movies
-- Choose a cinema, showtime and seats, with protection against double booking
+- Choose a cinema, showtime and seats, or let the site pick the best seats together, with protection against double booking
 - Pay through a demo gateway that takes no money, with real server-side verification
 - Use promo codes, and cancel a paid booking for a refund up to 2 hours before the show
 - View booking history and print a ticket with a QR code or add the show to a calendar

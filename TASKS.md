@@ -92,7 +92,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T63** Email when a paid booking is cancelled. *Check: sent once with the refunded amount, also when an admin cancels.*
 - [x] **T64** Watchlist. *Check: private to each customer; adding twice keeps one entry; hidden films disappear.*
 - [x] **T65** Add a booked show to a calendar. *Check: the file has the right time and special characters are escaped.*
-- [ ] **T66** Choose the best seats together. *Check: never picks taken seats or seats across an aisle.*
+- [x] **T66** Choose the best seats together. *Check: never picks taken seats or seats across an aisle.*
 - [ ] **T67** Download bookings as a spreadsheet file. *Check: admin only; names cannot run as formulas.*
 
 ## Phase 12: Testing and security
