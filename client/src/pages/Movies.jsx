@@ -5,7 +5,7 @@ import Input from '../components/ui/Input.jsx';
 import Pagination from '../components/ui/Pagination.jsx';
 import Select from '../components/ui/Select.jsx';
 import { EmptyState, ErrorState } from '../components/ui/StateMessage.jsx';
-import { formatLanguage } from '../lib/format.js';
+import { formatLanguage, indianDate } from '../lib/format.js';
 import { useApi } from '../lib/useApi.js';
 
 const sections = [
@@ -23,7 +23,7 @@ const sorts = [
   ['title', 'Title A to Z'],
 ];
 
-const filterNames = ['q', 'section', 'genre', 'language', 'sort'];
+const filterNames = ['q', 'section', 'date', 'genre', 'language', 'sort'];
 
 // A filter from a shared link stays visible even if no movie has it any more.
 const withCurrent = (values, current) => (current && !values.includes(current) ? [...values, current] : values);
@@ -53,27 +53,28 @@ export default function Movies() {
     change('q', new FormData(event.currentTarget).get('q').trim());
   }
 
-  const select = (name) => ({ value: filters[name], onChange: (event) => change(name, event.target.value) });
+  const field = (name) => ({ value: filters[name], onChange: (event) => change(name, event.target.value) });
 
   return (
     <div className="mx-auto max-w-7xl px-4 pt-10 sm:px-6">
       <title>Movies | Movie Ticket Booking</title>
       <h1 className="text-5xl font-extrabold sm:text-6xl">Movies</h1>
 
-      <div className="mt-8 grid grid-cols-2 items-end gap-4 lg:grid-cols-[2fr_1fr_1fr_1fr_1fr]">
+      <div className="mt-8 grid grid-cols-2 items-end gap-4 lg:grid-cols-5">
         {/* The key resets the box when the address changes, for example with the back button. */}
-        <form key={filters.q} role="search" onSubmit={search} className="col-span-2 flex items-end gap-2 lg:col-span-1">
+        <form key={filters.q} role="search" onSubmit={search} className="col-span-full flex max-w-2xl items-end gap-2">
           <Input label="Movie title" name="q" type="search" maxLength={100} defaultValue={filters.q} className="min-w-0 flex-1" />
           <Button type="submit">Search</Button>
         </form>
-        <Select label="Show" options={sections} {...select('section')} />
-        <Select label="Genre" options={[['', 'Any genre'], ...withCurrent(choices?.genres ?? [], filters.genre).map((genre) => [genre, genre])]} {...select('genre')} />
+        <Select label="Show" options={sections} {...field('section')} />
+        <Input label="Showing on" type="date" min={indianDate(new Date())} {...field('date')} />
+        <Select label="Genre" options={[['', 'Any genre'], ...withCurrent(choices?.genres ?? [], filters.genre).map((genre) => [genre, genre])]} {...field('genre')} />
         <Select
           label="Language"
           options={[['', 'Any language'], ...withCurrent(choices?.languages ?? [], filters.language).map((code) => [code, formatLanguage(code)])]}
-          {...select('language')}
+          {...field('language')}
         />
-        <Select label="Sort by" options={sorts} {...select('sort')} value={filters.sort || 'popular'} />
+        <Select label="Sort by" options={sorts} {...field('sort')} value={filters.sort || 'popular'} />
       </div>
 
       <div className="mt-10">

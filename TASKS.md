@@ -106,7 +106,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T77** Snacks with a booking. *Check: the server alone sets the price; promo codes and refunds stay correct.*
 - [x] **T78** Staff hand over snacks. *Check: once per booking; collected snacks end the free cancellation.*
 - [x] **T79** Changing seats keeps snacks and promo code. *Check: current prices apply; a code that has ended or is used up is dropped.*
-- [ ] **T80** Films showing on a chosen day. *Check: Indian day; cancelled shows and shows that have begun do not count.*
+- [x] **T80** Films showing on a chosen day. *Check: Indian day; cancelled shows and shows that have begun do not count.*
 - [ ] **T81** Report of how full shows are. *Check: only paid seats count; cancelled shows are left out.*
 - [ ] **T82** Announcement for every visitor. *Check: only administrators change it; an empty text removes it.*
 

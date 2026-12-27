@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { clerk } from './clerk-mock.jsx';
 import { httpError, mockApi, movie, open } from './helpers.jsx';
@@ -63,4 +63,18 @@ test('a server failure is shown with a retry', async () => {
   open('/movies');
   expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong on our side.');
   expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+});
+
+test('a day is sent, kept in the address and can be cleared', async () => {
+  const seen = [];
+  mockList((query) => {
+    seen.push(query.get('date'));
+    return list([movie]);
+  });
+  const router = open('/movies?page=2');
+  fireEvent.change(await screen.findByLabelText('Showing on'), { target: { value: '2099-01-10' } });
+  expect(router.state.location.search).toBe('?date=2099-01-10');
+  await waitFor(() => expect(seen.at(-1)).toBe('2099-01-10'));
+  fireEvent.change(screen.getByLabelText('Showing on'), { target: { value: '' } });
+  expect(router.state.location.search).toBe('');
 });

@@ -1,7 +1,7 @@
-import { and, arrayContains, arrayOverlaps, asc, count, desc, eq, exists, gt, ilike, isNull, ne, sql } from 'drizzle-orm';
+import { and, arrayContains, arrayOverlaps, asc, count, desc, eq, exists, gt, gte, ilike, isNull, lt, ne, sql } from 'drizzle-orm';
 import { bookings, bookingSeats, cinemas, movies, screens, shows } from '../db/schema.js';
 import { HttpError } from '../errors.js';
-import { indianDate } from '../time.js';
+import { indianDate, indianDayRange } from '../time.js';
 import { containsPattern } from './search.js';
 
 export const movieSummary = {
@@ -24,27 +24,30 @@ const orders = {
   title: [asc(movies.title)],
 };
 
-export function hasUpcomingShow(db) {
+// With a date, only shows that begin on that Indian day count.
+export function hasUpcomingShow(db, date) {
+  const day = date && indianDayRange(date);
   return exists(
     db
       .select({ one: sql`1` })
       .from(shows)
       .innerJoin(screens, eq(screens.id, shows.screenId))
       .innerJoin(cinemas, eq(cinemas.id, screens.cinemaId))
-      .where(and(eq(shows.movieId, movies.id), gt(shows.startsAt, new Date()), isNull(shows.cancelledAt), eq(screens.isActive, true), eq(cinemas.isActive, true))),
+      .where(and(eq(shows.movieId, movies.id), gt(shows.startsAt, new Date()), isNull(shows.cancelledAt), eq(screens.isActive, true), eq(cinemas.isActive, true), day && gte(shows.startsAt, day.start), day && lt(shows.startsAt, day.end))),
   );
 }
 
 // Paid tickets of the last 7 days that were not cancelled.
 const soldThisWeek = sql`(select count(*) from ${bookingSeats} inner join ${bookings} on ${bookings.id} = ${bookingSeats.bookingId} inner join ${shows} on ${shows.id} = ${bookings.showId} where ${shows.movieId} = ${movies.id} and ${bookings.status} = 'confirmed' and ${bookings.confirmedAt} > now() - interval '7 days')`;
 
-export async function listMovies(db, { q, genre, language, section, sort, page, limit }) {
+export async function listMovies(db, { q, genre, language, date, section, sort, page, limit }) {
   // Only undefined conditions are skipped by and(); false would become part of the query.
   const conditions = [
     eq(movies.isActive, true),
     q && ilike(movies.title, containsPattern(q)),
     genre && arrayContains(movies.genres, [genre]),
     language && eq(movies.language, language),
+    date && hasUpcomingShow(db, date),
     section === 'featured' && eq(movies.isFeatured, true),
     section === 'now-showing' && hasUpcomingShow(db),
     section === 'best-sellers' && and(hasUpcomingShow(db), gt(soldThisWeek, 0)),

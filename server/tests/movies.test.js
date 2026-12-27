@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { afterAll, beforeEach, expect, test } from 'vitest';
 import { bookingSeats } from '../src/db/schema.js';
-import { indianDate } from '../src/time.js';
+import { indianDate, indianDayRange } from '../src/time.js';
 import { factories, inHours } from './factories.js';
 import { testApp } from './test-app.js';
 import { connectTestDb } from './test-db.js';
@@ -111,4 +111,19 @@ test('best sellers count only paid tickets of the last 7 days for films still sh
   await sell('No longer showing', 3, {}, inHours(-5));
   expect(await titles('?section=best-sellers')).toEqual(['Two tickets', 'One ticket']);
   expect(await titles('?section=best-sellers&sort=title')).toEqual(['One ticket', 'Two tickets']);
+});
+
+test('films can be found by the Indian day they are showing', async () => {
+  const screen = await make.screen(await make.cinema());
+  const date = indianDate(inHours(72));
+  const { start, end } = indianDayRange(date);
+  await make.show(await make.movie({ title: 'First minute', genres: ['Drama'] }), screen, start);
+  await make.show(await make.movie({ title: 'Last minute' }), screen, new Date(end.getTime() - 60_000));
+  await make.show(await make.movie({ title: 'Day before' }), screen, new Date(start.getTime() - 3 * 3_600_000));
+  await make.show(await make.movie({ title: 'Cancelled' }), screen, new Date(start.getTime() + 6 * 3_600_000), { cancelledAt: new Date() });
+  await make.show(await make.movie({ title: 'Already begun' }), screen, inHours(-1));
+  expect(await titles(`?date=${date}&sort=title`)).toEqual(['First minute', 'Last minute']);
+  expect(await titles(`?date=${date}&genre=Drama`)).toEqual(['First minute']);
+  expect(await titles(`?date=${indianDate(inHours(-1))}`)).not.toContain('Already begun');
+  await request(app).get('/api/movies?date=tomorrow').expect(400);
 });
