@@ -3,9 +3,9 @@
 One task = one tested commit. A box is ticked only when the work is implemented and its check has been run.
 Design details are in [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
-**Current task:** T08
+**Current task:** T09
 **Known errors:** none
-**Next step:** add request validation and central error handling
+**Next step:** add user, movie, cinema, screen and seat tables
 
 Every task also requires passing lint, build and existing tests. **Key** marks tasks needing credentials.
 
@@ -21,7 +21,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 ## Phase 3: Backend foundation
 - [x] **T06** Express app, environment validation, security middleware, health route. *Check: health test; startup fails on missing config.*
 - [x] **T07** PostgreSQL connection, migrations and guarded test database. *Check: tests refuse a non-test database.*
-- [ ] **T08** Request validation and central error handling. *Check: consistent 400, 404 and 500 responses.*
+- [x] **T08** Request validation and central error handling. *Check: consistent 400, 404 and 500 responses.*
 - [ ] **T09** User, movie, cinema, screen and seat tables. *Check: constraint tests.*
 - [ ] **T10** Show, seat hold, booking and payment tables. *Check: constraint tests, including show overlap.*
 

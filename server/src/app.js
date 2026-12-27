@@ -2,6 +2,7 @@ import cors from 'cors';
 import express from 'express';
 import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
+import { errorHandler, notFound } from './middleware/errors.js';
 import { healthRouter } from './routes/health.js';
 
 export function createApp({ env, db }) {
@@ -21,6 +22,9 @@ export function createApp({ env, db }) {
     }),
   );
   app.use(express.json({ limit: '100kb' }));
+
+  app.use(notFound);
+  app.use(errorHandler);
 
   return app;
 }
