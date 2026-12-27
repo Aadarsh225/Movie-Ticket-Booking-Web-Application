@@ -106,3 +106,18 @@ test('administrators cannot create doubtful codes, and customers cannot create a
   for (const bad of [{ percentOff: 100 }, { percentOff: 0 }, { percentOff: 12.5 }, { code: 'A B' }, { code: 'X' }, { maxUses: 0 }, { lastDay: 'soon' }]) await promo({ code: 'OTHER', ...bad }).expect(400);
   await request(app).post('/api/admin/promos').set(as('asha')).send({}).expect(403);
 });
+
+test('a limited code cannot be collected on expired bookings that are paid later', async () => {
+  await promo({ maxUses: 1 });
+  const first = await book('asha');
+  await apply(first, 'SAVE20', 'asha').expect(200);
+  const saved = await order(first, 'asha');
+  // Just out of time, so a payment on its way still counts and the use stays taken.
+  await db.update(bookings).set({ expiresAt: new Date(Date.now() - 60_000) }).where(eq(bookings.id, first));
+  const second = await book('ravi', seats[1]);
+  expect(codeOf(await apply(second, 'SAVE20', 'ravi').expect(409))).toBe('PROMO_USED_UP');
+  // Long out of time: the use is free again and the saved order buys nothing.
+  await db.update(bookings).set({ expiresAt: new Date(Date.now() - 6 * 60_000) }).where(eq(bookings.id, first));
+  await apply(second, 'SAVE20', 'ravi').expect(200);
+  expect((await verify(saved.orderId, 'asha').expect(200)).body).toMatchObject({ status: 'cancelled', refund: 'done' });
+});

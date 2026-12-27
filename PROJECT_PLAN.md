@@ -134,8 +134,8 @@ Schema changes are made only through committed migrations.
 4. The server verifies the payment by signature, from either the client callback or the webhook.
 5. Both paths call the same settlement function, which is safe to run repeatedly:
    in one transaction, mark payment `Paid`, make the seats permanent and mark booking `Confirmed`.
-6. If the hold expired but the seats are free, they are reclaimed. If they were resold, or the booking was
-   cancelled, the payment is refunded automatically and the booking is `Cancelled`.
+6. If the hold expired up to 5 minutes ago and the seats are free, they are reclaimed. If the payment is later,
+   the seats were resold, the show changed or the booking was cancelled, the payment is refunded automatically and the booking is `Cancelled`.
 7. At expiry, a job marks the booking `Expired` and releases the seats. A payment that still arrives follows step 6.
    With a real gateway the job must first ask whether the order was paid.
 
@@ -170,6 +170,7 @@ Errors always have the form `{ "error": { "code", "message", "details" } }`.
 - Only customers with a paid booking whose show has begun can review a film. Reviews show a first name only.
 - Zod validates every body, parameter and query. Unknown fields are rejected.
 - Webhook signatures are checked against the raw request body with a constant-time comparison.
+- One customer can hold unpaid seats for at most 3 shows at a time.
 - Secrets live in ignored `.env` files; the server refuses to start if a required one is missing.
 - Helmet, a CORS allowlist and rate limits apply, with stricter limits on booking and payment.
 
@@ -209,6 +210,7 @@ payment events, and late payments.
 | Risk | Response |
 |---|---|
 | Demo payments used by mistake on a live site | The payment page says that no money is taken, and a production server starts only with `DEMO_PAYMENTS=true` |
+| Known moderate advisory in esbuild, used only by the migration generator (`drizzle-kit`) during development | Not part of the running site; upgrade when drizzle-kit drops it |
 | TMDB may be unreachable on some networks | Admins can also add movies by hand |
 
 ## 14. Not included

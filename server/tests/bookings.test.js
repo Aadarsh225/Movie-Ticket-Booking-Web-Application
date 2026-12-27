@@ -92,3 +92,11 @@ test('a paid booking is kept when the show is less than 2 hours away', async () 
   expect(await db.select().from(seatHolds)).toHaveLength(1);
   expect((await db.query.bookings.findFirst({ where: eq(bookings.id, booking.id) })).status).toBe('confirmed');
 });
+
+test('one customer can hold unpaid seats for at most 3 shows', async () => {
+  const [first] = await Promise.all([1, 2, 3].map(() => make.booking(asha, past)));
+  const book = (customer) => request(app).post('/api/bookings').set(as(customer)).send({ showId: future.id, seatIds: [seat.id] });
+  expect((await book('asha').expect(409)).body.error.code).toBe('TOO_MANY_HOLDS');
+  await db.update(bookings).set({ expiresAt: inHours(-1) }).where(eq(bookings.id, first.id));
+  await book('asha').expect(201);
+});

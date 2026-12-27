@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeEach, expect, test, vi } from 'vitest';
-import { bookings, payments, seatHolds } from '../src/db/schema.js';
+import { bookings, cinemas, payments, seatHolds, shows } from '../src/db/schema.js';
 import { issueRefunds, settlePayment } from '../src/services/payments.js';
 import { factories, inHours } from './factories.js';
 import { as, demoGateway, testApp } from './test-app.js';
@@ -21,6 +21,7 @@ beforeEach(async () => {
 });
 
 const post = (path, body, customer = 'asha') => request(app).post(`/api${path}`).set(as(customer)).send(body);
+const minutesAgo = (minutes) => new Date(Date.now() - minutes * 60_000);
 const codeOf = (response) => response.body.error.code;
 const setBooking = (id, values) => db.update(bookings).set(values).where(eq(bookings.id, id));
 
@@ -116,10 +117,35 @@ test('a declined payment leaves the booking open for another try', async () => {
 test('a payment that arrives late still counts while the seats are free', async () => {
   const id = await book();
   const approval = await pay(await start(id));
-  await setBooking(id, { status: 'expired', expiresAt: inHours(-1) });
+  await setBooking(id, { status: 'expired', expiresAt: minutesAgo(4) });
   await db.delete(seatHolds);
   expect((await verify(approval).expect(200)).body.status).toBe('confirmed');
   expect(await db.select().from(seatHolds)).toHaveLength(2);
+});
+
+test('a payment more than 5 minutes late is refunded, so an old price cannot be kept', async () => {
+  const id = await book();
+  const approval = await pay(await start(id));
+  await setBooking(id, { status: 'expired', expiresAt: minutesAgo(6) });
+  expect((await verify(approval).expect(200)).body).toMatchObject({ status: 'cancelled', refund: 'done' });
+  expect(await db.select().from(seatHolds)).toEqual([]);
+});
+
+test('a late payment is refunded when the show was moved or withdrawn meanwhile', async () => {
+  const late = async (customer) => {
+    const id = await book(customer);
+    const approval = await pay(await start(id, customer), customer);
+    await setBooking(id, { status: 'expired', expiresAt: minutesAgo(1) });
+    await db.delete(seatHolds);
+    return approval;
+  };
+  const asha = await late('asha');
+  const ravi = await late('ravi');
+  await db.update(shows).set({ startsAt: new Date(show.startsAt.getTime() + 60_000) });
+  expect((await verify(asha, 'asha').expect(200)).body).toMatchObject({ status: 'cancelled', refund: 'done' });
+  await db.update(shows).set({ startsAt: show.startsAt });
+  await db.update(cinemas).set({ isActive: false });
+  expect((await verify(ravi, 'ravi').expect(200)).body).toMatchObject({ status: 'cancelled', refund: 'done' });
 });
 
 test('an interrupted settlement leaves nothing half done and succeeds later', async () => {

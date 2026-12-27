@@ -39,7 +39,7 @@ test('only unpaid bookings whose time is up expire, and their seats are released
 });
 
 test('a payment that arrives while bookings expire is never lost', async () => {
-  const booking = await hold(seats[0], 'RACE', { expiresAt: inHours(-1) });
+  const booking = await hold(seats[0], 'RACE', { expiresAt: new Date(Date.now() - 60_000) });
   const payment = await make.payment(booking, { status: 'pending', paymentId: null });
   await Promise.all([expireBookings(db), settlePayment(db, demoGateway, { orderId: payment.orderId, paymentId: 'pay_1' })]);
   expect(await statuses()).toEqual({ RACE: 'confirmed' });
@@ -53,4 +53,6 @@ test('in production, jobs cannot be started without the signature of Inngest', a
   const response = await request(live).post('/api/inngest?fnId=movie-ticket-booking-tidy-bookings&stepId=step').send({ event, events: [event], steps: {}, ctx: { run_id: 'x', attempt: 0, stack: { stack: [], current: 0 } } });
   expect(response.status).toBeGreaterThanOrEqual(400);
   expect(await statuses()).toEqual({ LATE: 'pending' });
+  // Nor can a stranger register the jobs at another address.
+  await request(live).put('/api/inngest').set('Host', 'attacker.example').expect(401);
 });

@@ -20,7 +20,8 @@ export function createProfileLoader(env) {
     try {
       const user = await clerk.users.getUser(clerkId);
       const email = (user.primaryEmailAddress ?? user.emailAddresses[0]).emailAddress;
-      return { name: user.fullName || email.split('@')[0], email, imageUrl: user.imageUrl };
+      // Never part of the email address, because reviews show the first name to everyone.
+      return { name: user.fullName || 'Customer', email, imageUrl: user.imageUrl };
     } catch (error) {
       if (error.status === 404) return null;
       throw error;

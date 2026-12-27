@@ -6,6 +6,10 @@ import { holdSeats, releaseSeats, seatLabel } from './seats.js';
 import { getBookableShow } from './shows.js';
 
 export const HOLD_MINUTES = 10;
+// A payment this long after the hold ended still counts. Later ones are refunded, so nobody can keep an old price or promo code.
+export const LATE_GRACE = 5 * 60_000;
+// Unpaid bookings per customer, so that one account cannot block seats everywhere.
+const MAX_OPEN = 3;
 // Customers may return paid tickets until this long before the show.
 const REFUND_CUTOFF = 2 * 60 * 60_000;
 
@@ -51,6 +55,8 @@ export async function createBooking(db, user, { showId, seatIds }) {
     if (chosen.length !== seatIds.length) throw new HttpError(400, 'INVALID_SEATS', 'Some of these seats do not belong to this showtime.');
 
     await closePending(tx, 'cancelled', and(eq(bookings.userId, user.id), eq(bookings.showId, showId)));
+    const open = await tx.$count(bookings, and(eq(bookings.userId, user.id), eq(bookings.status, 'pending'), gt(bookings.expiresAt, new Date())));
+    if (open >= MAX_OPEN) throw new HttpError(409, 'TOO_MANY_HOLDS', `You have ${MAX_OPEN} unpaid bookings. Pay for or cancel one of them first.`);
 
     const items = chosen.map((seat) => ({ seatId: seat.id, label: seatLabel(seat), category: seat.category, price: show.prices[seat.category] }));
     const expiresAt = new Date(Date.now() + HOLD_MINUTES * 60_000);

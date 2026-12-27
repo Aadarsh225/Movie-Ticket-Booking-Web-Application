@@ -52,9 +52,11 @@ test('an account deleted in Clerk cannot sign in', async () => {
   await request(testApp({ db, loadProfile: async () => null })).get('/api/me').set(as('user_1')).expect(401);
 });
 
-test('a Clerk outage is an error, not a silent sign-out', async () => {
+test('a Clerk outage does not lock out known customers, and is an error for new ones', async () => {
   const log = vi.spyOn(console, 'error').mockImplementation(() => {});
   const loadProfile = () => Promise.reject(new Error('Clerk is down'));
+  await make.user({ clerkId: 'known', name: 'Asha' });
+  expect((await request(testApp({ db, loadProfile })).get('/api/me').set(as('known')).expect(200)).body.name).toBe('Asha');
   await request(testApp({ db, loadProfile })).get('/api/me').set(as('user_1')).expect(500);
   log.mockRestore();
 });

@@ -18,5 +18,5 @@ export function jobsHandler({ env, db, gateway }) {
     refundsLeft: await step.run('repeat-refunds', () => issueRefunds(db, gateway)),
   }));
 
-  return serve({ client, functions: [tidyBookings] });
+  return serve({ client, functions: [tidyBookings], enableUnauthedSync: false });
 }

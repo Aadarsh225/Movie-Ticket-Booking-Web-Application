@@ -1,8 +1,9 @@
 import { and, eq, inArray, isNotNull } from 'drizzle-orm';
-import { bookings, bookingSeats, payments } from '../db/schema.js';
+import { bookings, bookingSeats, payments, shows } from '../db/schema.js';
 import { HttpError } from '../errors.js';
-import { getBooking, isRefundable } from './bookings.js';
+import { getBooking, isRefundable, LATE_GRACE } from './bookings.js';
 import { holdSeats, releaseSeats } from './seats.js';
+import { getBookableShow } from './shows.js';
 
 // Starts paying for a booking. The amount comes only from the booking, never from the request.
 export async function startPayment(db, gateway, user, bookingId) {
@@ -83,11 +84,23 @@ export async function issueRefunds(db, gateway, only) {
   return failed;
 }
 
-// Makes the seats permanent. After the time ran out this still works, unless someone else took a seat or the show began.
+// Once its time is up, a booking no longer stops administrators from moving or withdrawing the show.
+async function isStillOffered(tx, booking) {
+  await tx.select({ id: shows.id }).from(shows).where(eq(shows.id, booking.showId)).for('key share');
+  try {
+    const show = await getBookableShow(tx, booking.showId);
+    return show.startsAt.getTime() === booking.startsAt.getTime();
+  } catch (error) {
+    if (error.code !== 'SHOW_NOT_AVAILABLE') throw error;
+    return false;
+  }
+}
+
+// Makes the seats permanent. Shortly after the time ran out this still works, unless someone else took a seat or the show changed.
 async function secureSeats(tx, booking) {
   if (!['pending', 'expired'].includes(booking.status)) return false;
-  const now = new Date();
-  if (booking.expiresAt <= now && booking.startsAt <= now) return false;
+  const late = Date.now() - booking.expiresAt;
+  if (late >= LATE_GRACE || (late >= 0 && !(await isStillOffered(tx, booking)))) return false;
   const chosen = await tx.query.bookingSeats.findMany({ where: eq(bookingSeats.bookingId, booking.id) });
   try {
     // A nested transaction, so that failing to get one seat undoes the others but keeps the payment.

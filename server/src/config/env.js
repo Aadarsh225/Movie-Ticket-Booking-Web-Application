@@ -4,7 +4,8 @@ import { z } from 'zod';
 
 const schema = z
   .object({
-    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    // No default: a live server without it would silently lose its production safeguards.
+    NODE_ENV: z.enum(['development', 'test', 'production']),
     PORT: z.coerce.number().int().min(1).max(65535).default(4000),
     DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
     CLERK_PUBLISHABLE_KEY: z.string().regex(/^pk_(test|live)_/, 'Expected a Clerk publishable key'),
