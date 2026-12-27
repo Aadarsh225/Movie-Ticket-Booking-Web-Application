@@ -3,9 +3,9 @@
 One task = one tested commit. A box is ticked only when the work is implemented and its check has been run.
 Design details are in [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
-**Current task:** customer pages, while T11 waits for its live login check
-**Known errors:** none. T11 is written and pushed but not ticked: completing a real sign-up, logout and login needs `CLERK_SECRET_KEY` in `server/.env`. T12 to T14 need it too.
-**Next step:** add the secret key, run the live login check, then T12
+**Current task:** T12
+**Known errors:** none
+**Next step:** verify Clerk tokens in the API and store users
 
 Every task also requires passing lint, build and existing tests. **Key** marks tasks needing credentials.
 
@@ -26,7 +26,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T10** Show, seat hold, booking and payment tables. *Check: constraint tests, including show overlap.*
 
 ## Phase 4: Authentication
-- [ ] **T11** Clerk provider, sign-up, login, logout. **Key: Clerk.** *Check: real sign-up and login.*
+- [x] **T11** Clerk provider, sign-up, login, logout. **Key: Clerk.** *Check: real sign-up and login.*
 - [ ] **T12** Backend token verification, user sync, `/api/me`. *Check: missing or invalid token gives 401.*
 - [ ] **T13** Admin check and `make-admin` script. *Check: customer gets 403, admin gets through.*
 - [ ] **T14** Axios token handling, user context, protected customer and admin routes. *Check: each role is redirected correctly.*
