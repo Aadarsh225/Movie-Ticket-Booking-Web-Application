@@ -1,6 +1,7 @@
 import request from 'supertest';
 import { afterAll, beforeEach, expect, test, vi } from 'vitest';
 import { payments, seatHolds, shows } from '../src/db/schema.js';
+import { bookingsCsv, MAX_ROWS } from '../src/services/admin/export.js';
 import { factories, inHours } from './factories.js';
 import { adminClient, as, demoGateway, testApp } from './test-app.js';
 import { connectTestDb } from './test-db.js';
@@ -113,4 +114,26 @@ test('unpaid, cancelled and too early tickets are not let in, nor can customers 
   await post(`/admin/bookings/${id}/check-in`).expect(403);
   await cancel(id).expect(200);
   expect(await code()).toBe('NOT_CONFIRMED');
+});
+
+test('the download has every matching booking and cannot run formulas', async () => {
+  const evil = await make.user({ clerkId: 'evil', name: '=HYPERLINK("http://bad.example","Click")', email: '+1@example.com' });
+  await make.booking(evil, show, { reference: 'EVIL2345', status: 'confirmed', confirmedAt: new Date(), total: 40050, movieTitle: 'Tom, "Jerry"\nगाड़ी' });
+  await book({ paid: false });
+  const all = await send('get', '/bookings/export').expect(200);
+  expect(all.headers['content-type']).toBe('text/csv; charset=utf-8');
+  const [header, ...rows] = all.text.trimEnd().split('\r\n');
+  expect(header).toMatch(/^Reference,Status,Booked at,Customer,Email,Movie/);
+  expect(rows).toHaveLength(2);
+  const { text } = await send('get', '/bookings/export?status=confirmed').expect(200);
+  expect(text.split('\r\n')).toHaveLength(3);
+  expect(text).toContain(`"'=HYPERLINK(""http://bad.example"",""Click"")",'+1@example.com,"Tom, ""Jerry""\nगाड़ी"`);
+  expect(text).toContain('400.50');
+  expect((await send('get', '/bookings/export?q=nobody')).text.trimEnd().split('\r\n')).toHaveLength(1);
+  await request(app).get('/api/admin/bookings/export').set(as('asha')).expect(403);
+  await request(app).get('/api/admin/bookings/export').expect(401);
+});
+
+test('a list that is too long is refused, never cut short silently', () => {
+  expect(() => bookingsCsv(Array.from({ length: MAX_ROWS + 1 }))).toThrow(/more than 10,000 bookings/);
 });

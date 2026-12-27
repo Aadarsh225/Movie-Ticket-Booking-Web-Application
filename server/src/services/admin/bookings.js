@@ -4,18 +4,31 @@ import { HttpError } from '../../errors.js';
 import { bookingView, present } from '../bookings.js';
 import { cancelAndRefund } from '../payments.js';
 import { containsPattern } from '../search.js';
+import { bookingsCsv, MAX_ROWS } from './export.js';
 
 const CHECK_IN_OPENS = 4 * 60 * 60_000;
 
 const notFound = () => new HttpError(404, 'BOOKING_NOT_FOUND', 'This booking does not exist.');
 const view = { columns: bookingView.columns, with: { ...bookingView.with, user: { columns: { name: true, email: true } } } };
 
-export async function listAllBookings(db, { q, status, page, limit }) {
+const newestFirst = [desc(bookings.createdAt), bookings.id];
+
+function matching(db, { q, status }) {
   const text = q && containsPattern(q);
   const customers = db.select({ id: users.id }).from(users).where(or(ilike(users.name, text), ilike(users.email, text)));
-  const where = and(status && eq(bookings.status, status), q ? or(ilike(bookings.reference, text), inArray(bookings.userId, customers)) : undefined);
+  return and(status && eq(bookings.status, status), q ? or(ilike(bookings.reference, text), inArray(bookings.userId, customers)) : undefined);
+}
+
+// The same bookings as the list, as text for a spreadsheet.
+export async function exportBookings(db, filters) {
+  const items = await db.query.bookings.findMany({ where: matching(db, filters), ...view, orderBy: newestFirst, limit: MAX_ROWS + 1 });
+  return bookingsCsv(items.map(present));
+}
+
+export async function listAllBookings(db, { page, limit, ...filters }) {
+  const where = matching(db, filters);
   const [items, [{ total }]] = await Promise.all([
-    db.query.bookings.findMany({ where, ...view, orderBy: [desc(bookings.createdAt), bookings.id], limit, offset: (page - 1) * limit }),
+    db.query.bookings.findMany({ where, ...view, orderBy: newestFirst, limit, offset: (page - 1) * limit }),
     db.select({ total: count() }).from(bookings).where(where),
   ]);
   return { items: items.map(present), page, pages: Math.ceil(total / limit), total };

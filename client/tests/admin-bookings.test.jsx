@@ -1,10 +1,12 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { api } from '../src/lib/api.js';
+import { saveFile } from '../src/lib/download.js';
 import { clerk } from './clerk-mock.jsx';
 import { booking, httpError, mockAdminApi, open, page } from './helpers.jsx';
 
 vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
+vi.mock('../src/lib/download.js', () => ({ saveFile: vi.fn() }));
 beforeEach(() => {
   clerk.reset();
   clerk.state.signedIn = true;
@@ -58,4 +60,22 @@ test('the status filter is sent and kept in the address', async () => {
   expect(await screen.findByText('No booking matches these filters.')).toBeInTheDocument();
   expect(router.state.location.search).toBe('?q=asha&status=confirmed');
   expect(get.mock.lastCall[0]).toBe('/admin/bookings?q=asha&status=confirmed&page=1');
+});
+
+test('the download follows the filters, and a refusal is explained', async () => {
+  let answer = 'Reference\r\nPAID2345\r\n';
+  const get = mockAdminApi((url) => {
+    if (!url.pathname.endsWith('/export')) return page(list);
+    if (typeof answer !== 'string') throw answer;
+    return answer;
+  });
+  open('/admin/bookings?status=confirmed&page=2');
+  const button = await screen.findByRole('button', { name: 'Download as spreadsheet' });
+  await userEvent.click(button);
+  expect(get).toHaveBeenCalledWith('/admin/bookings/export?status=confirmed');
+  expect(saveFile).toHaveBeenCalledWith(expect.stringMatching(/^bookings-\d{4}-\d\d-\d\d\.csv$/), 'text/csv', '\uFEFFReference\r\nPAID2345\r\n');
+  answer = httpError(422, 'TOO_MANY_ROWS', 'This list has more than 10,000 bookings.');
+  await userEvent.click(button);
+  expect(await screen.findByText('This list has more than 10,000 bookings.')).toBeInTheDocument();
+  expect(saveFile).toHaveBeenCalledTimes(1);
 });

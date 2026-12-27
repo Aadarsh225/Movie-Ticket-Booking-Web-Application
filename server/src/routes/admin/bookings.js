@@ -2,17 +2,22 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { bookingStatus } from '../../db/schema.js';
 import { validate } from '../../middleware/validate.js';
-import { cancelAnyBooking, checkIn, listAllBookings } from '../../services/admin/bookings.js';
+import { cancelAnyBooking, checkIn, exportBookings, listAllBookings } from '../../services/admin/bookings.js';
 import { idParams } from '../movies.js';
 import { pageQuery } from './schemas.js';
 
-const listQuery = z.strictObject({ q: z.string().trim().max(100).optional(), status: z.enum(bookingStatus.enumValues).optional(), ...pageQuery });
+const filters = { q: z.string().trim().max(100).optional(), status: z.enum(bookingStatus.enumValues).optional() };
+const listQuery = z.strictObject({ ...filters, ...pageQuery });
 
 export function adminBookingsRouter({ db, gateway, emails }) {
   const router = Router();
 
   router.get('/', validate({ query: listQuery }), async (req, res) => {
     res.json(await listAllBookings(db, req.valid.query));
+  });
+
+  router.get('/export', validate({ query: z.strictObject(filters) }), async (req, res) => {
+    res.type('text/csv').send(await exportBookings(db, req.valid.query));
   });
 
   router.post('/:id/cancel', validate({ params: idParams }), async (req, res) => {
