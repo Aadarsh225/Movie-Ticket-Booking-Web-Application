@@ -1,13 +1,17 @@
+import { sql } from 'drizzle-orm';
 import { createApp } from './app.js';
 import { loadEnv } from './config/env.js';
+import { createDb } from './db/client.js';
 
 const env = loadEnv();
+const { pool, db } = createDb(env.DATABASE_URL);
+await db.execute(sql`select 1`);
 
-const server = createApp({ env }).listen(env.PORT, (error) => {
+const server = createApp({ env, db }).listen(env.PORT, (error) => {
   if (error) throw error;
   console.log(`API listening on http://localhost:${env.PORT}`);
 });
 
 for (const signal of ['SIGINT', 'SIGTERM']) {
-  process.once(signal, () => server.close());
+  process.once(signal, () => server.close(() => pool.end()));
 }

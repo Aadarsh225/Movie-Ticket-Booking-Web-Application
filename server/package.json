@@ -5,17 +5,23 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
-    "test": "vitest run"
+    "test": "vitest run",
+    "db:create": "node src/scripts/db-create.js",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "node src/scripts/db-migrate.js"
   },
   "devDependencies": {
+    "drizzle-kit": "^0.31.11",
     "supertest": "^7.3.2",
     "vitest": "^5.1.2"
   },
   "dependencies": {
     "cors": "^2.8.6",
+    "drizzle-orm": "^0.45.4",
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.6",
     "helmet": "^9.0.0",
+    "pg": "^8.23.1",
     "zod": "^4.6.7"
   }
 }

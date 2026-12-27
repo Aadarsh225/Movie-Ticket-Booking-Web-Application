@@ -4,12 +4,12 @@ import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
 import { healthRouter } from './routes/health.js';
 
-export function createApp({ env }) {
+export function createApp({ env, db }) {
   const app = express();
 
   app.use(helmet());
   app.use(cors({ origin: env.CLIENT_URL }));
-  app.use('/api/health', healthRouter());
+  app.use('/api/health', healthRouter({ db }));
   app.use(
     '/api',
     rateLimit({
