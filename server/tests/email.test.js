@@ -14,6 +14,7 @@ const booking = {
   reference: 'ABCD2345',
   total: 40050,
   seats: [{ label: 'C10' }, { label: 'C2' }],
+  snacks: [{ name: 'Salted <popcorn>', quantity: 2 }],
 };
 
 test('the confirmation has the facts in Indian time and escapes names', () => {
@@ -21,6 +22,7 @@ test('the confirmation has the facts in Indian time and escapes names', () => {
   expect(subject).toBe('Your tickets for Tom & "Jerry"');
   expect(text).toMatch(/Sunday,? 10 January, 6:30\spm/);
   expect(text).toContain('Seats: C2, C10');
+  expect(text).toContain('Snacks: 2 × Salted <popcorn>');
   expect(text).toContain('Paid: ₹400.50');
   expect(html).not.toContain('<img');
   expect(html).toContain('Hello &lt;img src=x onerror=alert(1)&gt;,');

@@ -212,6 +212,39 @@ export const bookingSeats = pgTable(
   (table) => [primaryKey({ columns: [table.bookingId, table.seatId] }), check('booking_seats_price_positive', sql`${table.price} > 0`)],
 );
 
+export const snacks = pgTable(
+  'snacks',
+  {
+    id: id(),
+    name: text().notNull().unique(),
+    price: integer().notNull(),
+    isActive: boolean().notNull().default(true),
+    ...timestamps,
+  },
+  (table) => [check('snacks_price_positive', sql`${table.price} > 0`)],
+);
+
+export const bookingSnacks = pgTable(
+  'booking_snacks',
+  {
+    bookingId: uuid()
+      .notNull()
+      .references(() => bookings.id, { onDelete: 'cascade' }),
+    snackId: uuid()
+      .notNull()
+      .references(() => snacks.id, { onDelete: 'restrict' }),
+    // Copied when ordering, like the price of a seat.
+    name: text().notNull(),
+    price: integer().notNull(),
+    quantity: integer().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.bookingId, table.snackId] }),
+    check('booking_snacks_price_positive', sql`${table.price} > 0`),
+    check('booking_snacks_quantity_range', sql`${table.quantity} between 1 and 10`),
+  ],
+);
+
 // The primary key is what makes selling one seat twice impossible.
 export const seatHolds = pgTable(
   'seat_holds',
@@ -291,12 +324,17 @@ export const bookingRelations = relations(bookings, ({ one, many }) => ({
   user: one(users, { fields: [bookings.userId], references: [users.id] }),
   show: one(shows, { fields: [bookings.showId], references: [shows.id] }),
   seats: many(bookingSeats),
+  snacks: many(bookingSnacks),
   promo: one(promoCodes, { fields: [bookings.promoCodeId], references: [promoCodes.id] }),
   payments: many(payments),
 }));
 export const paymentRelations = relations(payments, ({ one }) => ({ booking: one(bookings, { fields: [payments.bookingId], references: [bookings.id] }) }));
 export const bookingSeatRelations = relations(bookingSeats, ({ one }) => ({
   booking: one(bookings, { fields: [bookingSeats.bookingId], references: [bookings.id] }),
+}));
+
+export const bookingSnackRelations = relations(bookingSnacks, ({ one }) => ({
+  booking: one(bookings, { fields: [bookingSnacks.bookingId], references: [bookings.id] }),
 }));
 
 export const cinemaRelations = relations(cinemas, ({ many }) => ({ screens: many(screens) }));

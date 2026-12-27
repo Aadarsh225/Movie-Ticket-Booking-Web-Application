@@ -102,7 +102,7 @@ export default function Bookings() {
             <p className="text-haze">{values.q || values.status ? 'No booking matches these filters.' : 'There are no bookings yet.'}</p>
           ) : (
             <>
-              <Table label="Bookings" columns={['Reference', 'Customer', 'Showtime', 'Seats', 'Total', 'Status', 'Change']}>
+              <Table label="Bookings" columns={['Reference', 'Customer', 'Showtime', 'Seats and snacks', 'Total', 'Status', 'Change']}>
                 {items.map((booking) => {
                   const action = actionFor(booking);
                   return (
@@ -118,7 +118,10 @@ export default function Bookings() {
                           {formatShowDay(booking.startsAt)}, {formatShowTime(booking.startsAt)}, {booking.cinemaName}, {booking.screenName}
                         </span>
                       </td>
-                      <td>{booking.seats.map((seat) => seat.label).join(', ')}</td>
+                      <td>
+                        {booking.seats.map((seat) => seat.label).join(', ')}
+                        {booking.snacks.length > 0 && <span className="block text-sm text-haze">{booking.snacks.map((snack) => `${snack.quantity} × ${snack.name}`).join(', ')}</span>}
+                      </td>
                       <td>{formatPrice(booking.total)}</td>
                       <td className={statuses[booking.status].color}>
                         {statuses[booking.status].label}

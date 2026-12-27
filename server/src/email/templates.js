@@ -13,6 +13,7 @@ function facts(booking) {
     ['Cinema', `${booking.cinemaName}, ${booking.screenName}`],
     ['Address', booking.cinemaAddress],
     [seats.length === 1 ? 'Seat' : 'Seats', seats.join(', ')],
+    ...(booking.snacks.length ? [['Snacks', booking.snacks.map(({ name, quantity }) => `${quantity} × ${name}`).join(', ')]] : []),
     ['Booking reference', booking.reference],
   ];
 }

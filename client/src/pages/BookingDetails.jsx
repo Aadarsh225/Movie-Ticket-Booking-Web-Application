@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router';
 import Countdown from '../components/bookings/Countdown.jsx';
 import PaymentDialog from '../components/bookings/PaymentDialog.jsx';
 import PromoForm from '../components/bookings/PromoForm.jsx';
+import SnackPicker from '../components/bookings/SnackPicker.jsx';
 import { statuses } from '../components/bookings/status.js';
 import Poster from '../components/movies/Poster.jsx';
 import { categories } from '../components/seats/categories.js';
@@ -42,7 +43,10 @@ function Fact({ label, children }) {
 
 export default function BookingDetails() {
   const { id } = useParams();
-  const { data: booking, error, loading, reload } = useApi(`/bookings/${encodeURIComponent(id)}`);
+  const { data: loaded, error, loading, reload } = useApi(`/bookings/${encodeURIComponent(id)}`);
+  // The booking as it came back from a change on this page, until it is loaded again.
+  const [changed, setChanged] = useState({});
+  const booking = changed.from === loaded ? (changed.booking ?? loaded) : loaded;
   const [confirming, setConfirming] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [paying, setPaying] = useState(false);
@@ -140,18 +144,31 @@ export default function BookingDetails() {
                 </li>
               ))}
           </ul>
+          {booking.snacks.length > 0 && (
+            <ul aria-label="Snacks" className="mt-1 space-y-1">
+              {booking.snacks.map((snack) => (
+                <li key={snack.snackId} className="flex justify-between">
+                  <span>
+                    {snack.quantity} × {snack.name}
+                  </span>
+                  <span className="text-haze">{formatPrice(snack.price * snack.quantity)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
           {booking.promoCode && (
             <p className="mt-1 flex justify-between text-exit">
               <span>Promo code {booking.promoCode}</span>
               <span>−{formatPrice(booking.discount)}</span>
             </p>
           )}
-          <p className="mt-3 flex items-baseline justify-between border-t border-seam pt-3">
+          <p aria-live="polite" className="mt-3 flex items-baseline justify-between border-t border-seam pt-3">
             Total <strong className="font-display text-4xl leading-none">{formatPrice(booking.total)}</strong>
           </p>
         </div>
       </article>
 
+      {booking.status === 'pending' && <SnackPicker booking={booking} onChanged={(saved) => setChanged({ from: loaded, booking: saved })} />}
       {booking.status === 'pending' && (
         <PromoForm
           booking={booking}

@@ -1,0 +1,61 @@
+import { fireEvent, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { api } from '../src/lib/api.js';
+import { clerk } from './clerk-mock.jsx';
+import { booking, httpError, mockAdminApi, mockApi, open } from './helpers.jsx';
+
+vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
+beforeEach(() => {
+  clerk.reset();
+  clerk.state.signedIn = true;
+});
+afterEach(() => vi.restoreAllMocks());
+
+const popcorn = { id: 'n1', name: 'Popcorn', price: 15000 };
+const answer = (menu, stored) =>
+  mockApi((url) => {
+    if (url.pathname === '/me') return { id: 'u1', role: 'user' };
+    return url.pathname === '/snacks' ? { items: menu } : stored;
+  });
+
+test('choosing a snack is saved at once and changes the total; a failure goes back', async () => {
+  answer([popcorn], booking);
+  const put = vi.spyOn(api, 'put').mockResolvedValue({ data: { ...booking, total: 80050, snacks: [{ snackId: 'n1', name: 'Popcorn', price: 15000, quantity: 2 }] } });
+  open('/bookings/b1');
+  const field = await screen.findByLabelText('Popcorn, ₹150');
+  await userEvent.selectOptions(field, '2');
+  expect(put).toHaveBeenCalledWith('/bookings/b1/snacks', { items: [{ snackId: 'n1', quantity: 2 }] });
+  expect(await screen.findByRole('button', { name: 'Pay ₹800.50' })).toBeInTheDocument();
+  expect(screen.getByRole('list', { name: 'Snacks' })).toHaveTextContent('2 × Popcorn₹300');
+
+  put.mockRejectedValue(httpError(409, 'BOOKING_NOT_PAYABLE', 'Snacks can only be changed before paying.'));
+  await userEvent.selectOptions(field, 'None');
+  expect(await screen.findByText('Snacks can only be changed before paying.')).toBeInTheDocument();
+  expect(field).toHaveValue('2');
+});
+
+test('snacks are not offered without a menu or after paying', async () => {
+  answer([], booking);
+  open('/bookings/b1');
+  await screen.findByRole('button', { name: 'Pay ₹500.50' });
+  expect(screen.queryByRole('heading', { name: 'Add snacks' })).not.toBeInTheDocument();
+});
+
+test('administrators add snacks and take them off the menu', async () => {
+  mockAdminApi(() => ({ items: [{ ...popcorn, isActive: true }] }));
+  const post = vi.spyOn(api, 'post').mockResolvedValue({ data: { ...popcorn, id: 'n2', name: 'Cola' } });
+  const patch = vi.spyOn(api, 'patch').mockResolvedValue({ data: popcorn });
+  open('/admin/snacks');
+  await userEvent.click(await screen.findByRole('button', { name: 'Add snack' }));
+  fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Cola' } });
+  fireEvent.change(screen.getByLabelText('Price in rupees'), { target: { value: '90.5' } });
+  await userEvent.click(screen.getByRole('button', { name: 'Save snack' }));
+  expect(post).toHaveBeenCalledWith('/admin/snacks', { name: 'Cola', price: 9050, isActive: true });
+  expect(await screen.findByText('Cola was saved.')).toBeInTheDocument();
+
+  await userEvent.click(await screen.findByRole('button', { name: 'Edit Popcorn' }));
+  const dialog = within(screen.getByRole('dialog', { name: 'Edit snack' }));
+  await userEvent.click(dialog.getByLabelText('On the menu'));
+  await userEvent.click(dialog.getByRole('button', { name: 'Save snack' }));
+  expect(patch).toHaveBeenCalledWith('/admin/snacks/n1', { name: 'Popcorn', price: 15000, isActive: false });
+});

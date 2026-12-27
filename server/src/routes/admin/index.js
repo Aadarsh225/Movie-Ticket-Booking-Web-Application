@@ -7,6 +7,7 @@ import { adminReportsRouter } from './reports.js';
 import { adminReviewsRouter } from './reviews.js';
 import { adminScreensRouter } from './screens.js';
 import { adminShowsRouter } from './shows.js';
+import { adminSnacksRouter } from './snacks.js';
 import { adminTmdbRouter } from './tmdb.js';
 import { adminUsersRouter } from './users.js';
 
@@ -21,6 +22,7 @@ export function adminRouter({ db, gateway, tmdb, emails }) {
   router.use('/users', adminUsersRouter({ db }));
   router.use('/bookings', adminBookingsRouter({ db, gateway, emails }));
   router.use('/promos', adminPromosRouter({ db }));
+  router.use('/snacks', adminSnacksRouter({ db }));
   router.use('/reviews', adminReviewsRouter({ db }));
   return router;
 }

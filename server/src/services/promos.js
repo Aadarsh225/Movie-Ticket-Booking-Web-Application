@@ -1,22 +1,17 @@
 import { and, count, desc, eq, gt, inArray, ne, or } from 'drizzle-orm';
 import { refuse, UNIQUE_VIOLATION } from '../db/errors.js';
-import { bookings, payments, promoCodes } from '../db/schema.js';
+import { bookings, promoCodes } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import { indianDate } from '../time.js';
 import { getBooking, LATE_GRACE } from './bookings.js';
+import { lockUnpaid, setPrice } from './pricing.js';
 
 const invalid = () => new HttpError(400, 'PROMO_INVALID', 'This promo code is not valid.');
 
 // Lowers the price of an unpaid booking. A second code replaces the first.
 export async function applyPromo(db, user, bookingId, code) {
   await db.transaction(async (tx) => {
-    const [booking] = await tx
-      .select()
-      .from(bookings)
-      .where(and(eq(bookings.id, bookingId), eq(bookings.userId, user.id)))
-      .for('update');
-    if (!booking) throw new HttpError(404, 'BOOKING_NOT_FOUND', 'This booking was not found.');
-    if (booking.status !== 'pending' || booking.expiresAt <= new Date()) throw new HttpError(409, 'BOOKING_NOT_PAYABLE', 'A promo code can only be used before paying.');
+    const booking = await lockUnpaid(tx, user, bookingId, 'A promo code can only be used before paying.');
 
     // Customers using one code at the same moment take turns here, so the limit holds.
     const [promo] = await tx.select().from(promoCodes).where(eq(promoCodes.code, code)).for('update');
@@ -28,14 +23,7 @@ export async function applyPromo(db, user, bookingId, code) {
       if (uses >= promo.maxUses) throw new HttpError(409, 'PROMO_USED_UP', 'This promo code has been used up.');
     }
 
-    const price = booking.total + booking.discount;
-    const discount = Math.floor((price * promo.percentOff) / 100);
-    await tx.update(bookings).set({ promoCodeId: promo.id, discount, total: price - discount }).where(eq(bookings.id, booking.id));
-    // Orders made at the old price are closed; paying starts a new one.
-    await tx
-      .update(payments)
-      .set({ status: 'failed' })
-      .where(and(eq(payments.bookingId, booking.id), eq(payments.status, 'pending')));
+    await setPrice(tx, booking, booking.total + booking.discount, promo);
   });
   return getBooking(db, user, bookingId);
 }

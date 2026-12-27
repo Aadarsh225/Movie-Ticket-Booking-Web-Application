@@ -13,7 +13,7 @@ afterEach(() => vi.restoreAllMocks());
 
 test('a refused code is explained, and a good one lowers the price to pay', async () => {
   let stored = booking;
-  mockApi((url) => (url.pathname === '/me' ? { id: 'u1', role: 'user' } : stored));
+  mockApi((url) => ({ '/me': { id: 'u1', role: 'user' }, '/snacks': { items: [] } })[url.pathname] ?? stored);
   const post = vi.spyOn(api, 'post').mockRejectedValueOnce(httpError(400, 'PROMO_INVALID', 'This promo code is not valid.'));
   open('/bookings/b1');
   const field = await screen.findByLabelText('Promo code');

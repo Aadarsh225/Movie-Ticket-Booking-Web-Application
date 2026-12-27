@@ -1,0 +1,82 @@
+import { eq } from 'drizzle-orm';
+import request from 'supertest';
+import { afterAll, beforeEach, expect, test } from 'vitest';
+import { bookings, payments } from '../src/db/schema.js';
+import { factories } from './factories.js';
+import { adminClient, as, demoGateway, testApp } from './test-app.js';
+import { connectTestDb } from './test-db.js';
+
+const { pool, db, reset } = connectTestDb();
+const make = factories(db);
+const app = testApp({ db });
+const send = adminClient(app);
+afterAll(() => pool.end());
+
+let id, popcorn, cola;
+beforeEach(async () => {
+  await reset();
+  await make.user({ clerkId: 'boss', role: 'admin' });
+  const screen = await make.screen(await make.cinema());
+  const [seat] = await make.seats(screen, [{ row: 'A', number: 1 }]);
+  const show = await make.show(await make.movie(), screen);
+  id = (await request(app).post('/api/bookings').set(as('asha')).send({ showId: show.id, seatIds: [seat.id] }).expect(201)).body.id;
+  popcorn = (await add('Popcorn', 15000).expect(201)).body;
+  cola = (await add('Cola', 9050).expect(201)).body;
+});
+
+const add = (name, price) => send('post', '/snacks', { name, price, isActive: true });
+const post = (path, body) => request(app).post(`/api${path}`).set(as('asha')).send(body);
+const choose = (items, customer = 'asha') => request(app).put(`/api/bookings/${id}/snacks`).set(as(customer)).send({ items });
+const of = (snack, quantity) => ({ snackId: snack.id, quantity });
+const codeOf = (response) => response.body.error.code;
+
+test('snacks are added at the price of the menu, replaced and removed', async () => {
+  expect((await choose([of(popcorn, 2), of(cola, 1)]).expect(200)).body).toMatchObject({ total: 20000 + 30000 + 9050, discount: 0 });
+  const { body } = await choose([of(cola, 3)]).expect(200);
+  expect(body.snacks).toEqual([{ snackId: cola.id, name: 'Cola', price: 9050, quantity: 3 }]);
+  expect(body.total).toBe(20000 + 27150);
+  expect((await choose([]).expect(200)).body).toMatchObject({ total: 20000, snacks: [] });
+  await request(app).put(`/api/bookings/${id}/snacks`).set(as('asha')).send({ items: [{ ...of(cola, 1), price: 1 }] }).expect(400);
+});
+
+test('a promo code covers snacks, whichever was added first', async () => {
+  await send('post', '/promos', { code: 'SAVE20', percentOff: 20, lastDay: null, maxUses: null }).expect(201);
+  await choose([of(popcorn, 1)]).expect(200);
+  expect((await post(`/bookings/${id}/promo`, { code: 'SAVE20' }).expect(200)).body).toMatchObject({ total: 28000, discount: 7000 });
+  expect((await choose([of(popcorn, 2)]).expect(200)).body).toMatchObject({ total: 40000, discount: 10000, promoCode: 'SAVE20' });
+  expect((await choose([]).expect(200)).body).toMatchObject({ total: 16000, discount: 4000 });
+});
+
+test('payment, revenue and refund include the snacks, and an order at the old price is not enough', async () => {
+  const old = (await post(`/bookings/${id}/payment`).expect(200)).body;
+  await choose([of(popcorn, 1)]).expect(200);
+  const { orderId, amount } = (await post(`/bookings/${id}/payment`).expect(200)).body;
+  expect(amount).toBe(35000);
+  expect((await post('/payments/verify', demoGateway.approve(old.orderId)).expect(200)).body.status).toBe('pending');
+  expect((await post('/payments/verify', demoGateway.approve(orderId)).expect(200)).body.status).toBe('confirmed');
+  expect((await send('get', '/reports/stats')).body.total).toMatchObject({ revenue: 35000, tickets: 1 });
+  expect(codeOf(await choose([]).expect(409))).toBe('BOOKING_NOT_PAYABLE');
+  expect((await send('get', '/bookings/export')).text).toContain('1 x Popcorn');
+
+  await post(`/bookings/${id}/cancel`).expect(200);
+  expect((await db.select().from(payments)).map((payment) => [payment.amount, payment.status]).sort()).toEqual([[20000, 'refunded'], [35000, 'refunded']]);
+});
+
+test("other people's bookings, expired bookings and impossible amounts are refused", async () => {
+  await choose([of(cola, 1)], 'ravi').expect(404);
+  for (const quantity of [0, 11, 1.5]) await choose([of(cola, quantity)]).expect(400);
+  await choose([of(cola, 1), of(cola, 2)]).expect(400);
+  await db.update(bookings).set({ expiresAt: new Date() }).where(eq(bookings.id, id));
+  expect(codeOf(await choose([of(cola, 1)]).expect(409))).toBe('BOOKING_NOT_PAYABLE');
+});
+
+test('taking a snack off the menu or changing its price leaves existing bookings alone', async () => {
+  await choose([of(popcorn, 1)]).expect(200);
+  await send('patch', `/snacks/${popcorn.id}`, { price: 99900 }).expect(200);
+  await send('patch', `/snacks/${popcorn.id}`, { isActive: false }).expect(200);
+  expect((await request(app).get('/api/snacks').expect(200)).body.items.map((snack) => snack.name)).toEqual(['Cola']);
+  expect((await request(app).get(`/api/bookings/${id}`).set(as('asha'))).body).toMatchObject({ total: 35000, snacks: [{ price: 15000 }] });
+  expect(codeOf(await choose([of(popcorn, 1)]).expect(400))).toBe('SNACK_NOT_AVAILABLE');
+  expect(codeOf(await add('Cola', 100).expect(409))).toBe('SNACK_EXISTS');
+  await request(app).post('/api/admin/snacks').set(as('asha')).send({ name: 'X', price: 100, isActive: true }).expect(403);
+});

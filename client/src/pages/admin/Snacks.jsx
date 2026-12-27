@@ -1,0 +1,85 @@
+import { useState } from 'react';
+import AdminPage from '../../components/admin/AdminPage.jsx';
+import Loaded from '../../components/admin/Loaded.jsx';
+import Table from '../../components/admin/Table.jsx';
+import Button from '../../components/ui/Button.jsx';
+import Checkbox from '../../components/ui/Checkbox.jsx';
+import Input from '../../components/ui/Input.jsx';
+import Modal from '../../components/ui/Modal.jsx';
+import { useToast } from '../../context/toast-context.js';
+import { api, fieldError } from '../../lib/api.js';
+import { formatPrice } from '../../lib/format.js';
+import { useApi } from '../../lib/useApi.js';
+import { useSubmit } from '../../lib/useSubmit.js';
+
+function SnackForm({ snack, onSaved }) {
+  const { busy, error, submit } = useSubmit();
+
+  async function save(event) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const values = { name: data.get('name'), price: Math.round(Number(data.get('price')) * 100), isActive: data.has('isActive') };
+    const saved = await submit(() => (snack.id ? api.patch(`/admin/snacks/${snack.id}`, values) : api.post('/admin/snacks', values)));
+    if (saved) onSaved(saved);
+  }
+
+  return (
+    <form onSubmit={save} className="space-y-4">
+      <Input label="Name" name="name" required maxLength={60} autoComplete="off" defaultValue={snack.name} hint="Include the size, such as Large popcorn" error={fieldError(error, 'name')} />
+      <Input label="Price in rupees" type="number" name="price" required min={1} max={10000} step="0.01" defaultValue={snack.price && snack.price / 100} error={fieldError(error, 'price')} />
+      <Checkbox label="On the menu" name="isActive" defaultChecked={snack.isActive ?? true} />
+      {error && (
+        <p role="alert" className="text-blush">
+          {error.message}
+        </p>
+      )}
+      <Button type="submit" loading={busy}>
+        Save snack
+      </Button>
+    </form>
+  );
+}
+
+export default function Snacks() {
+  const snacks = useApi('/admin/snacks');
+  const notify = useToast();
+  // The snack in the form; an empty one is new.
+  const [chosen, setChosen] = useState(null);
+
+  function finish(saved) {
+    setChosen(null);
+    notify(`${saved.name} was saved.`);
+    snacks.reload();
+  }
+
+  return (
+    <AdminPage title="Snacks" actions={<Button onClick={() => setChosen({})}>Add snack</Button>}>
+      <p className="mb-6 max-w-prose text-haze">Customers can add these to a booking before they pay. Changes do not affect bookings that already include them.</p>
+      <Loaded request={snacks}>
+        {({ items }) =>
+          items.length === 0 ? (
+            <p className="text-haze">There are no snacks yet, so customers are not offered any.</p>
+          ) : (
+            <Table label="Snacks" columns={['Name', 'Price', 'On the menu', 'Change']}>
+              {items.map((snack) => (
+                <tr key={snack.id}>
+                  <td>{snack.name}</td>
+                  <td>{formatPrice(snack.price)}</td>
+                  <td>{snack.isActive ? 'Yes' : 'No'}</td>
+                  <td>
+                    <Button variant="secondary" aria-label={`Edit ${snack.name}`} onClick={() => setChosen(snack)}>
+                      Edit
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </Table>
+          )
+        }
+      </Loaded>
+      <Modal open={Boolean(chosen)} title={chosen?.id ? 'Edit snack' : 'Add snack'} onClose={() => setChosen(null)}>
+        {chosen && <SnackForm snack={chosen} onSaved={finish} />}
+      </Modal>
+    </AdminPage>
+  );
+}

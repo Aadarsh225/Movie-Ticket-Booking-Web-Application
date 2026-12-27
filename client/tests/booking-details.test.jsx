@@ -14,7 +14,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const mockBooking = (answer) => mockApi((url) => (url.pathname === '/me' ? { id: 'u1', role: 'user' } : answer()));
+const mockBooking = (answer) => mockApi((url) => ({ '/me': { id: 'u1', role: 'user' }, '/snacks': { items: [] } })[url.pathname] ?? answer());
 
 test('the review shows the seats in order, the total and the time left', async () => {
   mockBooking(() => booking);

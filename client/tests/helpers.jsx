@@ -71,6 +71,7 @@ export const booking = {
     { label: 'A10', category: 'premium', price: 30050 },
     { label: 'A2', category: 'standard', price: 20000 },
   ],
+  snacks: [],
 };
 
 export const page = (items, pages = 1) => ({ items, page: 1, pages, total: items.length });

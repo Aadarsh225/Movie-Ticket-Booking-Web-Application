@@ -5,6 +5,7 @@ import { validate } from '../middleware/validate.js';
 import { createBooking, getBooking, listBookings } from '../services/bookings.js';
 import { cancelOwnBooking, startPayment } from '../services/payments.js';
 import { applyPromo } from '../services/promos.js';
+import { chooseSnacks } from '../services/snacks.js';
 import { idParams } from './movies.js';
 
 export const promoCode = z.string().trim().toUpperCase().regex(/^[A-Z0-9]{3,20}$/, 'Use 3 to 20 letters and numbers');
@@ -16,6 +17,13 @@ const createBody = z.strictObject({
     .min(1, 'Choose at least one seat')
     .max(10, 'Choose up to 10 seats')
     .refine((ids) => new Set(ids).size === ids.length, 'Each seat can be chosen once'),
+});
+
+const snacksBody = z.strictObject({
+  items: z
+    .array(z.strictObject({ snackId: z.uuid(), quantity: z.number().int().min(1).max(10) }))
+    .max(50)
+    .refine((items) => new Set(items.map((item) => item.snackId)).size === items.length, 'Each snack can be listed once'),
 });
 
 const listQuery = z.strictObject({
@@ -52,6 +60,10 @@ export function bookingsRouter({ db, gateway, emails }) {
 
   router.post('/:id/payment', paymentLimit, validate({ params: idParams }), async (req, res) => {
     res.json(await startPayment(db, gateway, req.user, req.valid.params.id));
+  });
+
+  router.put('/:id/snacks', limitPerUser(60, 'Too many changes. Wait a minute and try again.'), validate({ params: idParams, body: snacksBody }), async (req, res) => {
+    res.json(await chooseSnacks(db, req.user, req.valid.params.id, req.valid.body.items));
   });
 
   // Slow enough that codes cannot be guessed.

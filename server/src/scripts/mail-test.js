@@ -20,6 +20,7 @@ const sample = {
   reference: 'TESTTEST',
   total: 40000,
   seats: [{ label: 'C1' }, { label: 'C2' }],
+  snacks: [],
 };
 try {
   const { response } = await mailer.send({ to, ...confirmationEmail(sample, env.CLIENT_URL) });

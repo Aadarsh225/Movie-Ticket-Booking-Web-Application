@@ -17,6 +17,7 @@ const columns = [
   ['Screen', (booking) => booking.screenName],
   ['Showtime', (booking) => time.format(booking.startsAt)],
   ['Seats', (booking) => booking.seats.map((seat) => seat.label).join(' ')],
+  ['Snacks', (booking) => booking.snacks.map((snack) => `${snack.quantity} x ${snack.name}`).join(', ')],
   ['Promo code', (booking) => booking.promoCode ?? ''],
   ['Discount (INR)', (booking) => rupees(booking.discount)],
   ['Total (INR)', (booking) => rupees(booking.total)],

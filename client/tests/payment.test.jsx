@@ -16,7 +16,7 @@ const approval = { approved: true, orderId: 'o1', paymentId: 'p1', signature: 's
 // `stored` is what the server knows; `answers` replaces the answer of an address.
 function setUp(answers = {}) {
   const server = { stored: booking };
-  mockApi((url) => (url.pathname === '/me' ? { id: 'u1', role: 'user' } : server.stored));
+  mockApi((url) => ({ '/me': { id: 'u1', role: 'user' }, '/snacks': { items: [] } })[url.pathname] ?? server.stored);
   const usual = {
     '/bookings/b1/payment': () => ({ orderId: 'o1', amount: 50050 }),
     '/demo-gateway/pay': ({ approve }) => (approve ? approval : { approved: false }),
