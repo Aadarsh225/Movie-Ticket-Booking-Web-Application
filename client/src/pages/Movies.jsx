@@ -11,6 +11,7 @@ import { useApi } from '../lib/useApi.js';
 const sections = [
   ['', 'All movies'],
   ['now-showing', 'Now showing'],
+  ['best-sellers', 'Best sellers this week'],
   ['upcoming', 'Upcoming'],
   ['featured', 'Featured'],
 ];

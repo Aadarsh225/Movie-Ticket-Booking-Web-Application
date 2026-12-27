@@ -102,7 +102,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T73** Show how full a showtime is. *Check: unpaid holds count only until they end.*
 - [x] **T74** Cancel a whole showtime. *Check: every customer is refunded and told once; the screen is free again; safe to repeat.*
 - [x] **T75** Share a film. *Check: works with and without the sharing menu of the device.*
-- [ ] **T76** Best sellers of the week on the home page. *Check: counts only paid tickets of the last 7 days.*
+- [x] **T76** Best sellers of the week on the home page. *Check: counts only paid tickets of the last 7 days.*
 - [ ] **T77** Snacks with a booking. *Check: the server alone sets the price; promo codes and refunds stay correct.*
 
 ## Phase 12: Testing and security

@@ -83,8 +83,10 @@ function Search() {
   );
 }
 
+// Without an `empty` message the section only appears once it has films.
 function MovieSection({ title, query, empty }) {
   const { data, error, loading, reload } = useApi(`/movies?${query}&limit=5`);
+  if (!empty && !data?.items.length) return null;
 
   return (
     <section aria-label={title} className="mx-auto max-w-7xl px-4 pt-14 sm:px-6">
@@ -118,6 +120,7 @@ export default function Home() {
       <Hero />
       <Search />
       <MovieSection title="Now showing" query="section=now-showing" empty="No showtimes are open for booking yet. Check back soon." />
+      <MovieSection title="Best sellers this week" query="section=best-sellers" />
       <MovieSection title="Upcoming" query="section=upcoming&sort=soonest" empty="No upcoming releases have been announced." />
       <MovieSection title="Popular" query="sort=popular" empty="No movies have been added yet." />
     </>

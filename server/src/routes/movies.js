@@ -10,7 +10,7 @@ const listQuery = z.strictObject({
   q: z.string().trim().max(100).optional(),
   genre: z.string().trim().max(50).optional(),
   language: z.string().trim().max(10).optional(),
-  section: z.enum(['featured', 'now-showing', 'upcoming']).optional(),
+  section: z.enum(['featured', 'now-showing', 'best-sellers', 'upcoming']).optional(),
   sort: z.enum(['popular', 'newest', 'soonest', 'title']).default('popular'),
   page: z.coerce.number().int().min(1).max(1000).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(20),

@@ -1,5 +1,6 @@
 import request from 'supertest';
 import { afterAll, beforeEach, expect, test } from 'vitest';
+import { bookingSeats } from '../src/db/schema.js';
 import { indianDate } from '../src/time.js';
 import { factories, inHours } from './factories.js';
 import { testApp } from './test-app.js';
@@ -90,4 +91,24 @@ test('similar films share a genre: closest match first, then language and popula
   expect(await similar(film)).toHaveLength(5);
   expect(await similar(await make.movie({ genres: [] }))).toEqual([]);
   await request(app).get('/api/movies/6a8c1f0e-1111-4111-8111-111111111111/similar').expect(404);
+});
+
+test('best sellers count only paid tickets of the last 7 days for films still showing', async () => {
+  const screen = await make.screen(await make.cinema());
+  const seats = await make.seats(screen, [1, 2, 3].map((number) => ({ row: 'A', number })));
+  const user = await make.user();
+  let hour = 5;
+  const sell = async (title, tickets, values, startsAt = inHours((hour += 3))) => {
+    const show = await make.show(await make.movie({ title, popularity: 100 - tickets }), screen, startsAt);
+    const booking = await make.booking(user, show, { status: 'confirmed', confirmedAt: new Date(), ...values });
+    await db.insert(bookingSeats).values(seats.slice(0, tickets).map((seat) => ({ bookingId: booking.id, seatId: seat.id, label: 'A1', category: 'standard', price: 20000 })));
+  };
+  await sell('One ticket', 1);
+  await sell('Two tickets', 2);
+  await sell('Cancelled', 3, { status: 'cancelled' });
+  await sell('Unpaid', 3, { status: 'pending', confirmedAt: null });
+  await sell('Last week', 3, { confirmedAt: inHours(-24 * 8) });
+  await sell('No longer showing', 3, {}, inHours(-5));
+  expect(await titles('?section=best-sellers')).toEqual(['Two tickets', 'One ticket']);
+  expect(await titles('?section=best-sellers&sort=title')).toEqual(['One ticket', 'Two tickets']);
 });

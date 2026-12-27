@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { clerk } from './clerk-mock.jsx';
 import { httpError, mockApi, movie, open } from './helpers.jsx';
@@ -50,4 +50,16 @@ test('searching opens the movie list with the typed title', async () => {
   await userEvent.type(await screen.findByLabelText('Search for a movie'), ' tom & jerry {Enter}');
   await screen.findByRole('heading', { level: 1, name: 'Movies' });
   expect(new URLSearchParams(router.state.location.search).get('q')).toBe('tom & jerry');
+});
+
+test('best sellers appear only when tickets were sold this week', async () => {
+  mockHome({ 'best-sellers': list([other]) });
+  open('/');
+  expect(within(await screen.findByRole('region', { name: 'Best sellers this week' })).getByRole('link', { name: 'Salt Road' })).toBeInTheDocument();
+  cleanup();
+  vi.restoreAllMocks();
+  mockHome({ 'best-sellers': httpError(500) });
+  open('/');
+  await screen.findByText('No movies have been added yet.');
+  expect(screen.queryByRole('region', { name: 'Best sellers this week' })).not.toBeInTheDocument();
 });

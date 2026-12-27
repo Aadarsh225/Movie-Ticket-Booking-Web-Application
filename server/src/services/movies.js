@@ -1,5 +1,5 @@
 import { and, arrayContains, arrayOverlaps, asc, count, desc, eq, exists, gt, ilike, isNull, ne, sql } from 'drizzle-orm';
-import { cinemas, movies, screens, shows } from '../db/schema.js';
+import { bookings, bookingSeats, cinemas, movies, screens, shows } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import { indianDate } from '../time.js';
 import { containsPattern } from './search.js';
@@ -35,6 +35,9 @@ export function hasUpcomingShow(db) {
   );
 }
 
+// Paid tickets of the last 7 days that were not cancelled.
+const soldThisWeek = sql`(select count(*) from ${bookingSeats} inner join ${bookings} on ${bookings.id} = ${bookingSeats.bookingId} inner join ${shows} on ${shows.id} = ${bookings.showId} where ${shows.movieId} = ${movies.id} and ${bookings.status} = 'confirmed' and ${bookings.confirmedAt} > now() - interval '7 days')`;
+
 export async function listMovies(db, { q, genre, language, section, sort, page, limit }) {
   // Only undefined conditions are skipped by and(); false would become part of the query.
   const conditions = [
@@ -44,9 +47,12 @@ export async function listMovies(db, { q, genre, language, section, sort, page, 
     language && eq(movies.language, language),
     section === 'featured' && eq(movies.isFeatured, true),
     section === 'now-showing' && hasUpcomingShow(db),
+    section === 'best-sellers' && and(hasUpcomingShow(db), gt(soldThisWeek, 0)),
     section === 'upcoming' && gt(movies.releaseDate, indianDate()),
   ];
   const where = and(...conditions.filter(Boolean));
+  // Among best sellers, popular means tickets sold here.
+  const order = section === 'best-sellers' && sort === 'popular' ? [desc(soldThisWeek)] : orders[sort];
 
   const [items, [{ total }]] = await Promise.all([
     db
@@ -54,7 +60,7 @@ export async function listMovies(db, { q, genre, language, section, sort, page, 
       .from(movies)
       .where(where)
       // The id makes the order stable, so no movie repeats or goes missing between pages.
-      .orderBy(...orders[sort], asc(movies.id))
+      .orderBy(...order, asc(movies.id))
       .limit(limit)
       .offset((page - 1) * limit),
     db.select({ total: count() }).from(movies).where(where),
