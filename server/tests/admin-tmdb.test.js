@@ -27,6 +27,7 @@ const film = {
   popularity: 8.2,
   backdrop_path: null,
   credits: { cast: [{ name: 'Aamir Khan', character: 'Mahavir', profile_path: '/a.jpg' }, { name: 'Extra', character: '', profile_path: null }] },
+  release_dates: { results: [{ iso_3166_1: 'US', release_dates: [{ type: 3, release_date: '2016-12-20T00:00:00.000Z' }] }] },
   videos: { results: [{ site: 'YouTube', type: 'Teaser', key: 'tease' }, { site: 'YouTube', type: 'Trailer', key: 'fan' }, { site: 'YouTube', type: 'Trailer', key: 'real', official: true }] },
 };
 const setUp = (answer, status = 200) => {
@@ -66,6 +67,12 @@ test('problems at TMDB are explained and add nothing', async () => {
   expect(await attempt({ admin: adminClient(testApp({ db, tmdb: createTmdb(undefined) })) }, 503)).toBe('TMDB_NOT_SET');
   expect(await db.select().from(movies)).toEqual([]);
   log.mockRestore();
+});
+
+test('the release date is the first day in Indian cinemas, not a premiere or a stream', async () => {
+  const dates = [[4, '2017-02-01'], [3, '2016-12-23'], [2, '2016-12-22'], [1, '2016-12-01']].map(([type, day]) => ({ type, release_date: `${day}T00:00:00.000Z` }));
+  const { admin } = setUp({ ...film, release_dates: { results: [{ iso_3166_1: 'IN', release_dates: dates }] } });
+  expect((await admin('post', '/tmdb', { tmdbId: 1 }).expect(201)).body.releaseDate).toBe('2016-12-22');
 });
 
 test('customers cannot search or import', async () => {

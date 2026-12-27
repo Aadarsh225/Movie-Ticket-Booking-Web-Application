@@ -11,6 +11,14 @@ function trailer(videos) {
   return best ? `https://www.youtube.com/watch?v=${encodeURIComponent(best.key)}` : null;
 }
 
+// The first day in Indian cinemas, or the first day anywhere if TMDB does not know it.
+function releaseDay(movie) {
+  const inIndia = movie.release_dates.results.find((country) => country.iso_3166_1 === 'IN')?.release_dates ?? [];
+  // 2 and 3 are cinema releases; the others are premieres, streaming, discs and television.
+  const days = inIndia.filter(({ type }) => type === 2 || type === 3).map((release) => release.release_date.slice(0, 10));
+  return days.toSorted()[0] ?? movie.release_date;
+}
+
 // Reads films from The Movie Database. The token stays on the server.
 export function createTmdb(token, send = fetch) {
   async function get(path) {
@@ -36,7 +44,7 @@ export function createTmdb(token, send = fetch) {
 
     // One film in the shape of our movies table.
     async load(tmdbId) {
-      const movie = await get(`/movie/${tmdbId}?append_to_response=credits,videos`);
+      const movie = await get(`/movie/${tmdbId}?append_to_response=credits,videos,release_dates`);
       if (!movie.runtime || !movie.release_date) throw new HttpError(422, 'TMDB_INCOMPLETE', 'TMDB does not know the length or release date of this movie yet. Add it by hand.');
       return {
         tmdbId: movie.id,
@@ -45,7 +53,7 @@ export function createTmdb(token, send = fetch) {
         genres: movie.genres.map((genre) => genre.name).slice(0, 10),
         runtime: movie.runtime,
         language: movie.original_language,
-        releaseDate: movie.release_date,
+        releaseDate: releaseDay(movie),
         rating: movie.vote_count ? movie.vote_average : null,
         popularity: movie.popularity,
         cast: movie.credits.cast.slice(0, CAST).map((person) => ({ name: person.name.slice(0, 100), character: person.character?.slice(0, 200) || null, imageUrl: picture('w185', person.profile_path) })),
