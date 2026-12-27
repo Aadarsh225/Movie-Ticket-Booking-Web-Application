@@ -19,7 +19,17 @@ const schema = z
     INNGEST_SIGNING_KEY: z.string().startsWith('signkey-').optional(),
     // Optional: only importing movies needs it.
     TMDB_ACCESS_TOKEN: z.string().optional(),
+    // Optional: without a host no emails are sent.
+    SMTP_HOST: z.string().optional(),
+    SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(465),
+    SMTP_USER: z.string().optional(),
+    SMTP_PASSWORD: z.string().optional(),
+    MAIL_FROM: z.email().optional(),
     DEMO_PAYMENTS: z.enum(['true', 'false']).optional(),
+  })
+  .superRefine((env, context) => {
+    if (!env.SMTP_HOST) return;
+    for (const name of ['SMTP_USER', 'SMTP_PASSWORD', 'MAIL_FROM']) if (!env[name]) context.addIssue({ code: 'custom', path: [name], message: 'Needed when SMTP_HOST is set' });
   })
   .refine((env) => env.NODE_ENV !== 'production' || env.DEMO_PAYMENTS === 'true', {
     path: ['DEMO_PAYMENTS'],

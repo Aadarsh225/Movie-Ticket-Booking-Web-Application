@@ -1,0 +1,44 @@
+const day = new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' });
+const time = new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
+const rupees = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', trailingZeroDisplay: 'stripIfInteger' });
+
+const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const escape = (value) => String(value).replace(/[&<>"']/g, (character) => entities[character]);
+
+function facts(booking) {
+  const seats = booking.seats.map((seat) => seat.label).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+  return [
+    ['Movie', booking.movieTitle],
+    ['Showtime', `${day.format(booking.startsAt)}, ${time.format(booking.startsAt)}`],
+    ['Cinema', `${booking.cinemaName}, ${booking.screenName}`],
+    ['Address', booking.cinemaAddress],
+    [seats.length === 1 ? 'Seat' : 'Seats', seats.join(', ')],
+    ['Booking reference', booking.reference],
+  ];
+}
+
+// The same content as plain text and as HTML. Everything that came from a person is escaped here, in one place.
+function compose({ subject, name, intro, rows, url, closing }) {
+  const text = [`Hello ${name},`, intro, rows.map(([label, value]) => `${label}: ${value}`).join('\n'), `Open your ticket: ${url}`, closing].join('\n\n');
+  const cells = rows
+    .map(([label, value]) => `<tr><th scope="row" style="padding:6px 16px 6px 0;text-align:left;vertical-align:top;font-weight:normal;color:#51607f">${escape(label)}</th><td style="padding:6px 0;font-weight:bold">${escape(value)}</td></tr>`)
+    .join('');
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${escape(subject)}</title></head>
+<body style="margin:0;padding:24px;background:#ffffff;color:#0a1228;font:16px/1.5 Arial,sans-serif"><div style="max-width:560px;margin:0 auto">
+<h1 style="font-size:24px;line-height:1.2">${escape(subject)}</h1><p>Hello ${escape(name)},</p><p>${escape(intro)}</p>
+<table style="border-collapse:collapse;margin:20px 0">${cells}</table>
+<p><a href="${escape(url)}" style="display:inline-block;padding:12px 20px;border-radius:6px;background:#d0213c;color:#ffffff;font-weight:bold;text-decoration:none">Open your ticket</a></p>
+<p style="color:#51607f">${escape(closing)}</p></div></body></html>`;
+  return { subject, text, html };
+}
+
+export function confirmationEmail(booking, url) {
+  return compose({
+    subject: `Your tickets for ${booking.movieTitle}`,
+    name: booking.user.name,
+    intro: 'Your payment was received and your seats are booked. Show the code on your ticket at the entrance.',
+    rows: [...facts(booking), ['Paid', rupees.format(booking.total / 100)]],
+    url,
+    closing: 'You can cancel for a full refund up to 2 hours before the show.',
+  });
+}

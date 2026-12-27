@@ -3,9 +3,9 @@
 One task = one tested commit. A box is ticked only when the work is implemented and its check has been run.
 Design details are in [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
-**Current task:** none in progress; T17 and T41 to T43 wait for keys
+**Current task:** T41 to T43, emails
 **Known errors:** none
-**Next step:** T17 needs a TMDB token and T41 to T43 need SMTP details. T58, the final regression run, comes last. Payments use a demo gateway because Razorpay keys are not available.
+**Next step:** T58, the final regression run. Payments use a demo gateway because Razorpay keys are not available.
 
 Every task also requires passing lint, build and existing tests. **Key** marks tasks needing credentials.
 
@@ -70,7 +70,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 
 ## Phase 10: Email and jobs
 - [x] **T40** Inngest setup and booking expiry job. *Check: abandoned booking expires; paid one is settled.*
-- [ ] **T41** Email service and templates. **Key: SMTP.** *Check: a real test email arrives; names are escaped.*
+- [x] **T41** Email service and templates. **Key: SMTP.** *Check: a real test email arrives; names are escaped.*
 - [ ] **T42** Booking and payment confirmation emails with retries. *Check: email failure never affects the booking.*
 - [ ] **T43** Movie reminder emails. *Check: sent once, and not for cancelled bookings.*
 

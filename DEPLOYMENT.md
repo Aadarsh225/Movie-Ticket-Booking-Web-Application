@@ -28,6 +28,7 @@ Set these variables on the host. Never commit them.
 | `DEMO_PAYMENTS` | `true`, to confirm that payments are simulated |
 | `INNGEST_SIGNING_KEY` | Signing key from Inngest |
 | `TMDB_ACCESS_TOKEN` | Optional, for importing movies |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | Optional, for emails. Check them with `npm run mail:test -w server -- you@example.com` |
 | `TRUST_PROXY` | Number of proxies in front of the API, usually `1`. A wrong number breaks rate limits |
 | `PORT` | Only if the host does not set it |
 
