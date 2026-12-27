@@ -40,7 +40,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T20** Movie details page. *Check: missing optional data and unknown movie are handled.*
 
 ## Phase 6: Cinemas and showtimes
-- [ ] **T21** Admin cinema API. *Check: API and authorization tests.*
+- [x] **T21** Admin cinema API. *Check: API and authorization tests.*
 - [ ] **T22** Admin screen and seat layout API. *Check: invalid and duplicate seats are rejected.*
 - [ ] **T23** Admin showtime API with overlap detection. *Check: overlap, past date and price tests.*
 - [x] **T24** Public showtime API. *Check: past and inactive shows are hidden; dates follow IST.*

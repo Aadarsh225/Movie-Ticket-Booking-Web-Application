@@ -1,0 +1,47 @@
+import request from 'supertest';
+import { afterAll, beforeEach, expect, test } from 'vitest';
+import { factories } from './factories.js';
+import { adminClient, as, testApp } from './test-app.js';
+import { connectTestDb } from './test-db.js';
+
+const { pool, db, reset } = connectTestDb();
+const make = factories(db);
+const app = testApp({ db });
+const send = adminClient(app);
+beforeEach(async () => {
+  await reset();
+  await make.user({ clerkId: 'boss', role: 'admin' });
+});
+afterAll(() => pool.end());
+
+const input = { name: 'Regal', city: 'Cuttack', address: '2 River Road' };
+
+test('a cinema can be added, changed and listed with its screens', async () => {
+  const { body: cinema } = await send('post', '/cinemas', input).expect(201);
+  await make.screen(cinema);
+  await send('patch', `/cinemas/${cinema.id}`, { name: 'Regal Riverside' }).expect(200);
+  const { body } = await send('get', '/cinemas').expect(200);
+  expect(body.items).toMatchObject([{ ...input, name: 'Regal Riverside', screens: [{ name: 'Screen 1' }] }]);
+});
+
+test('incomplete, unknown and empty input is refused', async () => {
+  await send('post', '/cinemas', { ...input, city: '  ' }).expect(400);
+  await send('post', '/cinemas', { ...input, owner: 'x' }).expect(400);
+  const cinema = await make.cinema();
+  await send('patch', `/cinemas/${cinema.id}`, {}).expect(400);
+  await send('get', '/cinemas/00000000-0000-4000-8000-000000000000').expect(404);
+});
+
+test('an empty cinema is deleted; one with screens is archived and stops selling', async () => {
+  const empty = await make.cinema();
+  const used = await make.cinema();
+  const movie = await make.movie();
+  await make.show(movie, await make.screen(used));
+  expect((await send('delete', `/cinemas/${empty.id}`).expect(200)).body.result).toBe('deleted');
+  expect((await send('delete', `/cinemas/${used.id}`).expect(200)).body.result).toBe('archived');
+  expect((await request(app).get(`/api/movies/${movie.id}/shows`)).body.items).toEqual([]);
+});
+
+test('customers are refused', async () => {
+  await request(app).post('/api/admin/cinemas').set(as('customer')).send(input).expect(403);
+});

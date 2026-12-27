@@ -1,0 +1,39 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { validate } from '../../middleware/validate.js';
+import { createCinema, getCinema, listCinemas, removeCinema, updateCinema } from '../../services/admin/cinemas.js';
+import { idParams } from '../movies.js';
+import { patchOf } from './schemas.js';
+
+const cinemaFields = z.strictObject({
+  name: z.string().trim().min(1).max(100),
+  city: z.string().trim().min(1).max(100),
+  address: z.string().trim().min(1).max(300),
+  isActive: z.boolean().optional(),
+});
+
+export function adminCinemasRouter({ db }) {
+  const router = Router();
+
+  router.get('/', async (req, res) => {
+    res.json({ items: await listCinemas(db) });
+  });
+
+  router.post('/', validate({ body: cinemaFields }), async (req, res) => {
+    res.status(201).json(await createCinema(db, req.valid.body));
+  });
+
+  router.get('/:id', validate({ params: idParams }), async (req, res) => {
+    res.json(await getCinema(db, req.valid.params.id));
+  });
+
+  router.patch('/:id', validate({ params: idParams, body: patchOf(cinemaFields) }), async (req, res) => {
+    res.json(await updateCinema(db, req.valid.params.id, req.valid.body));
+  });
+
+  router.delete('/:id', validate({ params: idParams }), async (req, res) => {
+    res.json({ result: await removeCinema(db, req.valid.params.id) });
+  });
+
+  return router;
+}
