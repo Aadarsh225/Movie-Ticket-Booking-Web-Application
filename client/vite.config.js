@@ -8,6 +8,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     globals: true,
+    env: { VITE_CLERK_PUBLISHABLE_KEY: 'pk_test_unit' },
     setupFiles: './tests/setup.js',
   },
 });

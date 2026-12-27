@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
+import { clerk } from './clerk-mock.jsx';
 import ErrorPage from '../src/pages/ErrorPage.jsx';
 import { routes } from '../src/routes.jsx';
 
@@ -8,7 +9,10 @@ function open(path, table = routes) {
   render(<RouterProvider router={createMemoryRouter(table, { initialEntries: [path] })} />);
 }
 
+vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
+
 beforeEach(() => {
+  clerk.reset();
   window.scrollTo = vi.fn();
 });
 

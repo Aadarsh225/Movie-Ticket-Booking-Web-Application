@@ -202,7 +202,6 @@ payment events, and late payments.
 
 | Risk | Response |
 |---|---|
-| The project folder is in OneDrive, which can lock or sync `node_modules` | Recommended: move it to a path such as `C:\dev` before dependencies are installed |
 | Webhooks cannot reach localhost | Client callback and expiry check settle payments locally; the webhook itself is tested through a tunnel |
 | TMDB may be unreachable on some networks | Admins can also add movies by hand |
 

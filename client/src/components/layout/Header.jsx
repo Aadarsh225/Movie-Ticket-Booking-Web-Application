@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router';
+import AccountMenu from '../auth/AccountMenu.jsx';
 import { navigation } from './navigation.js';
 
 const linkClass = ({ isActive }) =>
@@ -11,20 +12,23 @@ export default function Header() {
 
   return (
     <header className="sticky top-0 z-40 bg-ink">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 px-4 py-2 sm:px-6">
-        <Link to="/" onClick={close} className="flex min-h-11 items-center font-display text-3xl font-extrabold">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-3 md:gap-x-6 px-4 py-2 sm:px-6">
+        <Link to="/" onClick={close} className="flex min-h-11 min-w-0 flex-1 items-center font-display text-2xl leading-none font-extrabold sm:text-3xl md:flex-none">
           Movie Ticket Booking
         </Link>
-        <button
-          type="button"
-          onClick={() => setOpen(!open)}
-          aria-expanded={open}
-          aria-controls="main-navigation"
-          className="min-h-11 rounded-md px-3 font-medium md:hidden"
-        >
-          {open ? 'Close' : 'Menu'}
-        </button>
-        <nav id="main-navigation" aria-label="Main" className={`${open ? 'block' : 'hidden'} w-full pb-2 md:block md:w-auto md:pb-0`}>
+        <div className="flex items-center gap-2 md:order-last">
+          <AccountMenu />
+          <button
+            type="button"
+            onClick={() => setOpen(!open)}
+            aria-expanded={open}
+            aria-controls="main-navigation"
+            className="min-h-11 rounded-md px-3 font-medium md:hidden"
+          >
+            {open ? 'Close' : 'Menu'}
+          </button>
+        </div>
+        <nav id="main-navigation" aria-label="Main" className={`${open ? 'block' : 'hidden'} w-full pb-2 md:ml-auto md:block md:w-auto md:pb-0`}>
           <ul className="flex flex-col md:flex-row md:gap-2">
             {navigation.map(({ to, label }) => (
               <li key={to}>

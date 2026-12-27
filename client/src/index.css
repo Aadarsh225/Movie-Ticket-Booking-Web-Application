@@ -1,3 +1,5 @@
+/* Clerk sits above our base styles and below utilities. */
+@layer theme, base, clerk, components, utilities;
 @import 'tailwindcss';
 @import '@fontsource-variable/sofia-sans';
 @import '@fontsource-variable/sofia-sans-extra-condensed';
