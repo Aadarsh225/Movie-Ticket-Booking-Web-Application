@@ -169,6 +169,13 @@
       "when": 1798389421981,
       "tag": "0023_messages",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798390125411,
+      "tag": "0024_cinema-facilities",
+      "breakpoints": true
     }
   ]
 }

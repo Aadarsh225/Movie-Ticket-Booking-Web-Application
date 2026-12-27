@@ -50,7 +50,7 @@ describe('layout changes', () => {
   });
 });
 
-const cinema = { id: 'k1', name: 'Regal', city: 'Cuttack', address: '2 River Road', isActive: true, screens: [{ id: 'c1', name: 'Screen 1', isActive: false }] };
+const cinema = { id: 'k1', name: 'Regal', city: 'Cuttack', address: '2 River Road', facilities: ['parking', 'lift'], isActive: true, screens: [{ id: 'c1', name: 'Screen 1', isActive: false }] };
 const saved = {
   id: 'c1',
   name: 'Screen 1',
@@ -75,8 +75,10 @@ test('cinemas are listed with their screens, and one can be edited', async () =>
   const dialog = within(screen.getByRole('dialog', { name: 'Edit cinema' }));
   fireEvent.change(dialog.getByLabelText('Name'), { target: { value: 'Regal East' } });
   await userEvent.click(dialog.getByLabelText('Open for booking'));
+  await userEvent.click(dialog.getByLabelText('Parking'));
+  await userEvent.click(dialog.getByLabelText('Hearing loop'));
   await userEvent.click(dialog.getByRole('button', { name: 'Save cinema' }));
-  expect(patch).toHaveBeenCalledWith('/admin/cinemas/k1', { name: 'Regal East', city: 'Cuttack', address: '2 River Road', isActive: false });
+  expect(patch).toHaveBeenCalledWith('/admin/cinemas/k1', { name: 'Regal East', city: 'Cuttack', address: '2 River Road', facilities: ['lift', 'hearing_loop'], isActive: false });
   expect(await screen.findByText('Regal East was saved.')).toBeInTheDocument();
 });
 

@@ -3,7 +3,7 @@ import { cinemas } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import { listCinemaShows } from './shows.js';
 
-const details = { id: cinemas.id, name: cinemas.name, city: cinemas.city, address: cinemas.address };
+const details = { id: cinemas.id, name: cinemas.name, city: cinemas.city, address: cinemas.address, facilities: cinemas.facilities };
 
 export const listCinemas = (db) => db.select(details).from(cinemas).where(eq(cinemas.isActive, true)).orderBy(asc(cinemas.city), asc(cinemas.name), asc(cinemas.id));
 

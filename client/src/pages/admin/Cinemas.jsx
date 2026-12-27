@@ -10,6 +10,7 @@ import Modal from '../../components/ui/Modal.jsx';
 import { EmptyState } from '../../components/ui/StateMessage.jsx';
 import { useToast } from '../../context/toast-context.js';
 import { api, fieldError } from '../../lib/api.js';
+import { facilities } from '../../lib/facilities.js';
 import { useApi } from '../../lib/useApi.js';
 import { useSubmit } from '../../lib/useSubmit.js';
 
@@ -19,8 +20,8 @@ function CinemaForm({ cinema, onSaved }) {
 
   async function save(event) {
     event.preventDefault();
-    const { isActive, ...text } = Object.fromEntries(new FormData(event.currentTarget));
-    const values = { ...text, isActive: Boolean(isActive) };
+    const data = new FormData(event.currentTarget);
+    const values = { name: data.get('name'), city: data.get('city'), address: data.get('address'), facilities: data.getAll('facilities'), isActive: data.has('isActive') };
     const saved = await submit(() => (cinema.id ? api.patch(`/admin/cinemas/${cinema.id}`, values) : api.post('/admin/cinemas', values)));
     if (saved) onSaved(saved);
   }
@@ -30,6 +31,14 @@ function CinemaForm({ cinema, onSaved }) {
       <Input label="Name" maxLength={100} {...field('name')} />
       <Input label="City" maxLength={100} {...field('city')} />
       <Input label="Address" maxLength={300} {...field('address')} />
+      <fieldset>
+        <legend className="font-medium">Facilities</legend>
+        <div className="grid sm:grid-cols-2">
+          {Object.entries(facilities).map(([value, label]) => (
+            <Checkbox key={value} label={label} name="facilities" value={value} defaultChecked={cinema.facilities?.includes(value)} />
+          ))}
+        </div>
+      </fieldset>
       <Checkbox label="Open for booking" name="isActive" defaultChecked={cinema.isActive ?? true} />
       {error && (
         <p role="alert" className="text-blush">
@@ -52,6 +61,7 @@ function CinemaCard({ cinema, onEdit, onDelete }) {
           <p className="mt-1 text-haze">
             {cinema.address}, {cinema.city}
           </p>
+          {cinema.facilities.length > 0 && <p className="mt-1 text-sm">{cinema.facilities.map((name) => facilities[name]).join(', ')}</p>}
           {!cinema.isActive && <p className="mt-1 text-marquee">Closed for booking</p>}
         </div>
         <div className="flex gap-2">

@@ -3,8 +3,10 @@ import Poster from '../components/movies/Poster.jsx';
 import ShowsByDay from '../components/movies/ShowsByDay.jsx';
 import ShowtimeLinks from '../components/movies/ShowtimeLinks.jsx';
 import Button from '../components/ui/Button.jsx';
+import MapLink from '../components/ui/MapLink.jsx';
 import Skeleton from '../components/ui/Skeleton.jsx';
 import { EmptyState, ErrorState } from '../components/ui/StateMessage.jsx';
+import { facilities } from '../lib/facilities.js';
 import { formatLanguage, formatRuntime } from '../lib/format.js';
 import { groupBy } from '../lib/groupBy.js';
 import { useApi } from '../lib/useApi.js';
@@ -61,16 +63,28 @@ export default function CinemaDetails() {
     <div className="mx-auto max-w-7xl px-4 pt-10 sm:px-6">
       <title>{`${cinema.name}, ${cinema.city} | Movie Ticket Booking`}</title>
       <h1 className="text-5xl font-extrabold sm:text-6xl">{cinema.name}</h1>
-      <p className="mt-3 mb-8 text-lg text-haze">
+      <p className="mt-3 text-lg text-haze">
         {cinema.address}, {cinema.city}
       </p>
-      {cinema.shows.length === 0 ? (
-        <p className="rounded-lg bg-midnight px-5 py-8 text-haze">No showtimes are open for booking here yet. Check back soon.</p>
-      ) : (
-        <ShowsByDay key={cinema.id} shows={cinema.shows}>
-          {(shows) => <Films shows={shows} />}
-        </ShowsByDay>
+      <MapLink place={`${cinema.name}, ${cinema.address}, ${cinema.city}`} />
+      {cinema.facilities.length > 0 && (
+        <ul aria-label="Facilities" className="mt-3 flex flex-wrap gap-2">
+          {cinema.facilities.map((name) => (
+            <li key={name} className="rounded-md bg-velvet px-3 py-1.5">
+              {facilities[name]}
+            </li>
+          ))}
+        </ul>
       )}
+      <div className="mt-8">
+        {cinema.shows.length === 0 ? (
+          <p className="rounded-lg bg-midnight px-5 py-8 text-haze">No showtimes are open for booking here yet. Check back soon.</p>
+        ) : (
+          <ShowsByDay key={cinema.id} shows={cinema.shows}>
+            {(shows) => <Films shows={shows} />}
+          </ShowsByDay>
+        )}
+      </div>
     </div>
   );
 }

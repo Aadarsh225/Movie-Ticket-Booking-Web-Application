@@ -1,0 +1,2 @@
+CREATE TYPE "public"."facility" AS ENUM('parking', 'lift', 'wheelchair', 'hearing_loop', 'food_court');--> statement-breakpoint
+ALTER TABLE "cinemas" ADD COLUMN "facilities" "facility"[] DEFAULT '{}' NOT NULL;

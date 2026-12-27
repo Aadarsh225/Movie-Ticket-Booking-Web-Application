@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import Select from '../components/ui/Select.jsx';
 import Skeleton from '../components/ui/Skeleton.jsx';
 import { EmptyState, ErrorState } from '../components/ui/StateMessage.jsx';
+import { facilities } from '../lib/facilities.js';
 import { useApi } from '../lib/useApi.js';
 import { cityOptions, useCity } from '../lib/useCity.js';
 
@@ -24,6 +25,7 @@ function CinemaList({ cinemas }) {
             <p className="mt-1 text-haze">
               {cinema.address}, {cinema.city}
             </p>
+            {cinema.facilities.length > 0 && <p className="mt-2 text-sm">{cinema.facilities.map((name) => facilities[name]).join(', ')}</p>}
           </li>
         ))}
       </ul>

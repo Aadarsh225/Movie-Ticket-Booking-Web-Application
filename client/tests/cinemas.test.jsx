@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { clerk } from './clerk-mock.jsx';
 import { httpError, mockApi, open, show } from './helpers.jsx';
@@ -10,8 +10,8 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-const regal = { id: 'k1', name: 'Regal', city: 'Cuttack', address: '1 Main Road' };
-const palace = { id: 'k2', name: 'Palace', city: 'Puri', address: '2 Sea Road' };
+const regal = { id: 'k1', name: 'Regal', city: 'Cuttack', address: '1 Main Road', facilities: ['parking', 'wheelchair'] };
+const palace = { id: 'k2', name: 'Palace', city: 'Puri', address: '2 Sea Road', facilities: [] };
 
 test('cinemas are listed and narrowed to a city, which also counts elsewhere', async () => {
   mockApi(() => ({ items: [regal, palace] }));
@@ -45,6 +45,8 @@ test('a cinema shows its films day by day', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Mon, 11 Jan' }));
   expect([films(), times()]).toEqual([['Paper Moons'], ['/shows/s3']]);
   expect(screen.getByRole('link', { name: 'Paper Moons' })).toHaveAttribute('href', '/movies/m2');
+  expect(within(screen.getByRole('list', { name: 'Facilities' })).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Parking', 'Wheelchair access']);
+  expect(screen.getByRole('link', { name: /Find it on the map/ })).toHaveAttribute('href', 'https://www.google.com/maps/search/?api=1&query=Regal%2C+1+Main+Road%2C+Cuttack');
 });
 
 test('a cinema without shows and an unknown cinema are explained', async () => {

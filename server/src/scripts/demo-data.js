@@ -34,12 +34,13 @@ export const demoCinemas = [
     name: 'Regal Riverside',
     city: 'Bhubaneswar',
     address: '12 Riverside Road',
+    facilities: ['parking', 'lift', 'wheelchair', 'food_court'],
     screens: [
       { name: 'Screen 1', rows: hall('ABCDEFGHJ', 16, [4, 13], (row) => (row > 7 ? 'recliner' : row > 4 ? 'premium' : 'standard')) },
       { name: 'Screen 2', rows: hall('ABCDEF', 12, [7], (row) => (row > 3 ? 'premium' : 'standard')) },
     ],
   },
-  { name: 'Galaxy House', city: 'Cuttack', address: '3 Station Square', screens: [{ name: 'Main Hall', rows: hall('ABCDEFGH', 14, [5, 10], (row) => (row > 6 ? 'recliner' : row > 3 ? 'premium' : 'standard')) }] },
+  { name: 'Galaxy House', city: 'Cuttack', address: '3 Station Square', facilities: ['parking'], screens: [{ name: 'Main Hall', rows: hall('ABCDEFGH', 14, [5, 10], (row) => (row > 6 ? 'recliner' : row > 3 ? 'premium' : 'standard')) }] },
 ];
 
 export const demoTimes = ['10:00', '13:30', '17:00', '20:30'];

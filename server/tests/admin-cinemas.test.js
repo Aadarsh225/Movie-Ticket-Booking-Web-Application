@@ -45,3 +45,12 @@ test('an empty cinema is deleted; one with screens is archived and stops selling
 test('customers are refused', async () => {
   await request(app).post('/api/admin/cinemas').set(as('customer')).send(input).expect(403);
 });
+
+test('facilities are saved, seen by customers and kept when something else changes', async () => {
+  const { body: cinema } = await send('post', '/cinemas', { ...input, facilities: ['lift', 'parking'] }).expect(201);
+  await send('patch', `/cinemas/${cinema.id}`, { name: 'Regal East' }).expect(200);
+  expect((await request(app).get(`/api/cinemas/${cinema.id}`).expect(200)).body.facilities).toEqual(['lift', 'parking']);
+  expect((await send('patch', `/cinemas/${cinema.id}`, { facilities: [] }).expect(200)).body.facilities).toEqual([]);
+  expect((await send('post', '/cinemas', input).expect(201)).body.facilities).toEqual([]);
+  for (const facilities of [['pool'], ['lift', 'lift'], 'lift']) await send('patch', `/cinemas/${cinema.id}`, { facilities }).expect(400);
+});

@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { facility } from '../../db/schema.js';
 import { validate } from '../../middleware/validate.js';
 import { createCinema, getCinema, listCinemas, removeCinema, updateCinema } from '../../services/admin/cinemas.js';
 import { idParams } from '../movies.js';
@@ -9,6 +10,10 @@ const cinemaFields = z.strictObject({
   name: z.string().trim().min(1).max(100),
   city: z.string().trim().min(1).max(100),
   address: z.string().trim().min(1).max(300),
+  facilities: z
+    .array(z.enum(facility.enumValues))
+    .refine((list) => new Set(list).size === list.length, 'A facility appears twice')
+    .optional(),
   isActive: z.boolean().optional(),
 });
 

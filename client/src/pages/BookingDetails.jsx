@@ -9,6 +9,7 @@ import { statuses } from '../components/bookings/status.js';
 import Poster from '../components/movies/Poster.jsx';
 import { categories } from '../components/seats/categories.js';
 import Button from '../components/ui/Button.jsx';
+import MapLink from '../components/ui/MapLink.jsx';
 import Modal from '../components/ui/Modal.jsx';
 import Skeleton from '../components/ui/Skeleton.jsx';
 import { EmptyState, ErrorState } from '../components/ui/StateMessage.jsx';
@@ -127,6 +128,7 @@ export default function BookingDetails() {
             <Fact label="Cinema">
               {booking.cinemaName}, {booking.screenName}, {booking.format}
               <span className="block font-normal text-haze">{booking.cinemaAddress}</span>
+              {booking.status === 'confirmed' && <MapLink place={`${booking.cinemaName}, ${booking.cinemaAddress}`} />}
             </Fact>
             <Fact label="Status">
               <span className={statuses[booking.status].color}>{statuses[booking.status].label}</span>

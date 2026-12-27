@@ -16,6 +16,8 @@ export const userRole = pgEnum('user_role', ['user', 'admin']);
 export const certificate = pgEnum('certificate', ['U', 'UA', 'UA 7+', 'UA 13+', 'UA 16+', 'A']);
 export const seatCategory = pgEnum('seat_category', ['standard', 'premium', 'recliner']);
 
+export const facility = pgEnum('facility', ['parking', 'lift', 'wheelchair', 'hearing_loop', 'food_court']);
+
 export const users = pgTable('users', {
   id: id(),
   clerkId: text().notNull().unique(),
@@ -64,6 +66,7 @@ export const cinemas = pgTable(
     name: text().notNull(),
     city: text().notNull(),
     address: text().notNull(),
+    facilities: facility().array().notNull().default([]),
     isActive: boolean().notNull().default(true),
     ...timestamps,
   },
