@@ -16,7 +16,7 @@ const sample = {
   startsAt: new Date(Date.now() + 24 * 60 * 60_000),
   cinemaName: 'Regal',
   screenName: 'Screen 1',
-  show: { format: '2D' },
+  show: { format: '2D', language: 'hi', subtitles: 'en' },
   cinemaAddress: '1 Main Road, Bhubaneswar',
   reference: 'TESTTEST',
   total: 40000,

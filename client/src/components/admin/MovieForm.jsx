@@ -1,13 +1,11 @@
 import { fieldError } from '../../lib/api.js';
 import { certificates } from '../../lib/certificates.js';
-import { formatLanguage } from '../../lib/format.js';
+import { languageOptions } from '../../lib/languages.js';
 import { useSubmit } from '../../lib/useSubmit.js';
 import Button from '../ui/Button.jsx';
 import Checkbox from '../ui/Checkbox.jsx';
 import Input from '../ui/Input.jsx';
 import Select from '../ui/Select.jsx';
-
-const languages = ['en', 'hi', 'or', 'bn', 'ta', 'te', 'ml', 'kn', 'mr', 'gu', 'pa', 'ur', 'ja', 'ko', 'fr', 'es'];
 
 const castLine = ({ name, character }) => (character ? `${name} as ${character}` : name);
 
@@ -52,7 +50,6 @@ function readForm(form, movie) {
 // `save` sends the values; `movie` holds the starting ones.
 export default function MovieForm({ movie = {}, save, onSaved }) {
   const { busy, error, submit } = useSubmit();
-  const known = languages.includes(movie.language ?? 'en') ? languages : [movie.language, ...languages];
   const field = (name) => ({ name, defaultValue: movie[name] ?? '', error: fieldError(error, name) });
 
   async function send(event) {
@@ -68,7 +65,7 @@ export default function MovieForm({ movie = {}, save, onSaved }) {
       <Input label="Overview" multiline rows={5} maxLength={3000} className="sm:col-span-2" {...field('overview')} />
       <Input label="Genres" hint="Separate with commas" className="sm:col-span-2" {...field('genres')} defaultValue={movie.genres?.join(', ')} />
       <Input label="Length in minutes" type="number" required min={1} max={600} {...field('runtime')} />
-      <Select label="Language" name="language" defaultValue={movie.language ?? 'en'} options={known.map((code) => [code, formatLanguage(code)])} />
+      <Select label="Language" name="language" defaultValue={movie.language ?? 'en'} options={languageOptions(movie.language)} />
       <Input label="Release date" type="date" required {...field('releaseDate')} />
       <Input label="Rating out of 10" type="number" min={0} max={10} step="any" {...field('rating')} />
       <Select label="Age rating" name="certificate" defaultValue={movie.certificate ?? ''} options={[['', 'Not known'], ...Object.entries(certificates).map(([mark, meaning]) => [mark, `${mark}, ${meaning}`])]} />

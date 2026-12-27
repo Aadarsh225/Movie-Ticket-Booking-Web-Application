@@ -129,6 +129,9 @@ export const shows = pgTable(
     // End of the show plus cleaning time; the next show may start here.
     screenFreeAt: instant().notNull(),
     format: showFormat().notNull().default('2D'),
+    // Codes such as hi. The language can differ from the film's own when it is dubbed; null means no subtitles.
+    language: text().notNull(),
+    subtitles: text(),
     standardPrice: integer().notNull(),
     premiumPrice: integer().notNull(),
     reclinerPrice: integer().notNull(),

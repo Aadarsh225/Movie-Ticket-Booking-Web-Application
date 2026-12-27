@@ -18,6 +18,7 @@ import { api, describeError } from '../lib/api.js';
 import { calendarFile } from '../lib/calendar.js';
 import { saveFile } from '../lib/download.js';
 import { formatPrice, formatShowDay, formatShowTime } from '../lib/format.js';
+import { describeVersion } from '../lib/formats.js';
 import { useApi } from '../lib/useApi.js';
 
 const headings = {
@@ -126,7 +127,7 @@ export default function BookingDetails() {
               <span className="tracking-wider">{booking.reference}</span>
             </Fact>
             <Fact label="Cinema">
-              {booking.cinemaName}, {booking.screenName}, {booking.format}
+              {booking.cinemaName}, {booking.screenName}, {describeVersion(booking)}
               <span className="block font-normal text-haze">{booking.cinemaAddress}</span>
               {booking.status === 'confirmed' && <MapLink place={`${booking.cinemaName}, ${booking.cinemaAddress}`} />}
             </Fact>

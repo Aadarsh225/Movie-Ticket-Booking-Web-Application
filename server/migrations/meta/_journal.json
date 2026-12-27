@@ -176,6 +176,13 @@
       "when": 1798390125411,
       "tag": "0024_cinema-facilities",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798390354207,
+      "tag": "0025_show-languages",
+      "breakpoints": true
     }
   ]
 }

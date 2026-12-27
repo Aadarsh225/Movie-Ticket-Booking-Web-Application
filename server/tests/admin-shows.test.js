@@ -225,3 +225,19 @@ test('the day plan has every open screen and shows that run past midnight', asyn
   expect(JSON.stringify(items)).not.toContain(cancelled.id);
   await send('get', '/shows/day?date=tomorrow').expect(400);
 });
+
+test('a show has the language of its film unless it is dubbed, and both languages are fixed once someone has booked', async () => {
+  expect((await create({ startsAt: minutesAfter(-200) }).expect(201)).body).toMatchObject({ language: 'en', subtitles: null });
+  for (const bad of [{ language: 'Hindi' }, { language: null }, { subtitles: '' }]) await create(bad).expect(400);
+  const { body: show } = await create({ language: 'hi', subtitles: 'en' }).expect(201);
+  expect((await request(app).get(`/api/shows/${show.id}`)).body).toMatchObject({ language: 'hi', subtitles: 'en', movie: { language: 'en' } });
+
+  const id = await book(show, 'asha', [seat.id]);
+  expect((await request(app).get(`/api/bookings/${id}`).set(as('asha'))).body).toMatchObject({ language: 'hi', subtitles: 'en' });
+  for (const change of [{ language: 'or' }, { subtitles: null }]) expect(codeOf(await send('patch', `/shows/${show.id}`, change).expect(409))).toBe('SHOW_HAS_BOOKINGS');
+  await send('patch', `/shows/${show.id}`, { format: '2D', language: 'hi', subtitles: 'en', prices }).expect(200);
+
+  await send('post', '/shows/repeat', { date: indianDate(START), days: 1 }).expect(201);
+  const copies = (await send('get', `/shows?date=${indianDate(minutesOn(1, 0))}`)).body.items;
+  expect(copies.find((copy) => copy.startsAt === minutesOn(1, 0).toISOString())).toMatchObject({ language: 'hi', subtitles: 'en' });
+});

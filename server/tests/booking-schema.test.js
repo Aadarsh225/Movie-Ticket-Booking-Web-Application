@@ -37,6 +37,7 @@ const show = (start, end, free, extra) => ({
   standardPrice: 20000,
   premiumPrice: 30000,
   reclinerPrice: 45000,
+  language: 'en',
   ...extra,
 });
 

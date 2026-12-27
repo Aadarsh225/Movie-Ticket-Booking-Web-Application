@@ -13,6 +13,7 @@ import Select from '../../components/ui/Select.jsx';
 import { useToast } from '../../context/toast-context.js';
 import { api } from '../../lib/api.js';
 import { formatPrice, formatShowDay, formatShowTime } from '../../lib/format.js';
+import { describeVersion } from '../../lib/formats.js';
 import { useApi } from '../../lib/useApi.js';
 import { useListParams } from '../../lib/useListParams.js';
 
@@ -78,7 +79,7 @@ export default function Shows() {
                     </td>
                     <td>
                       {show.movie.title}
-                      <span className="block text-sm text-haze">{show.format}</span>
+                      <span className="block text-sm text-haze">{describeVersion(show)}</span>
                     </td>
                     <td>
                       {show.cinema.name}, {show.screen.name}

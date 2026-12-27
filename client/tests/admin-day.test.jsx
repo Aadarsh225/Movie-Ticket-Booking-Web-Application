@@ -34,7 +34,7 @@ test('shows stand at their time, and the days can be stepped through', async () 
   // Midnight to 8 pm is 20 hours; the late show is cut off at midnight.
   expect(late).toHaveStyle({ left: '0%', width: '5%' });
   expect(evening).toHaveStyle({ left: '92.5%', width: '7.5%' });
-  expect(evening).toHaveTextContent('6:30 pm to 8:00 pm, 3D, 23 of 126 sold');
+  expect(evening).toHaveTextContent('6:30 pm to 8:00 pm, 3D, Hindi, English subtitles, 23 of 126 sold');
   expect(screen.getByText('No showtimes')).toBeInTheDocument();
 
   await userEvent.click(screen.getByRole('button', { name: 'Day after' }));

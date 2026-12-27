@@ -1,6 +1,7 @@
 import { api, fieldError } from '../../lib/api.js';
 import { formats } from '../../lib/formats.js';
 import { fromTimeField, toTimeField } from '../../lib/format.js';
+import { languageOptions } from '../../lib/languages.js';
 import { useApi } from '../../lib/useApi.js';
 import { useSubmit } from '../../lib/useSubmit.js';
 import { categories } from '../seats/categories.js';
@@ -13,7 +14,9 @@ function readPrices(data) {
   return Object.fromEntries(Object.keys(categories).map((category) => [category, Math.round(Number(data.get(category)) * 100)]));
 }
 
-// Time, format and price fields, with anything else the form needs placed above them.
+const readVersion = (data) => ({ format: data.get('format'), language: data.get('language') || undefined, subtitles: data.get('subtitles') || null });
+
+// Time, format, language and price fields, with anything else the form needs placed above them.
 function Fields({ show, children, onSubmit }) {
   const { busy, error, submit } = useSubmit();
 
@@ -27,6 +30,10 @@ function Fields({ show, children, onSubmit }) {
       {children}
       <Input label="Starts at (Indian time)" type="datetime-local" name="startsAt" required defaultValue={show && toTimeField(show.startsAt)} error={fieldError(error, 'startsAt')} />
       <Select label="Format" name="format" defaultValue={show?.format} options={formats.map((format) => [format, format])} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Select label="Language" name="language" defaultValue={show?.language} options={show ? languageOptions(show.language) : [['', "The film's own language"], ...languageOptions()]} />
+        <Select label="Subtitles" name="subtitles" defaultValue={show?.subtitles ?? ''} options={[['', 'None'], ...languageOptions(show?.subtitles)]} />
+      </div>
       <fieldset>
         <legend className="mb-1.5 font-medium">Prices in rupees</legend>
         <div className="grid grid-cols-3 gap-3">
@@ -53,7 +60,7 @@ export function NewShowForm({ onSaved }) {
   const cinemas = useApi('/admin/cinemas');
 
   async function save(data, submit) {
-    const values = { movieId: data.get('movieId'), screenId: data.get('screenId'), startsAt: fromTimeField(data.get('startsAt')), format: data.get('format'), prices: readPrices(data) };
+    const values = { movieId: data.get('movieId'), screenId: data.get('screenId'), startsAt: fromTimeField(data.get('startsAt')), ...readVersion(data), prices: readPrices(data) };
     const show = await submit(() => api.post('/admin/shows', values));
     if (show) onSaved();
   }
@@ -83,7 +90,7 @@ export function NewShowForm({ onSaved }) {
 
 export function EditShowForm({ show, onSaved }) {
   async function save(data, submit) {
-    const values = { format: data.get('format'), prices: readPrices(data) };
+    const values = { ...readVersion(data), prices: readPrices(data) };
     // An unchanged time is left out, because the time of a booked show may not change.
     if (data.get('startsAt') !== toTimeField(show.startsAt)) values.startsAt = fromTimeField(data.get('startsAt'));
     const saved = await submit(() => api.patch(`/admin/shows/${show.id}`, values));

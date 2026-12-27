@@ -26,6 +26,7 @@ export function factories(db) {
         standardPrice: 20000,
         premiumPrice: 30000,
         reclinerPrice: 45000,
+        language: movie.language,
         ...values,
       }),
     booking: (user, show, values) =>

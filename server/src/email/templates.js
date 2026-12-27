@@ -2,15 +2,19 @@ const day = new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', 
 const time = new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
 const rupees = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', trailingZeroDisplay: 'stripIfInteger' });
 
+const languages = new Intl.DisplayNames('en-IN', { type: 'language' });
+
 const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const escape = (value) => String(value).replace(/[&<>"']/g, (character) => entities[character]);
 
 function facts(booking) {
+  const { format, language, subtitles } = booking.show;
   const seats = booking.seats.map((seat) => seat.label).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
   return [
     ['Movie', booking.movieTitle],
     ['Showtime', `${day.format(booking.startsAt)}, ${time.format(booking.startsAt)}`],
-    ['Cinema', `${booking.cinemaName}, ${booking.screenName}, ${booking.show.format}`],
+    ['Cinema', `${booking.cinemaName}, ${booking.screenName}, ${format}`],
+    ['Language', `${languages.of(language)}${subtitles ? `, ${languages.of(subtitles)} subtitles` : ''}`],
     ['Address', booking.cinemaAddress],
     [seats.length === 1 ? 'Seat' : 'Seats', seats.join(', ')],
     ...(booking.snacks.length ? [['Snacks', booking.snacks.map(({ name, quantity }) => `${quantity} × ${name}`).join(', ')]] : []),

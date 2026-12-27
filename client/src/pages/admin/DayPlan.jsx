@@ -5,6 +5,7 @@ import Button from '../../components/ui/Button.jsx';
 import Input from '../../components/ui/Input.jsx';
 import { EmptyState } from '../../components/ui/StateMessage.jsx';
 import { formatShowTime, indianDate } from '../../lib/format.js';
+import { describeVersion } from '../../lib/formats.js';
 import { groupBy } from '../../lib/groupBy.js';
 import { useApi } from '../../lib/useApi.js';
 
@@ -22,7 +23,7 @@ function hoursOf(shows, midnight) {
 function ShowBlock({ show, hours }) {
   const percent = (from, to) => `${((to - from) / (hours.length * HOUR)) * 100}%`;
   const start = Math.max(time(show.startsAt), hours.start);
-  const details = `${formatShowTime(show.startsAt)} to ${formatShowTime(show.endsAt)}, ${show.format}, ${show.soldSeats} of ${show.seatCount} sold`;
+  const details = `${formatShowTime(show.startsAt)} to ${formatShowTime(show.endsAt)}, ${describeVersion(show)}, ${show.soldSeats} of ${show.seatCount} sold`;
   return (
     <li title={`${show.movie.title}, ${details}`} style={{ left: percent(hours.start, start), width: percent(start, time(show.endsAt)) }} className="absolute inset-y-0 overflow-hidden rounded-md border-l-4 border-marquee bg-velvet px-2 py-1.5">
       <span className="block truncate text-sm font-semibold">{show.movie.title}</span>

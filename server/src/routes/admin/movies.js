@@ -4,7 +4,7 @@ import { certificate } from '../../db/schema.js';
 import { validate } from '../../middleware/validate.js';
 import { createMovie, getAnyMovie, listAllMovies, removeMovie, updateMovie } from '../../services/admin/movies.js';
 import { idParams } from '../movies.js';
-import { pageQuery, patchOf } from './schemas.js';
+import { languageCode, pageQuery, patchOf } from './schemas.js';
 
 // Only web addresses: anything else, such as javascript:, would be unsafe as a link.
 const webUrl = z.url({ protocol: /^https?$/, error: 'Use a full web address, such as https://example.com' }).max(500).nullable();
@@ -15,7 +15,7 @@ const movieFields = z.strictObject({
   overview: z.string().trim().max(3000).optional(),
   genres: z.array(z.string().trim().min(1).max(50)).max(10).optional(),
   runtime: z.number().int().min(1).max(600),
-  language: z.string().regex(/^[a-z]{2,3}$/, 'Use a language code such as en or hi'),
+  language: languageCode,
   releaseDate: z.iso.date(),
   rating: z.number().min(0).max(10).nullable().optional(),
   certificate: z.enum(certificate.enumValues).nullable().optional(),

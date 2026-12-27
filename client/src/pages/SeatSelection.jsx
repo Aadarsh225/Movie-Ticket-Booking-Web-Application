@@ -13,6 +13,7 @@ import { useUser } from '../context/user-context.js';
 import { api, describeError } from '../lib/api.js';
 import { certificates } from '../lib/certificates.js';
 import { formatShowDay, formatShowTime } from '../lib/format.js';
+import { describeVersion } from '../lib/formats.js';
 import { useApi } from '../lib/useApi.js';
 
 const MAX_SEATS = 10;
@@ -106,7 +107,7 @@ function SeatSelectionForShow({ showId, path }) {
     );
   }
 
-  const { movie, cinema, screen, startsAt, format, prices } = show.data;
+  const { movie, cinema, screen, startsAt, prices } = show.data;
   const isSoldOut = !seats.data.items.some((seat) => seat.available);
   const selected = seats.data.items.filter((seat) => selectedIds.includes(seat.id));
 
@@ -122,7 +123,7 @@ function SeatSelectionForShow({ showId, path }) {
         {formatShowDay(startsAt)}, {formatShowTime(startsAt)}
       </p>
       <p className="text-haze">
-        {cinema.name}, {cinema.city}, {screen.name}, {format}
+        {cinema.name}, {cinema.city}, {screen.name}, {describeVersion(show.data)}
       </p>
       {movie.certificate === 'A' && <p className="mt-3 font-semibold text-marquee">Adults only. Everyone must be 18 or older and may be asked for proof of age.</p>}
       {movie.certificate?.startsWith('UA') && (
