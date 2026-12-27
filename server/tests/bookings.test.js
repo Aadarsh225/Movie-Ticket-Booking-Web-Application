@@ -38,6 +38,7 @@ test('details include seats and the time left, but no internal ids of the custom
   const booking = await held();
   const { body } = await get(`/${booking.id}`).expect(200);
   expect(body).toMatchObject({ reference: booking.reference, status: 'pending', total: 20000, seats: [{ label: 'A1', category: 'standard', price: 20000 }] });
+  expect(body.endsAt).toBe(future.endsAt.toISOString());
   expect(body.secondsLeft).toBeGreaterThan(3590);
   expect(body).not.toHaveProperty('userId');
 });

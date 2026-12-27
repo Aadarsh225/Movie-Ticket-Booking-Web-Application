@@ -83,15 +83,15 @@ export async function createBooking(db, user, { showId, seatIds }) {
 }
 
 // An unpaid booking counts as expired the moment its time is up, even before the clean-up job has run.
-export function present({ payments, promo, ...booking }) {
+export function present({ payments, promo, show, ...booking }) {
   const secondsLeft = Math.max(0, Math.ceil((booking.expiresAt - Date.now()) / 1000));
   const live = booking.status === 'pending' && secondsLeft > 0;
   const refunds = payments.filter((payment) => payment.refundRequestedAt);
   const refund = refunds.length === 0 ? null : refunds.every((payment) => payment.status === 'refunded') ? 'done' : 'due';
-  return { ...booking, promoCode: promo?.code ?? null, refund, canCancel: live || isRefundable(booking), status: booking.status === 'pending' && !live ? 'expired' : booking.status, secondsLeft: live ? secondsLeft : 0 };
+  return { ...booking, endsAt: show.endsAt, promoCode: promo?.code ?? null, refund, canCancel: live || isRefundable(booking), status: booking.status === 'pending' && !live ? 'expired' : booking.status, secondsLeft: live ? secondsLeft : 0 };
 }
 
-export const bookingView = { columns: { userId: false, promoCodeId: false, updatedAt: false, confirmationSentAt: false, reminderSentAt: false, cancellationSentAt: false }, with: { promo: { columns: { code: true } }, seats: { columns: { label: true, category: true, price: true } }, payments: { columns: { status: true, refundRequestedAt: true } } } };
+export const bookingView = { columns: { userId: false, promoCodeId: false, updatedAt: false, confirmationSentAt: false, reminderSentAt: false, cancellationSentAt: false }, with: { show: { columns: { endsAt: true } }, promo: { columns: { code: true } }, seats: { columns: { label: true, category: true, price: true } }, payments: { columns: { status: true, refundRequestedAt: true } } } };
 
 export async function getBooking(db, user, id) {
   const booking = await db.query.bookings.findFirst({ where: and(eq(bookings.id, id), eq(bookings.userId, user.id)), ...bookingView });

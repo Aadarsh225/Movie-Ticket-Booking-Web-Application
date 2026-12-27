@@ -13,6 +13,8 @@ import Skeleton from '../components/ui/Skeleton.jsx';
 import { EmptyState, ErrorState } from '../components/ui/StateMessage.jsx';
 import { useToast } from '../context/toast-context.js';
 import { api, describeError } from '../lib/api.js';
+import { calendarFile } from '../lib/calendar.js';
+import { saveFile } from '../lib/download.js';
 import { formatPrice, formatShowDay, formatShowTime } from '../lib/format.js';
 import { useApi } from '../lib/useApi.js';
 
@@ -171,6 +173,11 @@ export default function BookingDetails() {
         {booking.status === 'confirmed' && (
           <Button variant="secondary" onClick={() => window.print()}>
             Print ticket
+          </Button>
+        )}
+        {booking.status === 'confirmed' && new Date(booking.startsAt) > new Date() && (
+          <Button variant="secondary" onClick={() => saveFile(`booking-${booking.reference}.ics`, 'text/calendar', calendarFile(booking, `${window.location.origin}/bookings/${booking.id}`))}>
+            Add to calendar
           </Button>
         )}
         {booking.status === 'pending' && (

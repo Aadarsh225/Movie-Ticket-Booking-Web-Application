@@ -285,6 +285,7 @@ export const watchlist = pgTable(
 
 export const bookingRelations = relations(bookings, ({ one, many }) => ({
   user: one(users, { fields: [bookings.userId], references: [users.id] }),
+  show: one(shows, { fields: [bookings.showId], references: [shows.id] }),
   seats: many(bookingSeats),
   promo: one(promoCodes, { fields: [bookings.promoCodeId], references: [promoCodes.id] }),
   payments: many(payments),
