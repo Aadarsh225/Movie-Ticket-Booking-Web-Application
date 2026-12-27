@@ -19,7 +19,7 @@ export default function Footer() {
         </div>
         <nav aria-label="Footer">
           <ul className="flex flex-wrap gap-x-6">
-            {navigation.map(({ to, label }) => (
+            {[...navigation, { to: '/help', label: 'Help' }].map(({ to, label }) => (
               <li key={to}>
                 <Link to={to} className="flex min-h-11 items-center hover:text-screen">
                   {label}

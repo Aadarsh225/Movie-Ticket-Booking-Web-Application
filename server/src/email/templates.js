@@ -22,7 +22,7 @@ function facts(booking) {
 function compose({ subject, name, intro, rows, url, action = 'Open your ticket', closing }) {
   const text = [`Hello ${name},`, intro, rows.map(([label, value]) => `${label}: ${value}`).join('\n'), `${action}: ${url}`, closing].join('\n\n');
   const cells = rows
-    .map(([label, value]) => `<tr><th scope="row" style="padding:6px 16px 6px 0;text-align:left;vertical-align:top;font-weight:normal;color:#51607f">${escape(label)}</th><td style="padding:6px 0;font-weight:bold">${escape(value)}</td></tr>`)
+    .map(([label, value]) => `<tr><th scope="row" style="padding:6px 16px 6px 0;text-align:left;vertical-align:top;font-weight:normal;color:#51607f">${escape(label)}</th><td style="padding:6px 0;font-weight:bold;white-space:pre-line">${escape(value)}</td></tr>`)
     .join('');
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${escape(subject)}</title></head>
 <body style="margin:0;padding:24px;background:#ffffff;color:#0a1228;font:16px/1.5 Arial,sans-serif"><div style="max-width:560px;margin:0 auto">
@@ -96,6 +96,21 @@ export function reviewRequestEmail(booking, url) {
     url,
     action: 'Rate the film',
     closing: 'You get this email once for each film. Your review shows only your first name.',
+  });
+}
+
+export function answerEmail({ message, user }, url) {
+  return compose({
+    subject: 'An answer to your message',
+    name: user.name,
+    intro: 'Thank you for writing to us. Here is our answer.',
+    rows: [
+      ['Your message', message.text],
+      ['Our answer', message.answer],
+    ],
+    url,
+    action: 'Open your messages',
+    closing: 'If you have another question, send us a new message on the same page.',
   });
 }
 

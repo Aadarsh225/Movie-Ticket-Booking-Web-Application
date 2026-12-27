@@ -348,6 +348,23 @@ export const seatAlerts = pgTable(
   (table) => [primaryKey({ columns: [table.userId, table.showId] }), index().on(table.showId)],
 );
 
+// Questions from customers, each with at most one answer from staff.
+export const messages = pgTable(
+  'messages',
+  {
+    id: id(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    text: text().notNull(),
+    answer: text(),
+    answeredAt: instant(),
+    answerSentAt: instant(),
+    ...timestamps,
+  },
+  (table) => [index().on(table.userId, table.createdAt), check('messages_answer_has_time', sql`(${table.answer} is null) = (${table.answeredAt} is null)`)],
+);
+
 // At most one row: the message that every visitor sees above the page.
 export const notice = pgTable(
   'notice',

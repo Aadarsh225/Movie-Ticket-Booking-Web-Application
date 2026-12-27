@@ -1,0 +1,83 @@
+import { useState } from 'react';
+import AdminPage from '../../components/admin/AdminPage.jsx';
+import Loaded from '../../components/admin/Loaded.jsx';
+import Button from '../../components/ui/Button.jsx';
+import Input from '../../components/ui/Input.jsx';
+import Modal from '../../components/ui/Modal.jsx';
+import Pagination from '../../components/ui/Pagination.jsx';
+import { useToast } from '../../context/toast-context.js';
+import { api, fieldError } from '../../lib/api.js';
+import { formatShowDay, formatShowTime } from '../../lib/format.js';
+import { useApi } from '../../lib/useApi.js';
+import { useListParams } from '../../lib/useListParams.js';
+import { useSubmit } from '../../lib/useSubmit.js';
+
+function AnswerForm({ message, onSaved }) {
+  const { busy, error, submit } = useSubmit();
+
+  async function save(event) {
+    event.preventDefault();
+    const text = new FormData(event.currentTarget).get('text');
+    if (await submit(() => api.put(`/admin/messages/${message.id}/answer`, { text }))) onSaved();
+  }
+
+  return (
+    <form onSubmit={save} className="space-y-4">
+      <p className="max-h-48 overflow-y-auto break-words whitespace-pre-line text-haze">{message.text}</p>
+      <Input label="Answer" name="text" multiline rows={6} required maxLength={2000} hint="The customer gets it by email. It cannot be changed afterwards." error={fieldError(error, 'text') ?? error?.message} />
+      <Button type="submit" loading={busy}>
+        Send answer
+      </Button>
+    </form>
+  );
+}
+
+export default function Messages() {
+  const { page, query, goTo } = useListParams([]);
+  const messages = useApi(`/admin/messages?${query}`);
+  const notify = useToast();
+  const [chosen, setChosen] = useState(null);
+
+  function finish() {
+    setChosen(null);
+    notify('The answer was sent.');
+    messages.reload();
+  }
+
+  return (
+    <AdminPage title="Messages">
+      <Loaded request={messages}>
+        {({ items, pages, waiting }) =>
+          items.length === 0 ? (
+            <p className="text-haze">No customer has written yet.</p>
+          ) : (
+            <>
+              <p className="mb-4">{waiting === 0 ? 'Every message is answered.' : `${waiting} waiting for an answer`}</p>
+              <ul className="space-y-4">
+                {items.map((message) => (
+                  <li key={message.id} className="rounded-xl bg-midnight p-5">
+                    <p className="text-sm break-words text-haze">
+                      {message.user.name}, {message.user.email}, {formatShowDay(message.createdAt)}, {formatShowTime(message.createdAt)}
+                    </p>
+                    <p className="mt-2 break-words whitespace-pre-line">{message.text}</p>
+                    {message.answer ? (
+                      <p className="mt-4 border-l-4 border-marquee pl-4 break-words whitespace-pre-line">{message.answer}</p>
+                    ) : (
+                      <Button className="mt-4" aria-label={`Answer ${message.user.name}`} onClick={() => setChosen(message)}>
+                        Answer
+                      </Button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              <Pagination page={page} pages={pages} onChange={goTo} />
+            </>
+          )
+        }
+      </Loaded>
+      <Modal open={Boolean(chosen)} title={`Answer ${chosen?.user.name}`} onClose={() => setChosen(null)}>
+        {chosen && <AnswerForm message={chosen} onSaved={finish} />}
+      </Modal>
+    </AdminPage>
+  );
+}

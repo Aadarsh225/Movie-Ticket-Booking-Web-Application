@@ -1,7 +1,7 @@
 import { and, asc, eq, exists, gt, isNotNull, isNull, lt, lte, notExists, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
-import { bookings, movies, payments, reviews, seatAlerts, shows, users, watchlist } from '../db/schema.js';
-import { cancellationEmail, confirmationEmail, openingEmail, reminderEmail, reviewRequestEmail, seatsFreeEmail } from '../email/templates.js';
+import { bookings, messages, movies, payments, reviews, seatAlerts, shows, users, watchlist } from '../db/schema.js';
+import { answerEmail, cancellationEmail, confirmationEmail, openingEmail, reminderEmail, reviewRequestEmail, seatsFreeEmail } from '../email/templates.js';
 import { alertOf, listAlertsDue } from './alerts.js';
 import { hasUpcomingShow } from './movies.js';
 import { listMovieShows } from './shows.js';
@@ -101,7 +101,19 @@ export function createEmails({ db, mailer, siteUrl }) {
     );
   }
 
-  // Tells customers that a film they saved can now be booked. Returns how many have to be tried again.
+  // `describe` gives four things for each row: `claim`, a query that returns nothing if another run was faster, then what to log, write and undo.
+  // Returns how many have to be tried again.
+  async function sendEach(rows, describe) {
+    let failed = 0;
+    for (const row of rows) {
+      const { claim, what, write, undo } = describe(row);
+      const [claimed] = await claim;
+      if (claimed && !(await deliver(what, write, () => undo(claimed)))) failed += 1;
+    }
+    return failed;
+  }
+
+  // Tells customers that a film they saved can now be booked.
   async function announceOpenings() {
     const waiting = await db
       .select({ movie: { id: movies.id, title: movies.title }, user: { id: users.id, name: users.name, email: users.email } })
@@ -111,35 +123,38 @@ export function createEmails({ db, mailer, siteUrl }) {
       .where(and(watchlist.awaitsOpening, eq(movies.isActive, true), hasUpcomingShow(db)))
       .orderBy(asc(watchlist.createdAt))
       .limit(BATCH);
-    let failed = 0;
-    for (const { movie, user } of waiting) {
+    return sendEach(waiting, ({ movie, user }) => {
       const entry = and(eq(watchlist.userId, user.id), eq(watchlist.movieId, movie.id));
-      const [claimed] = await db.update(watchlist).set({ awaitsOpening: false }).where(and(entry, watchlist.awaitsOpening)).returning({ movieId: watchlist.movieId });
-      if (!claimed) continue;
-      const sent = await deliver(
-        `the opening of film ${movie.id}`,
-        async () => ({ to: user.email, ...openingEmail({ movie, user, shows: await listMovieShows(db, movie.id) }, `${siteUrl}/movies/${movie.id}`) }),
-        () => db.update(watchlist).set({ awaitsOpening: true }).where(entry),
-      );
-      if (!sent) failed += 1;
-    }
-    return failed;
+      return {
+        claim: db.update(watchlist).set({ awaitsOpening: false }).where(and(entry, watchlist.awaitsOpening)).returning({ movieId: watchlist.movieId }),
+        what: `the opening of film ${movie.id}`,
+        write: async () => ({ to: user.email, ...openingEmail({ movie, user, shows: await listMovieShows(db, movie.id) }, `${siteUrl}/movies/${movie.id}`) }),
+        undo: () => db.update(watchlist).set({ awaitsOpening: true }).where(entry),
+      };
+    });
   }
 
-  // Tells customers that a sold-out show has a free seat again. Returns how many have to be tried again.
+  // Tells customers that a sold-out show has a free seat again.
   async function announceFreeSeats() {
-    let failed = 0;
-    for (const { show, user } of await listAlertsDue(db, BATCH)) {
-      const [claimed] = await db.delete(seatAlerts).where(alertOf(user.id, show.id)).returning();
-      if (!claimed) continue;
-      const sent = await deliver(
-        `free seats in show ${show.id}`,
-        async () => ({ to: user.email, ...seatsFreeEmail({ show, user }, `${siteUrl}/shows/${show.id}`) }),
-        () => db.insert(seatAlerts).values(claimed).onConflictDoNothing(),
-      );
-      if (!sent) failed += 1;
-    }
-    return failed;
+    return sendEach(await listAlertsDue(db, BATCH), ({ show, user }) => ({
+      claim: db.delete(seatAlerts).where(alertOf(user.id, show.id)).returning(),
+      what: `free seats in show ${show.id}`,
+      write: async () => ({ to: user.email, ...seatsFreeEmail({ show, user }, `${siteUrl}/shows/${show.id}`) }),
+      undo: (alert) => db.insert(seatAlerts).values(alert).onConflictDoNothing(),
+    }));
+  }
+
+  // Sends the answers of staff to the customers who asked.
+  async function sendAnswers() {
+    // After a day the customer has long seen the answer on the site.
+    const due = and(isNull(messages.answerSentAt), gt(messages.answeredAt, new Date(Date.now() - 24 * HOUR)));
+    const found = await db.select({ message: messages, user: { name: users.name, email: users.email } }).from(messages).innerJoin(users, eq(users.id, messages.userId)).where(due).orderBy(messages.answeredAt).limit(BATCH);
+    return sendEach(found, ({ message, user }) => ({
+      claim: db.update(messages).set({ answerSentAt: new Date() }).where(and(eq(messages.id, message.id), due)).returning({ id: messages.id }),
+      what: `message ${message.id}`,
+      write: async () => ({ to: user.email, ...answerEmail({ message, user }, `${siteUrl}/help`) }),
+      undo: () => db.update(messages).set({ answerSentAt: null }).where(eq(messages.id, message.id)),
+    }));
   }
 
   // Sends everything that is due and returns how many emails have to be tried again.
@@ -152,7 +167,7 @@ export function createEmails({ db, mailer, siteUrl }) {
       const found = await db.select({ id: bookings.id }).from(bookings).where(due).orderBy(bookings.id).limit(BATCH);
       for (const { id } of found) if (!(await sendOne(kind, id, due))) failed += 1;
     }
-    return failed + (await announceOpenings()) + (await announceFreeSeats());
+    return failed + (await announceOpenings()) + (await announceFreeSeats()) + (await sendAnswers());
   }
 
   return {

@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import AdminPage from '../../components/admin/AdminPage.jsx';
 import Loaded from '../../components/admin/Loaded.jsx';
 import NoticeForm from '../../components/admin/NoticeForm.jsx';
@@ -22,8 +23,16 @@ export default function Overview() {
   const stats = useApi('/admin/reports/stats');
   const shows = useApi(`/admin/shows?date=${indianDate(new Date())}&limit=100`);
   const notice = useApi('/notice');
+  const waiting = useApi('/admin/messages').data?.waiting;
   return (
     <AdminPage title="Overview">
+      {waiting > 0 && (
+        <p className="mb-6">
+          <Link to="/admin/messages" className="inline-flex min-h-11 items-center font-semibold text-marquee underline underline-offset-4">
+            {waiting === 1 ? '1 customer message is waiting for an answer' : `${waiting} customer messages are waiting for an answer`}
+          </Link>
+        </p>
+      )}
       <Loaded request={stats}>
         {(data) => (
           <>

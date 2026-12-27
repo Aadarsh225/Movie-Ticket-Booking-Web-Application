@@ -213,6 +213,9 @@ export default function BookingDetails() {
           </Button>
         )}
         {(booking.status === 'expired' || booking.status === 'cancelled') && !booking.showCancelled && new Date(booking.startsAt) > new Date() && <Button to={showPath}>Choose seats again</Button>}
+        <Button variant="quiet" to={`/help?${new URLSearchParams({ booking: booking.reference })}`}>
+          Get help
+        </Button>
       </div>
 
       <PaymentDialog open={paying && booking.status === 'pending'} booking={booking} onClose={closePayment} onSettled={finishPayment} />

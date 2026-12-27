@@ -1,0 +1,77 @@
+import request from 'supertest';
+import { afterAll, beforeEach, expect, test, vi } from 'vitest';
+import { messages } from '../src/db/schema.js';
+import { createEmails } from '../src/services/emails.js';
+import { factories } from './factories.js';
+import { adminClient, as, testApp } from './test-app.js';
+import { connectTestDb } from './test-db.js';
+
+const { pool, db, reset } = connectTestDb();
+const make = factories(db);
+afterAll(() => pool.end());
+
+let mailer, app, admin;
+beforeEach(async () => {
+  await reset();
+  await make.user({ clerkId: 'boss', role: 'admin' });
+  mailer = { send: vi.fn(async () => {}) };
+  app = testApp({ db, mailer });
+  admin = adminClient(app);
+});
+
+const write = (text, who = 'asha') => request(app).post('/api/messages').set(as(who)).send({ text });
+const own = async (who) => (await request(app).get('/api/messages').set(as(who)).expect(200)).body.items;
+
+test('a question is answered once, and the customer gets the answer by email and on the site', async () => {
+  const { body: message } = await write(' Is there <b>parking</b>? ').expect(201);
+  expect(message).toMatchObject({ text: 'Is there <b>parking</b>?', answer: null });
+  expect((await admin('get', '/messages').expect(200)).body).toMatchObject({ waiting: 1, items: [{ id: message.id, user: { email: 'asha@example.com' } }] });
+
+  const answers = await Promise.all(['Yes,\nbehind the cinema.', 'No.'].map((text) => admin('put', `/messages/${message.id}/answer`, { text })));
+  expect(answers.map((response) => response.status).sort()).toEqual([200, 409]);
+  const [saved] = await own('asha');
+  expect(saved.answer).toBe(answers.find((response) => response.status === 200).body.answer);
+  await vi.waitFor(() => expect(mailer.send).toHaveBeenCalled());
+  await createEmails({ db, mailer, siteUrl: 'https://site.example' }).sendDue();
+  expect(mailer.send).toHaveBeenCalledTimes(1);
+  const [[mail]] = mailer.send.mock.calls;
+  expect(mail).toMatchObject({ to: 'asha@example.com', subject: 'An answer to your message' });
+  expect(mail.text).toContain(`Our answer: ${saved.answer}`);
+  expect(mail.html).toContain('Is there &lt;b&gt;parking&lt;/b&gt;?');
+  expect((await admin('get', '/messages')).body.waiting).toBe(0);
+});
+
+test('messages are private, and open ones come first for staff', async () => {
+  const { body: first } = await write('First').expect(201);
+  await write('Second', 'ravi').expect(201);
+  await admin('put', `/messages/${first.id}/answer`, { text: 'Done' }).expect(200);
+  await write('Third').expect(201);
+  expect((await own('ravi')).map((message) => message.text)).toEqual(['Second']);
+  expect((await own('asha')).map((message) => message.text)).toEqual(['Third', 'First']);
+  expect(Object.keys((await own('ravi'))[0]).sort()).toEqual(['answer', 'answeredAt', 'createdAt', 'id', 'text']);
+  expect((await admin('get', '/messages')).body.items.map((message) => message.text)).toEqual(['Second', 'Third', 'First']);
+  await request(app).get('/api/admin/messages').set(as('asha')).expect(403);
+  await request(app).put(`/api/admin/messages/${first.id}/answer`).set(as('asha')).send({ text: 'Hi' }).expect(403);
+  await request(app).get('/api/messages').expect(401);
+});
+
+test('empty and unknown messages are refused, and nobody can flood the staff', async () => {
+  await write('  ').expect(400);
+  await admin('put', '/messages/00000000-0000-4000-8000-000000000000/answer', { text: 'Hi' }).expect(404);
+  const user = await make.user({ clerkId: 'meera' });
+  await db.insert(messages).values(Array.from({ length: 4 }, () => ({ userId: user.id, text: 'Hello' })));
+  const answers = await Promise.all([1, 2, 3].map(() => write('Hello', 'meera')));
+  expect(answers.map((response) => response.status).sort()).toEqual([201, 409, 409]);
+});
+
+test('an answer that could not be sent is tried again', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const { body: message } = await write('Hello').expect(201);
+  await adminClient(testApp({ db }))('put', `/messages/${message.id}/answer`, { text: 'Hi' }).expect(200);
+  mailer.send.mockRejectedValueOnce(new Error('mail server is down'));
+  const emails = createEmails({ db, mailer, siteUrl: 'https://site.example' });
+  expect(await emails.sendDue()).toBe(1);
+  expect(await emails.sendDue()).toBe(0);
+  expect(mailer.send).toHaveBeenCalledTimes(2);
+  log.mockRestore();
+});

@@ -116,7 +116,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T87** Offers for customers. *Check: only codes marked as public are shown, and only while they work.*
 - [x] **T88** Show formats such as 3D and IMAX. *Check: seen before booking and on the ticket; fixed once someone has booked.*
 - [x] **T89** Email asking for a review the day after the show. *Check: once for each film; not after a review or a cancelled booking.*
-- [ ] **T90** Help messages with answers from staff. *Check: private to each customer; answered once; the answer is emailed.*
+- [x] **T90** Help messages with answers from staff. *Check: private to each customer; answered once; the answer is emailed.*
 - [ ] **T91** Day plan of every screen. *Check: Indian day; includes shows that run past midnight and screens without shows.*
 - [ ] **T92** Recently viewed films. *Check: kept only on the device; can be cleared; works when storage is blocked.*
 

@@ -7,6 +7,7 @@ import Bookings from './pages/Bookings.jsx';
 import CinemaDetails from './pages/CinemaDetails.jsx';
 import Cinemas from './pages/Cinemas.jsx';
 import ErrorPage from './pages/ErrorPage.jsx';
+import Help from './pages/Help.jsx';
 import Home from './pages/Home.jsx';
 import MovieDetails from './pages/MovieDetails.jsx';
 import Movies from './pages/Movies.jsx';
@@ -48,6 +49,7 @@ export const routes = [
                 children: [
                   { path: 'profile/*', element: <Profile /> },
                   { path: 'watchlist', element: <Watchlist /> },
+                  { path: 'help', element: <Help /> },
                   { path: 'bookings', element: <Bookings /> },
                   { path: 'bookings/:id', element: <BookingDetails /> },
                 ],
@@ -69,6 +71,7 @@ export const routes = [
                       { path: 'screens/:id', lazy: page(() => import('./pages/admin/Screens.jsx'), 'EditScreen') },
                       { path: 'shows', lazy: page(() => import('./pages/admin/Shows.jsx')) },
                       { path: 'bookings', lazy: page(() => import('./pages/admin/Bookings.jsx')) },
+                      { path: 'messages', lazy: page(() => import('./pages/admin/Messages.jsx')) },
                       { path: 'snacks', lazy: page(() => import('./pages/admin/Snacks.jsx')) },
                       { path: 'promos', lazy: page(() => import('./pages/admin/Promos.jsx')) },
                       { path: 'users', lazy: page(() => import('./pages/admin/Users.jsx')) },
