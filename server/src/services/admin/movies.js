@@ -1,0 +1,42 @@
+import { and, count, desc, eq, ilike } from 'drizzle-orm';
+import { deleteOrArchive, refuse, UNIQUE_VIOLATION } from '../../db/errors.js';
+import { movies } from '../../db/schema.js';
+import { HttpError } from '../../errors.js';
+import { containsPattern } from '../search.js';
+
+const notFound = () => new HttpError(404, 'MOVIE_NOT_FOUND', 'This movie does not exist.');
+const unique = (query) => refuse(UNIQUE_VIOLATION, query, 409, 'MOVIE_EXISTS', 'This TMDB movie has already been added.');
+
+export async function listAllMovies(db, { q, page, limit }) {
+  const where = and(q ? ilike(movies.title, containsPattern(q)) : undefined);
+  const [items, [{ total }]] = await Promise.all([
+    db.select().from(movies).where(where).orderBy(desc(movies.createdAt), movies.id).limit(limit).offset((page - 1) * limit),
+    db.select({ total: count() }).from(movies).where(where),
+  ]);
+  return { items, page, pages: Math.ceil(total / limit), total };
+}
+
+export async function getAnyMovie(db, id) {
+  const movie = await db.query.movies.findFirst({ where: eq(movies.id, id) });
+  if (!movie) throw notFound();
+  return movie;
+}
+
+export async function createMovie(db, values) {
+  const [movie] = await unique(db.insert(movies).values(values).returning());
+  return movie;
+}
+
+export async function updateMovie(db, id, values) {
+  const [movie] = await unique(db.update(movies).set(values).where(eq(movies.id, id)).returning());
+  if (!movie) throw notFound();
+  return movie;
+}
+
+export async function removeMovie(db, id) {
+  await getAnyMovie(db, id);
+  return deleteOrArchive(
+    () => db.delete(movies).where(eq(movies.id, id)),
+    () => db.update(movies).set({ isActive: false, isFeatured: false }).where(eq(movies.id, id)),
+  );
+}

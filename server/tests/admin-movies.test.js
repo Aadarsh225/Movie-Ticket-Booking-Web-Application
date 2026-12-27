@@ -1,0 +1,63 @@
+import request from 'supertest';
+import { afterAll, beforeEach, expect, test } from 'vitest';
+import { factories } from './factories.js';
+import { adminClient, as, testApp } from './test-app.js';
+import { connectTestDb } from './test-db.js';
+
+const { pool, db, reset } = connectTestDb();
+const make = factories(db);
+const app = testApp({ db });
+const send = adminClient(app);
+beforeEach(async () => {
+  await reset();
+  await make.user({ clerkId: 'boss', role: 'admin' });
+});
+afterAll(() => pool.end());
+
+const input = { title: 'Night Train', runtime: 120, language: 'hi', releaseDate: '2026-12-01' };
+
+test('a movie can be added, changed and seen by customers', async () => {
+  const { body: movie } = await send('post', '/movies', { ...input, genres: ['Drama'], trailerUrl: 'https://video.example/1' }).expect(201);
+  const { body: changed } = await send('patch', `/movies/${movie.id}`, { isFeatured: true, title: ' Day Train ' }).expect(200);
+  expect(changed).toMatchObject({ title: 'Day Train', isFeatured: true, genres: ['Drama'], runtime: 120, trailerUrl: 'https://video.example/1' });
+  const { body } = await request(app).get('/api/movies?section=featured').expect(200);
+  expect(body.items.map((item) => item.title)).toEqual(['Day Train']);
+});
+
+test.each([
+  ['a missing title', { title: undefined }],
+  ['no running time', { runtime: 0 }],
+  ['an impossible date', { releaseDate: '2026-02-30' }],
+  ['a script address', { trailerUrl: 'javascript:alert(1)' }],
+  ['a script in the cast', { cast: [{ name: 'A', character: null, imageUrl: 'data:text/html,x' }] }],
+  ['an unknown field', { id: 'x' }],
+])('%s is refused', async (name, change) => {
+  await send('post', '/movies', { ...input, ...change }).expect(400);
+});
+
+test('an empty change and an unknown movie are refused', async () => {
+  const movie = await make.movie();
+  await send('patch', `/movies/${movie.id}`, {}).expect(400);
+  const missing = '/movies/00000000-0000-4000-8000-000000000000';
+  await send('patch', missing, { title: 'X' }).expect(404);
+  await send('delete', missing).expect(404);
+});
+
+test('an unused movie is deleted; one with showtimes is archived and hidden', async () => {
+  const unused = await make.movie();
+  const used = await make.movie({ isFeatured: true });
+  await make.show(used, await make.screen(await make.cinema()));
+  expect((await send('delete', `/movies/${unused.id}`).expect(200)).body.result).toBe('deleted');
+  expect((await send('delete', `/movies/${used.id}`).expect(200)).body.result).toBe('archived');
+  expect((await send('get', '/movies').expect(200)).body.items).toMatchObject([{ id: used.id, isActive: false, isFeatured: false }]);
+  expect((await request(app).get('/api/movies')).body.total).toBe(0);
+});
+
+test('customers cannot use any of these addresses', async () => {
+  const movie = await make.movie();
+  for (const [method, path] of [['get', ''], ['post', ''], ['get', `/${movie.id}`], ['patch', `/${movie.id}`], ['delete', `/${movie.id}`]]) {
+    await request(app)[method](`/api/admin/movies${path}`).set(as('customer')).send(input).expect(403);
+    await request(app)[method](`/api/admin/movies${path}`).send(input).expect(401);
+  }
+  expect((await request(app).get('/api/movies')).body.total).toBe(1);
+});

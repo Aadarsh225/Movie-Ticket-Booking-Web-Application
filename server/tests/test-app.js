@@ -1,4 +1,5 @@
 import { createSign, generateKeyPairSync } from 'node:crypto';
+import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { parseEnv } from '../src/config/env.js';
 
@@ -32,3 +33,6 @@ export function tokenFor(clerkId, claims = {}, key = privateKey) {
 }
 
 export const as = (clerkId) => ({ Authorization: `Bearer ${tokenFor(clerkId)}` });
+
+// Sends a request as an administrator, who must exist in the database.
+export const adminClient = (app) => (method, path, body) => request(app)[method](`/api/admin${path}`).set(as('boss')).send(body);

@@ -5,6 +5,7 @@ import helmet from 'helmet';
 import { readToken } from './auth/clerk.js';
 import { requireAdmin, requireUser } from './middleware/auth.js';
 import { errorHandler, notFound } from './middleware/errors.js';
+import { adminRouter } from './routes/admin/index.js';
 import { bookingsRouter } from './routes/bookings.js';
 import { healthRouter } from './routes/health.js';
 import { meRouter } from './routes/me.js';
@@ -37,7 +38,7 @@ export function createApp({ env, db, loadProfile }) {
   app.use('/api/me', signedIn, meRouter({ db, loadProfile }));
   app.use('/api/bookings', signedIn, bookingsRouter({ db }));
   // Everything below /api/admin is refused here, before any admin route is reached.
-  app.use('/api/admin', signedIn, requireAdmin);
+  app.use('/api/admin', signedIn, requireAdmin, adminRouter({ db }));
 
   app.use(notFound);
   app.use(errorHandler);

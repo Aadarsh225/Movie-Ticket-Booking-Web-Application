@@ -2,6 +2,7 @@ import { and, arrayContains, asc, count, desc, eq, exists, gt, ilike, sql } from
 import { cinemas, movies, screens, shows } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import { indianDate } from '../time.js';
+import { containsPattern } from './search.js';
 
 const summary = {
   id: movies.id,
@@ -38,8 +39,7 @@ export async function listMovies(db, { q, genre, language, section, sort, page, 
   // Only undefined conditions are skipped by and(); false would become part of the query.
   const conditions = [
     eq(movies.isActive, true),
-    // Backslash first, so that % and _ are searched for literally.
-    q && ilike(movies.title, `%${q.replace(/[\\%_]/g, '\\$&')}%`),
+    q && ilike(movies.title, containsPattern(q)),
     genre && arrayContains(movies.genres, [genre]),
     language && eq(movies.language, language),
     section === 'featured' && eq(movies.isFeatured, true),
