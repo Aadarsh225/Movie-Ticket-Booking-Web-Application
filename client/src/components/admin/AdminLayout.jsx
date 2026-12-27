@@ -1,7 +1,10 @@
 import { NavLink, Outlet } from 'react-router';
 
 // Pages are added here as they are built, so no link leads nowhere.
-const links = [{ to: '/admin', label: 'Overview' }];
+const links = [
+  { to: '/admin', label: 'Overview' },
+  { to: '/admin/revenue', label: 'Revenue' },
+];
 
 const linkClass = ({ isActive }) =>
   `flex min-h-11 items-center rounded-md px-4 font-medium whitespace-nowrap ${isActive ? 'bg-velvet text-screen' : 'text-haze hover:text-screen'}`;

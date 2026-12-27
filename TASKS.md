@@ -80,7 +80,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [ ] **T48** Showtime management page. *Check: overlap errors are shown clearly.*
 - [ ] **T49** Booking management with cancel and refund. *Check: refund updates booking, payment and seats.*
 - [ ] **T50** User management. *Check: the last admin cannot be demoted.*
-- [ ] **T51** Revenue report by date, movie and cinema. *Check: totals match the overview.*
+- [x] **T51** Revenue report by date, movie and cinema. *Check: totals match the overview.*
 
 ## Phase 12: Testing and security
 - [ ] **T52** Full customer and admin journeys in a browser. *Check: findings fixed and rerun.*

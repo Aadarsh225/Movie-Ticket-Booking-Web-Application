@@ -1,0 +1,65 @@
+import { useSearchParams } from 'react-router';
+import AdminPage from '../../components/admin/AdminPage.jsx';
+import Loaded from '../../components/admin/Loaded.jsx';
+import Table from '../../components/admin/Table.jsx';
+import Input from '../../components/ui/Input.jsx';
+import { EmptyState } from '../../components/ui/StateMessage.jsx';
+import { formatPrice, formatReleaseDate, indianDate } from '../../lib/format.js';
+import { useApi } from '../../lib/useApi.js';
+
+const DAY = 24 * 60 * 60 * 1000;
+
+function SalesTable({ title, column, rows, nameOf }) {
+  return (
+    <section className="mt-10">
+      <h2 className="mb-4 text-3xl">{title}</h2>
+      <Table label={title} columns={[column, 'Bookings', 'Tickets', 'Revenue']}>
+        {rows.map((row) => (
+          <tr key={row.id ?? row.date}>
+            <td>{nameOf(row)}</td>
+            <td>{row.bookings}</td>
+            <td>{row.tickets}</td>
+            <td>{formatPrice(row.revenue)}</td>
+          </tr>
+        ))}
+      </Table>
+    </section>
+  );
+}
+
+export default function Revenue() {
+  const [params, setParams] = useSearchParams();
+  const today = indianDate(new Date());
+  const from = params.get('from') || indianDate(new Date(today).getTime() - 29 * DAY);
+  const to = params.get('to') || today;
+  const report = useApi(`/admin/reports/revenue?${new URLSearchParams({ from, to })}`);
+  const change = (field) => (event) => setParams({ from, to, [field]: event.target.value }, { replace: true });
+
+  return (
+    <AdminPage title="Revenue">
+      <div className="flex flex-wrap gap-4">
+        <Input label="From" type="date" value={from} max={to} onChange={change('from')} />
+        <Input label="To" type="date" value={to} min={from} max={today} onChange={change('to')} />
+      </div>
+      <div className="mt-8">
+        <Loaded request={report}>
+          {({ total, days, movies, cinemas }) =>
+            total.bookings === 0 ? (
+              <EmptyState title="No sales in these dates" message="Paid bookings will appear here. Choose other dates to see earlier sales." />
+            ) : (
+              <>
+                <p className="font-display text-6xl font-bold">{formatPrice(total.revenue)}</p>
+                <p className="mt-2 text-haze">
+                  {total.tickets} {total.tickets === 1 ? 'ticket' : 'tickets'} in {total.bookings} {total.bookings === 1 ? 'booking' : 'bookings'}, without refunds
+                </p>
+                <SalesTable title="By movie" column="Movie" rows={movies} nameOf={(row) => row.name} />
+                <SalesTable title="By cinema" column="Cinema" rows={cinemas} nameOf={(row) => `${row.name}, ${row.city}`} />
+                <SalesTable title="By day" column="Day" rows={days} nameOf={(row) => formatReleaseDate(row.date)} />
+              </>
+            )
+          }
+        </Loaded>
+      </div>
+    </AdminPage>
+  );
+}

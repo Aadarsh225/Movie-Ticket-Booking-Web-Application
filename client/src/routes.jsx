@@ -13,6 +13,7 @@ import NotFound from './pages/NotFound.jsx';
 import Profile from './pages/Profile.jsx';
 import SeatSelection from './pages/SeatSelection.jsx';
 import Overview from './pages/admin/Overview.jsx';
+import Revenue from './pages/admin/Revenue.jsx';
 
 export const routes = [
   {
@@ -48,7 +49,10 @@ export const routes = [
                   {
                     path: 'admin',
                     element: <AdminLayout />,
-                    children: [{ index: true, element: <Overview /> }],
+                    children: [
+                      { index: true, element: <Overview /> },
+                      { path: 'revenue', element: <Revenue /> },
+                    ],
                   },
                 ],
               },

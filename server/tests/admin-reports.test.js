@@ -1,6 +1,7 @@
 import request from 'supertest';
 import { afterAll, beforeEach, expect, test } from 'vitest';
 import { bookingSeats } from '../src/db/schema.js';
+import { indianDate } from '../src/time.js';
 import { factories, inHours } from './factories.js';
 import { adminClient, as, testApp } from './test-app.js';
 import { connectTestDb } from './test-db.js';
@@ -52,6 +53,38 @@ test('statistics are zero before the first sale', async () => {
   expect(body.total).toEqual({ revenue: 0, bookings: 0, tickets: 0 });
 });
 
+const day = indianDate;
+
+test('the revenue report groups sales by day, movie and cinema, and agrees with the statistics', async () => {
+  await sale(night, 50000, new Date(), { tickets: 2 });
+  await sale(night, 10000, new Date());
+  await sale(paper, 20000, inHours(-49));
+  await sale(night, 70000, new Date(), { payment: 'refunded', status: 'cancelled' });
+
+  const { body } = await send('get', `/reports/revenue?from=${day(inHours(-49))}&to=${day(new Date())}`).expect(200);
+  const now = { revenue: 60000, bookings: 2, tickets: 3 };
+  const before = { revenue: 20000, bookings: 1, tickets: 1 };
+  expect(body.days).toEqual([{ date: day(new Date()), ...now }, { date: day(inHours(-49)), ...before }]);
+  expect(body.movies).toMatchObject([{ name: 'Night Train', ...now }, { name: 'Paper Moons', ...before }]);
+  expect(body.cinemas).toMatchObject([{ name: 'Regal', city: 'Bhubaneswar', ...now }, { name: 'Galaxy', ...before }]);
+  expect(body.total).toEqual((await send('get', '/reports/stats')).body.total);
+});
+
+test('days follow Indian time and both ends of the range are included', async () => {
+  await sale(night, 100, new Date('2026-03-09T18:29:59Z')); // 9 March, 11:59 pm
+  await sale(night, 200, new Date('2026-03-09T18:30:00Z')); // 10 March, midnight
+  await sale(night, 400, new Date('2026-03-11T18:29:59Z')); // 11 March, 11:59 pm
+  await sale(night, 800, new Date('2026-03-11T18:30:00Z')); // 12 March, midnight
+  const { body } = await send('get', '/reports/revenue?from=2026-03-10&to=2026-03-11').expect(200);
+  expect(body.days.map(({ date, revenue }) => [date, revenue])).toEqual([['2026-03-11', 400], ['2026-03-10', 200]]);
+  expect(body.total.revenue).toBe(600);
+});
+
+test.each(['', 'from=2026-03-11&to=2026-03-10', 'from=2026-02-30&to=2026-03-10'])('range "%s" is refused', async (query) => {
+  await send('get', `/reports/revenue?${query}`).expect(400);
+});
+
 test('customers are refused', async () => {
+  await request(app).get('/api/admin/reports/revenue').set(as('customer')).expect(403);
   await request(app).get('/api/admin/reports/stats').set(as('customer')).expect(403);
 });
