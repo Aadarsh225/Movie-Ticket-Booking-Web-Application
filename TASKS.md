@@ -87,7 +87,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 ## Phase 11b: Extra features
 - [x] **T59** Customers cancel a paid booking for a refund, up to 2 hours before the show. *Check: refund once; refused when late or not theirs.*
 - [x] **T60** Printable ticket with QR code, and staff check-in. *Check: a ticket cannot be used twice.*
-- [ ] **T61** Promo codes. *Check: limits hold under simultaneous use; the server alone sets the price.*
+- [x] **T61** Promo codes. *Check: limits hold under simultaneous use; the server alone sets the price.*
 - [ ] **T62** Movie reviews. *Check: only customers whose show has begun can review.*
 
 ## Phase 12: Testing and security

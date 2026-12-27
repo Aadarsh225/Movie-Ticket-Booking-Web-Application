@@ -130,6 +130,27 @@ export const shows = pgTable(
   ],
 );
 
+export const promoCodes = pgTable(
+  'promo_codes',
+  {
+    id: id(),
+    code: text().notNull().unique(),
+    percentOff: integer().notNull(),
+    // The last Indian day it works; null means no end.
+    lastDay: date({ mode: 'string' }),
+    // How many bookings may use it; null means no limit.
+    maxUses: integer(),
+    isActive: boolean().notNull().default(true),
+    ...timestamps,
+  },
+  (table) => [
+    check('promo_codes_format', sql`${table.code} ~ '^[A-Z0-9]{3,20}$'`),
+    // Never the full price, because every booking needs a payment.
+    check('promo_codes_percent_range', sql`${table.percentOff} between 1 and 90`),
+    check('promo_codes_uses_positive', sql`${table.maxUses} > 0`),
+  ],
+);
+
 export const bookings = pgTable(
   'bookings',
   {
@@ -142,7 +163,10 @@ export const bookings = pgTable(
       .notNull()
       .references(() => shows.id, { onDelete: 'restrict' }),
     status: bookingStatus().notNull().default('pending'),
+    // What the customer pays, after the discount.
     total: integer().notNull(),
+    discount: integer().notNull().default(0),
+    promoCodeId: uuid().references(() => promoCodes.id, { onDelete: 'restrict' }),
     expiresAt: instant().notNull(),
     confirmedAt: instant(),
     // When staff let the customer in; a ticket works once.
@@ -159,8 +183,10 @@ export const bookings = pgTable(
   (table) => [
     index().on(table.userId, table.createdAt),
     index().on(table.showId),
+    index().on(table.promoCodeId),
     index().on(table.status, table.expiresAt),
     check('bookings_total_positive', sql`${table.total} > 0`),
+    check('bookings_discount_has_code', sql`${table.discount} >= 0 and (${table.discount} = 0 or ${table.promoCodeId} is not null)`),
     check('bookings_confirmed_has_time', sql`${table.status} <> 'confirmed' or ${table.confirmedAt} is not null`),
   ],
 );
@@ -226,6 +252,7 @@ export const payments = pgTable(
 export const bookingRelations = relations(bookings, ({ one, many }) => ({
   user: one(users, { fields: [bookings.userId], references: [users.id] }),
   seats: many(bookingSeats),
+  promo: one(promoCodes, { fields: [bookings.promoCodeId], references: [promoCodes.id] }),
   payments: many(payments),
 }));
 export const paymentRelations = relations(payments, ({ one }) => ({ booking: one(bookings, { fields: [payments.bookingId], references: [bookings.id] }) }));

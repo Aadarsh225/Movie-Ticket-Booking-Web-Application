@@ -43,6 +43,13 @@
       "when": 1798377713589,
       "tag": "0005_check-in",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798377891119,
+      "tag": "0006_promo-codes",
+      "breakpoints": true
     }
   ]
 }

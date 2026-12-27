@@ -4,7 +4,10 @@ import { limitPerUser } from '../middleware/limits.js';
 import { validate } from '../middleware/validate.js';
 import { createBooking, getBooking, listBookings } from '../services/bookings.js';
 import { cancelOwnBooking, startPayment } from '../services/payments.js';
+import { applyPromo } from '../services/promos.js';
 import { idParams } from './movies.js';
+
+export const promoCode = z.string().trim().toUpperCase().regex(/^[A-Z0-9]{3,20}$/, 'Use 3 to 20 letters and numbers');
 
 const createBody = z.strictObject({
   showId: z.uuid(),
@@ -47,6 +50,12 @@ export function bookingsRouter({ db, gateway }) {
 
   router.post('/:id/payment', paymentLimit, validate({ params: idParams }), async (req, res) => {
     res.json(await startPayment(db, gateway, req.user, req.valid.params.id));
+  });
+
+  // Slow enough that codes cannot be guessed.
+  const promoLimit = limitPerUser(10, 'Too many promo codes tried. Wait a minute and try again.');
+  router.post('/:id/promo', promoLimit, validate({ params: idParams, body: z.strictObject({ code: promoCode }) }), async (req, res) => {
+    res.json(await applyPromo(db, req.user, req.valid.params.id, req.valid.body.code));
   });
 
   return router;

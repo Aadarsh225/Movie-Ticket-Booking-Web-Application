@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import Countdown from '../components/bookings/Countdown.jsx';
 import PaymentDialog from '../components/bookings/PaymentDialog.jsx';
+import PromoForm from '../components/bookings/PromoForm.jsx';
 import { statuses } from '../components/bookings/status.js';
 import Poster from '../components/movies/Poster.jsx';
 import { categories } from '../components/seats/categories.js';
@@ -136,11 +137,27 @@ export default function BookingDetails() {
                 </li>
               ))}
           </ul>
+          {booking.promoCode && (
+            <p className="mt-1 flex justify-between text-exit">
+              <span>Promo code {booking.promoCode}</span>
+              <span>−{formatPrice(booking.discount)}</span>
+            </p>
+          )}
           <p className="mt-3 flex items-baseline justify-between border-t border-seam pt-3">
             Total <strong className="font-display text-4xl leading-none">{formatPrice(booking.total)}</strong>
           </p>
         </div>
       </article>
+
+      {booking.status === 'pending' && (
+        <PromoForm
+          booking={booking}
+          onApplied={({ promoCode, discount }) => {
+            notify(`${promoCode} saves you ${formatPrice(discount)}.`);
+            reload();
+          }}
+        />
+      )}
 
       {booking.status === 'confirmed' && (
         <div className="mt-6 flex items-center gap-5 rounded-xl bg-midnight p-5 sm:p-7">

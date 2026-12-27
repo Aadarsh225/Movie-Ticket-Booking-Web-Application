@@ -7,6 +7,7 @@ const links = [
   { to: '/admin/cinemas', label: 'Cinemas' },
   { to: '/admin/shows', label: 'Showtimes' },
   { to: '/admin/bookings', label: 'Bookings' },
+  { to: '/admin/promos', label: 'Promo codes' },
   { to: '/admin/users', label: 'Users' },
   { to: '/admin/revenue', label: 'Revenue' },
 ];

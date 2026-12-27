@@ -44,12 +44,14 @@ export async function settlePayment(db, gateway, { orderId, paymentId }) {
       .returning({ id: payments.id });
     if (recorded.length === 0) return;
 
-    if (await secureSeats(tx, booking)) {
+    // An order from before a promo code changed the price no longer fits: it is returned and the booking waits on.
+    const fits = known.amount === booking.total;
+    if (fits && (await secureSeats(tx, booking))) {
       await tx.update(bookings).set({ status: 'confirmed', confirmedAt: new Date() }).where(eq(bookings.id, booking.id));
       return;
     }
     // A booking confirmed by another payment stays as it is; only this extra payment is returned.
-    if (booking.status !== 'confirmed') await cancelAndRelease(tx, booking.id);
+    if (fits && booking.status !== 'confirmed') await cancelAndRelease(tx, booking.id);
     await tx.update(payments).set({ refundRequestedAt: new Date() }).where(eq(payments.id, known.id));
   });
   await issueRefunds(db, gateway, eq(payments.id, known.id));

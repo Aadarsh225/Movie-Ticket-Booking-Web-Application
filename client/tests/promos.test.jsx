@@ -1,0 +1,50 @@
+import { fireEvent, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { api } from '../src/lib/api.js';
+import { clerk } from './clerk-mock.jsx';
+import { booking, httpError, mockAdminApi, mockApi, open } from './helpers.jsx';
+
+vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
+beforeEach(() => {
+  clerk.reset();
+  clerk.state.signedIn = true;
+});
+afterEach(() => vi.restoreAllMocks());
+
+test('a refused code is explained, and a good one lowers the price to pay', async () => {
+  let stored = booking;
+  mockApi((url) => (url.pathname === '/me' ? { id: 'u1', role: 'user' } : stored));
+  const post = vi.spyOn(api, 'post').mockRejectedValueOnce(httpError(400, 'PROMO_INVALID', 'This promo code is not valid.'));
+  open('/bookings/b1');
+  const field = await screen.findByLabelText('Promo code');
+  await userEvent.type(field, 'nope{Enter}');
+  expect(await screen.findByText('This promo code is not valid.')).toBeInTheDocument();
+  expect(field).toHaveAccessibleDescription('This promo code is not valid.');
+
+  post.mockImplementation(async () => ({ data: (stored = { ...booking, promoCode: 'SAVE20', discount: 10010, total: 40040 }) }));
+  await userEvent.clear(field);
+  await userEvent.type(field, 'save20{Enter}');
+  expect(post).toHaveBeenLastCalledWith('/bookings/b1/promo', { code: 'save20' });
+  expect(await screen.findByRole('button', { name: 'Pay ₹400.40' })).toBeInTheDocument();
+  expect(screen.getByText('−₹100.10')).toBeInTheDocument();
+});
+
+test('administrators add codes and turn them off', async () => {
+  const promo = { id: 'p1', code: 'SAVE20', percentOff: 20, lastDay: null, maxUses: 5, uses: 5, isActive: true };
+  mockAdminApi(() => ({ items: [promo, { ...promo, id: 'p2', code: 'OLD', lastDay: '2020-01-01', maxUses: null }] }));
+  const post = vi.spyOn(api, 'post').mockResolvedValue({ data: promo });
+  const patch = vi.spyOn(api, 'patch').mockResolvedValue({ data: { ...promo, isActive: false } });
+  open('/admin/promos');
+  expect(within(await screen.findByRole('row', { name: /SAVE20/ })).getByText('Used up')).toBeInTheDocument();
+  expect(within(screen.getByRole('row', { name: /OLD/ })).getByText('Ended')).toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole('button', { name: 'Add code' }));
+  fireEvent.change(screen.getByLabelText('Code'), { target: { value: 'SAVE20' } });
+  fireEvent.change(screen.getByLabelText('Percent off'), { target: { value: '20' } });
+  await userEvent.click(screen.getByRole('button', { name: 'Save code' }));
+  expect(post).toHaveBeenCalledWith('/admin/promos', { code: 'SAVE20', percentOff: 20, lastDay: null, maxUses: null });
+
+  await userEvent.click(await screen.findByRole('button', { name: 'Turn off SAVE20' }));
+  await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Turn off' }));
+  expect(patch).toHaveBeenCalledWith('/admin/promos/p1', { isActive: false });
+});
