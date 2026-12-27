@@ -12,8 +12,8 @@ The project runs as two parts on any host that supports them:
 
 1. Create a PostgreSQL database. The user in its address must be allowed to enable the bundled `btree_gist` extension.
 2. Create a production instance in [Clerk](https://clerk.com) for your domain and keep email verification on.
-3. Create an [Inngest](https://www.inngest.com) app and copy its signing key. Without it, unpaid bookings are not
-   tidied up and failed refunds are not repeated.
+3. Create an [Inngest](https://www.inngest.com) app and copy its signing key. Without it, reminder emails are not
+   sent, unpaid bookings are not tidied up and failed refunds are not repeated.
 
 ## 2. API
 

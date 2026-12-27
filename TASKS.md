@@ -72,7 +72,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T40** Inngest setup and booking expiry job. *Check: abandoned booking expires; paid one is settled.*
 - [x] **T41** Email service and templates. **Key: SMTP.** *Check: a real test email arrives; names are escaped.*
 - [x] **T42** Booking and payment confirmation emails with retries. *Check: email failure never affects the booking.*
-- [ ] **T43** Movie reminder emails. *Check: sent once, and not for cancelled bookings.*
+- [x] **T43** Movie reminder emails. *Check: sent once, and not for cancelled bookings.*
 
 ## Phase 11: Admin dashboard
 - [x] **T44** Admin layout and navigation. *Check: responsive and admin-only.*

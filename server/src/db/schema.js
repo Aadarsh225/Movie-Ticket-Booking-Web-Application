@@ -172,6 +172,7 @@ export const bookings = pgTable(
     // When staff let the customer in; a ticket works once.
     checkedInAt: instant(),
     confirmationSentAt: instant(),
+    reminderSentAt: instant(),
     // Copied when booking so later edits cannot change a customer's history.
     movieTitle: text().notNull(),
     moviePosterUrl: text(),

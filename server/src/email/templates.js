@@ -32,6 +32,19 @@ function compose({ subject, name, intro, rows, url, closing }) {
   return { subject, text, html };
 }
 
+const REFUND_RULE = 'You can cancel for a full refund up to 2 hours before the show.';
+
+export function reminderEmail(booking, url) {
+  return compose({
+    subject: `Reminder: ${booking.movieTitle} starts at ${time.format(booking.startsAt)}`,
+    name: booking.user.name,
+    intro: 'Your show is coming up. Show the code on your ticket at the entrance.',
+    rows: facts(booking),
+    url,
+    closing: REFUND_RULE,
+  });
+}
+
 export function confirmationEmail(booking, url) {
   return compose({
     subject: `Your tickets for ${booking.movieTitle}`,
@@ -39,6 +52,6 @@ export function confirmationEmail(booking, url) {
     intro: 'Your payment was received and your seats are booked. Show the code on your ticket at the entrance.',
     rows: [...facts(booking), ['Paid', rupees.format(booking.total / 100)]],
     url,
-    closing: 'You can cancel for a full refund up to 2 hours before the show.',
+    closing: REFUND_RULE,
   });
 }

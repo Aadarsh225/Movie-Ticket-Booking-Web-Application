@@ -91,7 +91,7 @@ export function present({ payments, promo, ...booking }) {
   return { ...booking, promoCode: promo?.code ?? null, refund, canCancel: live || isRefundable(booking), status: booking.status === 'pending' && !live ? 'expired' : booking.status, secondsLeft: live ? secondsLeft : 0 };
 }
 
-export const bookingView = { columns: { userId: false, promoCodeId: false, updatedAt: false, confirmationSentAt: false }, with: { promo: { columns: { code: true } }, seats: { columns: { label: true, category: true, price: true } }, payments: { columns: { status: true, refundRequestedAt: true } } } };
+export const bookingView = { columns: { userId: false, promoCodeId: false, updatedAt: false, confirmationSentAt: false, reminderSentAt: false }, with: { promo: { columns: { code: true } }, seats: { columns: { label: true, category: true, price: true } }, payments: { columns: { status: true, refundRequestedAt: true } } } };
 
 export async function getBooking(db, user, id) {
   const booking = await db.query.bookings.findFirst({ where: and(eq(bookings.id, id), eq(bookings.userId, user.id)), ...bookingView });

@@ -136,7 +136,7 @@ Schema changes are made only through committed migrations.
    in one transaction, mark payment `Paid`, make the seats permanent and mark booking `Confirmed`.
 6. If the hold expired up to 5 minutes ago and the seats are free, they are reclaimed. If the payment is later,
    the seats were resold, the show changed or the booking was cancelled, the payment is refunded automatically and the booking is `Cancelled`.
-   A confirmed booking gets one email. It is sent after the payment is stored, and a job repeats failed emails for a day.
+   A confirmed booking gets one email, and a reminder 3 hours before the show. It is sent after the payment is stored, and a job repeats failed emails.
 7. At expiry, a job marks the booking `Expired` and releases the seats. A payment that still arrives follows step 6.
    With a real gateway the job must first ask whether the order was paid.
 

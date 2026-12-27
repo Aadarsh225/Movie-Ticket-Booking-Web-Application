@@ -2,7 +2,7 @@
 
 A full-stack platform for finding movies, choosing cinema seats and paying for tickets, with a dashboard for administrators.
 
-> **Status:** in development. Browsing, booking, demo payments, accounts and confirmation emails and the admin dashboard work. Progress is tracked in [TASKS.md](TASKS.md).
+> **Status:** in development. Browsing, booking, demo payments, accounts and emails and the admin dashboard work. Progress is tracked in [TASKS.md](TASKS.md).
 
 ## Features
 
@@ -11,11 +11,9 @@ A full-stack platform for finding movies, choosing cinema seats and paying for t
 - Pay through a demo gateway that takes no money, with real server-side verification
 - Use promo codes, and cancel a paid booking for a refund up to 2 hours before the show
 - View booking history and print a ticket with a QR code
-- Get a confirmation email after paying
+- Get a confirmation email after paying and a reminder 3 hours before the show
 - Rate and review films you have watched
 - As an administrator: manage movies, cinemas, screens, showtimes, bookings, promo codes and users, check tickets in, remove reviews, import films from TMDB and see revenue
-
-Still planned: reminder emails.
 
 ## Technology
 
@@ -38,7 +36,7 @@ You need Node.js 22.22 or later and PostgreSQL. Migrations enable the bundled `b
 5. Optional: add fictional films, two cinemas and a week of showtimes to an empty database: `npm run db:seed -w server`
 6. Start the API with `npm run dev:server`, then the site with `npm run dev:client` in a second terminal.
 
-Optional: `npm run dev:jobs` starts the Inngest development server, which runs the background jobs. Its dashboard is at http://localhost:8288.
+Optional: `npm run dev:jobs` starts the Inngest development server, which runs the background jobs, including reminder emails. Its dashboard is at http://localhost:8288.
 
 The site runs at http://localhost:5173 and the API at http://localhost:4000.
 

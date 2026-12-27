@@ -1,6 +1,6 @@
-import { and, eq, gt, isNull } from 'drizzle-orm';
+import { and, eq, gt, isNull, lt, lte, sql } from 'drizzle-orm';
 import { bookings } from '../db/schema.js';
-import { confirmationEmail } from '../email/templates.js';
+import { confirmationEmail, reminderEmail } from '../email/templates.js';
 
 const HOUR = 60 * 60_000;
 const BATCH = 50;
@@ -9,6 +9,12 @@ const BATCH = 50;
 const kinds = [
   // After a day the customer has long seen the ticket on the site, so an old failure is dropped.
   { sentAt: 'confirmationSentAt', write: confirmationEmail, due: (now) => gt(bookings.confirmedAt, new Date(now - 24 * HOUR)) },
+  {
+    sentAt: 'reminderSentAt',
+    write: reminderEmail,
+    // Someone who booked within these 3 hours has only just had the confirmation.
+    due: (now) => and(lte(bookings.startsAt, new Date(now + 3 * HOUR)), lt(bookings.confirmedAt, sql`${bookings.startsAt} - interval '3 hours'`), isNull(bookings.checkedInAt)),
+  },
 ];
 
 // Emails are looked up from the bookings instead of being sent by the payment, so a mail failure can never affect a booking.

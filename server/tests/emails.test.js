@@ -84,3 +84,20 @@ test('unpaid, cancelled, old and past bookings get no confirmation', async () =>
   expect(mailer.send).not.toHaveBeenCalled();
   expect(await createEmails({ db, mailer: null }).sendDue()).toBe(0);
 });
+
+test('a reminder is sent once, 3 hours before the show, and only for tickets still in use', async () => {
+  const soon = { confirmedAt: inHours(-30), startsAt: inHours(2.9) };
+  const due = await paid(soon);
+  await paid({ ...soon, startsAt: inHours(3.1) });
+  await paid({ ...soon, startsAt: inHours(-0.1) });
+  await paid({ ...soon, status: 'cancelled' });
+  await paid({ ...soon, checkedInAt: new Date() });
+  // Bought for a show that begins soon: the confirmation is reminder enough.
+  await paid({ confirmedAt: new Date(), confirmationSentAt: new Date(), startsAt: inHours(2) });
+  await Promise.all([1, 2, 3].map(() => emails.sendDue()));
+  await emails.sendDue();
+  expect(mailer.send).toHaveBeenCalledTimes(1);
+  const sent = mailer.send.mock.calls[0][0];
+  expect(sent).toMatchObject({ to: 'asha@example.com', subject: expect.stringMatching(/^Reminder: Night Train starts at \d/) });
+  expect(sent.text).toContain(`/bookings/${due.id}`);
+});
