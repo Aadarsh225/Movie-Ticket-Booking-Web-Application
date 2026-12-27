@@ -17,10 +17,11 @@ api.interceptors.request.use(async (config) => {
 
 // Turns any request failure into something a page can show.
 export function describeError(error) {
-  const { code, message } = error.response?.data?.error ?? {};
+  const { code, message, details } = error.response?.data?.error ?? {};
   return {
     status: error.response?.status,
     code,
+    details,
     message: message ?? 'The server could not be reached. Check your connection and try again.',
   };
 }

@@ -1,0 +1,150 @@
+import { useState } from 'react';
+import { useNavigate, useParams } from 'react-router';
+import Countdown from '../components/bookings/Countdown.jsx';
+import { statuses } from '../components/bookings/status.js';
+import Poster from '../components/movies/Poster.jsx';
+import { categories } from '../components/seats/categories.js';
+import Button from '../components/ui/Button.jsx';
+import Modal from '../components/ui/Modal.jsx';
+import Skeleton from '../components/ui/Skeleton.jsx';
+import { EmptyState, ErrorState } from '../components/ui/StateMessage.jsx';
+import { useToast } from '../context/toast-context.js';
+import { api, describeError } from '../lib/api.js';
+import { formatPrice, formatShowDay, formatShowTime } from '../lib/format.js';
+import { useApi } from '../lib/useApi.js';
+
+const headings = {
+  pending: ['Review your booking', 'Your seats are held for you until the time runs out.'],
+  confirmed: ['Your booking is confirmed', 'Show the booking reference at the cinema.'],
+  cancelled: ['This booking was cancelled', 'The seats have been released.'],
+  expired: ['This booking has expired', 'The seats were not paid for in time and have been released.'],
+};
+
+function Fact({ label, children }) {
+  return (
+    <div>
+      <dt className="text-sm text-haze">{label}</dt>
+      <dd className="font-medium">{children}</dd>
+    </div>
+  );
+}
+
+export default function BookingDetails() {
+  const { id } = useParams();
+  const { data: booking, error, loading, reload } = useApi(`/bookings/${encodeURIComponent(id)}`);
+  const [confirming, setConfirming] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const navigate = useNavigate();
+  const notify = useToast();
+
+  if (loading) {
+    return (
+      <div role="status" className="mx-auto max-w-4xl px-4 py-12">
+        <span className="sr-only">Loading the booking</span>
+        <Skeleton className="h-96" />
+      </div>
+    );
+  }
+  if (error?.status === 404 || error?.status === 400) {
+    return (
+      <EmptyState title="Booking not found" message="Check that you are signed in with the account that made it.">
+        <Button to="/movies">Browse movies</Button>
+      </EmptyState>
+    );
+  }
+  if (error) return <ErrorState message={error.message} onRetry={reload} />;
+
+  const [title, message] = headings[booking.status];
+  const showPath = `/shows/${booking.showId}`;
+
+  async function cancel() {
+    setCancelling(true);
+    try {
+      await api.post(`/bookings/${booking.id}/cancel`);
+      notify('Booking cancelled');
+    } catch (failure) {
+      notify(describeError(failure).message, 'error');
+    }
+    setCancelling(false);
+    setConfirming(false);
+    reload();
+  }
+
+  return (
+    <div className="mx-auto max-w-4xl px-4 pt-10 sm:px-6">
+      <title>{`${title} | Movie Ticket Booking`}</title>
+      <h1 className="text-5xl font-extrabold sm:text-6xl">{title}</h1>
+      <p className="mt-3 text-haze">{message}</p>
+
+      {booking.status === 'pending' && (
+        <p className="mt-6 flex items-baseline gap-3">
+          <Countdown key={booking.secondsLeft} seconds={booking.secondsLeft} onEnd={reload} />
+          <span>left to complete this booking</span>
+        </p>
+      )}
+
+      <article className="mt-8 flex flex-col gap-6 rounded-xl bg-midnight p-5 sm:flex-row sm:p-7">
+        <Poster movie={{ title: booking.movieTitle, posterUrl: booking.moviePosterUrl }} className="w-32 shrink-0 self-start sm:w-44" />
+        <div className="min-w-0 flex-1">
+          <h2 className="text-4xl">{booking.movieTitle}</h2>
+          <dl className="mt-5 grid gap-4 sm:grid-cols-2">
+            <Fact label="Showtime">
+              {formatShowDay(booking.startsAt)}, {formatShowTime(booking.startsAt)}
+            </Fact>
+            <Fact label="Booking reference">
+              <span className="tracking-wider">{booking.reference}</span>
+            </Fact>
+            <Fact label="Cinema">
+              {booking.cinemaName}, {booking.screenName}
+              <span className="block font-normal text-haze">{booking.cinemaAddress}</span>
+            </Fact>
+            <Fact label="Status">
+              <span className={statuses[booking.status].color}>{statuses[booking.status].label}</span>
+            </Fact>
+          </dl>
+          <ul aria-label="Seats" className="mt-6 space-y-1 border-t border-seam pt-4">
+            {booking.seats
+              .toSorted((a, b) => a.label.localeCompare(b.label, 'en', { numeric: true }))
+              .map((seat) => (
+                <li key={seat.label} className="flex justify-between">
+                  <span>
+                    Seat {seat.label}, {categories[seat.category].label}
+                  </span>
+                  <span className="text-haze">{formatPrice(seat.price)}</span>
+                </li>
+              ))}
+          </ul>
+          <p className="mt-3 flex items-baseline justify-between border-t border-seam pt-3">
+            Total <strong className="font-display text-4xl leading-none">{formatPrice(booking.total)}</strong>
+          </p>
+        </div>
+      </article>
+
+      <div className="mt-6 flex flex-wrap gap-3">
+        {booking.status === 'pending' && (
+          <>
+            <Button variant="secondary" onClick={() => navigate(`${showPath}?seats=${booking.seats.map((seat) => seat.label).join(',')}`)}>
+              Change seats
+            </Button>
+            <Button variant="quiet" onClick={() => setConfirming(true)}>
+              Cancel booking
+            </Button>
+          </>
+        )}
+        {(booking.status === 'expired' || booking.status === 'cancelled') && new Date(booking.startsAt) > new Date() && <Button to={showPath}>Choose seats again</Button>}
+      </div>
+
+      <Modal open={confirming} onClose={() => setConfirming(false)} title="Cancel this booking?">
+        <p>Your seats will be released and someone else can book them.</p>
+        <div className="mt-6 flex flex-wrap justify-end gap-3">
+          <Button variant="secondary" onClick={() => setConfirming(false)}>
+            Keep booking
+          </Button>
+          <Button loading={cancelling} onClick={cancel}>
+            Cancel booking
+          </Button>
+        </div>
+      </Modal>
+    </div>
+  );
+}

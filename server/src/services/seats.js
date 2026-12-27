@@ -1,5 +1,5 @@
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
-import { seatHolds, seats } from '../db/schema.js';
+import { bookings, seatHolds, seats, users } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 
 export const seatLabel = (seat) => `${seat.row}${seat.number}`;
@@ -28,17 +28,20 @@ export async function holdSeats(tx, { showId, seatIds, bookingId, heldUntil }) {
 }
 
 // Reports only whether a seat is free, never who holds it or until when.
-export async function listSeats(db, show) {
+// A customer's own unpaid seats stay available to them, because booking again replaces that hold.
+export async function listSeats(db, show, clerkId = null) {
   return db
     .select({
       id: seats.id,
       row: seats.row,
       number: seats.number,
       category: seats.category,
-      available: sql`${seatHolds.seatId} is null or coalesce(${seatHolds.heldUntil} <= now(), false)`.mapWith(Boolean),
+      available: sql`${seatHolds.seatId} is null or (${seatHolds.heldUntil} is not null and coalesce(${seatHolds.heldUntil} <= now() or ${users.clerkId} = ${clerkId}, false))`.mapWith(Boolean),
     })
     .from(seats)
     .leftJoin(seatHolds, and(eq(seatHolds.seatId, seats.id), eq(seatHolds.showId, show.id)))
+    .leftJoin(bookings, eq(bookings.id, seatHolds.bookingId))
+    .leftJoin(users, eq(users.id, bookings.userId))
     .where(eq(seats.screenId, show.screen.id))
     // Length first, so row AA comes after row Z.
     .orderBy(sql`length(${seats.row})`, asc(seats.row), asc(seats.number));

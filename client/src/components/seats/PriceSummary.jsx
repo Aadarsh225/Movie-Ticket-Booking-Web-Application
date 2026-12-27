@@ -1,7 +1,7 @@
 import { formatPrice } from '../../lib/format.js';
 import { categories, seatLabel } from './categories.js';
 
-export default function PriceSummary({ seats, prices }) {
+export default function PriceSummary({ seats, prices, children }) {
   const total = seats.reduce((sum, seat) => sum + prices[seat.category], 0);
   const groups = Object.keys(categories)
     .map((category) => ({ category, chosen: seats.filter((seat) => seat.category === category) }))
@@ -31,6 +31,7 @@ export default function PriceSummary({ seats, prices }) {
             </span>
             <strong className="font-display text-4xl leading-none">{formatPrice(total)}</strong>
           </p>
+          <div className="mt-4">{children}</div>
         </>
       )}
     </section>

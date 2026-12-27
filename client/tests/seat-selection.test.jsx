@@ -1,14 +1,20 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { api } from '../src/lib/api.js';
 import { formatPrice } from '../src/lib/format.js';
 import { clerk } from './clerk-mock.jsx';
-import { httpError, mockApi, open, seat, show } from './helpers.jsx';
+import { booking, httpError, mockApi, open, seat, show } from './helpers.jsx';
 
 vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
 beforeEach(() => clerk.reset());
 afterEach(() => vi.restoreAllMocks());
 
-const mockShow = (items) => mockApi((url) => (url.pathname.endsWith('/seats') ? { items } : show));
+const mockShow = (items) =>
+  mockApi((url) => {
+    if (url.pathname === '/me') return { id: 'u1', role: 'user' };
+    if (url.pathname.startsWith('/bookings')) return booking;
+    return url.pathname.endsWith('/seats') ? { items } : show;
+  });
 
 test('the page shows the showtime in cinema time and names every seat', async () => {
   mockShow([seat('A1'), seat('A2', { category: 'premium' }), seat('A3', { available: false })]);
@@ -68,6 +74,43 @@ test('the total follows the chosen seats and their types', async () => {
   expect(summary).toHaveTextContent('Total for 3 seats₹700.50');
   await userEvent.click(screen.getByRole('button', { name: /^B1/ }));
   expect(summary).toHaveTextContent('Total for 2 seats₹400');
+});
+
+test('a visitor signs in first and finds the same seats chosen afterwards', async () => {
+  mockShow([seat('A1'), seat('A2'), seat('A3', { available: false })]);
+  const router = open('/shows/s1?seats=A2,A3');
+  expect(await screen.findByRole('button', { name: /^A2/ })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByRole('button', { name: /^A3/ })).toHaveAttribute('aria-pressed', 'false');
+  await userEvent.click(screen.getByRole('button', { name: /^A1/ }));
+  await userEvent.click(screen.getByRole('button', { name: 'Sign in to book' }));
+  expect(router.state.location.pathname).toBe('/sign-in');
+  expect(new URLSearchParams(router.state.location.search).get('redirect_url')).toBe(`${window.location.origin}/shows/s1?seats=A1,A2`);
+});
+
+test('booking sends only the show and seats, then opens the review', async () => {
+  clerk.state.signedIn = true;
+  mockShow([seat('A1'), seat('A2')]);
+  const post = vi.spyOn(api, 'post').mockResolvedValue({ data: { id: 'b1' } });
+  open('/shows/s1');
+  await userEvent.click(await screen.findByRole('button', { name: /^A1/ }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Review booking' }));
+  expect(post).toHaveBeenCalledExactlyOnceWith('/bookings', { showId: 's1', seatIds: ['A1'] });
+  expect(await screen.findByRole('heading', { name: 'Review your booking' })).toBeInTheDocument();
+});
+
+test('losing a seat while booking keeps the others chosen', async () => {
+  clerk.state.signedIn = true;
+  mockShow([seat('A1'), seat('A2')]);
+  const taken = httpError(409, 'SEATS_TAKEN', 'No longer available: A1. Choose different seats.');
+  taken.response.data.error.details = { seats: ['A1'] };
+  vi.spyOn(api, 'post').mockRejectedValue(taken);
+  open('/shows/s1');
+  await userEvent.click(await screen.findByRole('button', { name: /^A1/ }));
+  await userEvent.click(screen.getByRole('button', { name: /^A2/ }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Review booking' }));
+  expect(await screen.findByText(/No longer available: A1/)).toBeInTheDocument();
+  expect(await screen.findByRole('button', { name: /^A1/ })).toHaveAttribute('aria-pressed', 'false');
+  expect(screen.getByRole('button', { name: /^A2/ })).toHaveAttribute('aria-pressed', 'true');
 });
 
 describe('live refresh', () => {

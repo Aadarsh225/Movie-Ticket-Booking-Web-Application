@@ -30,10 +30,10 @@ export function createApp({ env, db, loadProfile }) {
   );
   app.use(express.json({ limit: '100kb' }));
 
+  app.use('/api', readToken(env));
   app.use('/api/movies', moviesRouter({ db }));
   app.use('/api/shows', showsRouter({ db }));
 
-  app.use('/api', readToken(env));
   app.use('/api/me', signedIn, meRouter({ db, loadProfile }));
   app.use('/api/bookings', signedIn, bookingsRouter({ db }));
   // Everything below /api/admin is refused here, before any admin route is reached.

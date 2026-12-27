@@ -50,3 +50,22 @@ export const show = {
 };
 
 export const seat = (label, extra) => ({ id: label, row: label[0], number: Number(label.slice(1)), category: 'standard', available: true, ...extra });
+
+export const booking = {
+  id: 'b1',
+  reference: 'ABCD2345',
+  showId: 's1',
+  status: 'pending',
+  total: 50050,
+  secondsLeft: 600,
+  movieTitle: 'Night Train',
+  moviePosterUrl: null,
+  cinemaName: 'Regal',
+  cinemaAddress: '1 Main Road, Bhubaneswar',
+  screenName: 'Screen 1',
+  startsAt: '2099-01-10T13:00:00.000Z',
+  seats: [
+    { label: 'A10', category: 'premium', price: 30050 },
+    { label: 'A2', category: 'standard', price: 20000 },
+  ],
+};

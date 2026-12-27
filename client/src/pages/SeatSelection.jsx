@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { seatLabel } from '../components/seats/categories.js';
 import PriceSummary from '../components/seats/PriceSummary.jsx';
 import SeatMap, { SeatLegend } from '../components/seats/SeatMap.jsx';
@@ -7,6 +7,8 @@ import Button from '../components/ui/Button.jsx';
 import Skeleton from '../components/ui/Skeleton.jsx';
 import { EmptyState, ErrorState } from '../components/ui/StateMessage.jsx';
 import { useToast } from '../context/toast-context.js';
+import { useUser } from '../context/user-context.js';
+import { api, describeError } from '../lib/api.js';
 import { formatShowDay, formatShowTime } from '../lib/format.js';
 import { useApi } from '../lib/useApi.js';
 
@@ -16,16 +18,29 @@ const REFRESH_MS = 5000;
 export default function SeatSelection() {
   const { id } = useParams();
   // The key starts a fresh selection when the address changes to another show.
-  return <SeatSelectionForShow key={id} path={`/shows/${encodeURIComponent(id)}`} />;
+  return <SeatSelectionForShow key={id} showId={id} path={`/shows/${encodeURIComponent(id)}`} />;
 }
 
-function SeatSelectionForShow({ path }) {
+function SeatSelectionForShow({ showId, path }) {
   const show = useApi(path);
-  const seats = useApi(`${path}/seats`, { refreshMs: REFRESH_MS, onData: dropTakenSeats });
+  const seats = useApi(`${path}/seats`, { refreshMs: REFRESH_MS, onData: receiveSeats });
   const notify = useToast();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const { status } = useUser();
+  const [params] = useSearchParams();
+  // Seats chosen before signing in come back in the address.
+  const [toRestore, setToRestore] = useState(() => params.get('seats')?.split(',') ?? []);
   const [selectedIds, setSelectedIds] = useState([]);
+  const [saving, setSaving] = useState(false);
 
-  function dropTakenSeats({ items }) {
+  function receiveSeats({ items }) {
+    if (toRestore.length > 0) {
+      const wanted = items.filter((seat) => seat.available && toRestore.includes(seatLabel(seat)));
+      setSelectedIds(wanted.slice(0, MAX_SEATS).map((seat) => seat.id));
+      setToRestore([]);
+      return;
+    }
     const lost = items.filter((seat) => !seat.available && selectedIds.includes(seat.id));
     if (lost.length === 0) return;
     setSelectedIds(selectedIds.filter((id) => !lost.some((seat) => seat.id === id)));
@@ -36,6 +51,27 @@ function SeatSelectionForShow({ path }) {
     if (selectedIds.includes(seat.id)) setSelectedIds(selectedIds.filter((id) => id !== seat.id));
     else if (selectedIds.length === MAX_SEATS) notify(`You can choose up to ${MAX_SEATS} seats in one booking.`, 'error');
     else setSelectedIds([...selectedIds, seat.id]);
+  }
+
+  async function book(selected) {
+    if (status === 'signed-out') {
+      const back = `${window.location.origin}${pathname}?seats=${selected.map(seatLabel).join(',')}`;
+      navigate(`/sign-in?${new URLSearchParams({ redirect_url: back })}`);
+      return;
+    }
+    setSaving(true);
+    try {
+      const { data } = await api.post('/bookings', { showId, seatIds: selectedIds });
+      navigate(`/bookings/${data.id}`);
+    } catch (failure) {
+      const { code, message, details } = describeError(failure);
+      notify(message, 'error');
+      if (code === 'SEATS_TAKEN') {
+        setSelectedIds(selected.filter((seat) => !details.seats.includes(seatLabel(seat))).map((seat) => seat.id));
+        seats.reload();
+      }
+      setSaving(false);
+    }
   }
 
   const error = show.error ?? seats.error;
@@ -91,7 +127,11 @@ function SeatSelectionForShow({ path }) {
           <SeatLegend seats={seats.data.items} prices={prices} />
         </div>
       </section>
-      <PriceSummary seats={selected} prices={prices} />
+      <PriceSummary seats={selected} prices={prices}>
+        <Button className="w-full" loading={saving || status === 'loading'} onClick={() => book(selected)}>
+          {status === 'signed-out' ? 'Sign in to book' : 'Review booking'}
+        </Button>
+      </PriceSummary>
     </div>
   );
 }
