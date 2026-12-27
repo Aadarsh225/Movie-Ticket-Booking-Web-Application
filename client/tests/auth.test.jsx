@@ -58,3 +58,28 @@ test('Clerk navigates through the router and returns home after logout', async (
   await act(() => clerk.props.routerPush('/sign-up'));
   expect(router.state.location.pathname).toBe('/sign-up');
 });
+
+test('a signed-in customer reaches their profile from the header', async () => {
+  clerk.state.signedIn = true;
+  mockApi((url) => (url.pathname === '/me' ? { id: 'u1', role: 'user' } : { items: [], page: 1, pages: 0, total: 0 }));
+  open('/');
+  await userEvent.click(await screen.findByRole('link', { name: 'Profile' }));
+  expect(await screen.findByRole('region', { name: 'Account settings at /profile' })).toBeInTheDocument();
+});
+
+test('signing out on the profile page leads home', async () => {
+  clerk.state.signedIn = true;
+  mockApi((url) => (url.pathname === '/me' ? { id: 'u1', role: 'user' } : { items: [], page: 1, pages: 0, total: 0 }));
+  const router = open('/profile');
+  await screen.findByRole('region', { name: 'Account settings at /profile' });
+  act(() => clerk.signOut());
+  expect(await screen.findByRole('heading', { level: 1, name: 'The best seat is still free' })).toBeInTheDocument();
+  expect(router.state.location.pathname).toBe('/');
+});
+
+test('a visitor has no profile link and cannot open the page', async () => {
+  const router = open('/profile/security');
+  expect(await screen.findByRole('form', { name: 'Sign in at /sign-in' })).toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: 'Profile' })).not.toBeInTheDocument();
+  expect(new URLSearchParams(router.state.location.search).get('redirect_url')).toMatch(/\/profile\/security$/);
+});

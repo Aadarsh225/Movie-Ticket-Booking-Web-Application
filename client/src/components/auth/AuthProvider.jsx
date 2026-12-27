@@ -21,7 +21,7 @@ const appearance = {
     fontFamily: "'Sofia Sans Variable', system-ui, sans-serif",
   },
   // The button red is too dark for text on navy.
-  elements: Object.fromEntries(['footerActionLink', 'formFieldAction', 'formResendCodeLink'].map((name) => [name, { color: '#ff8090' }])),
+  elements: Object.fromEntries(['footerActionLink', 'formFieldAction', 'formResendCodeLink', 'profileSectionPrimaryButton', 'navbarButton'].map((name) => [name, { color: '#ff8090' }])),
 };
 
 // Lives inside the router so Clerk changes pages without reloading the site.

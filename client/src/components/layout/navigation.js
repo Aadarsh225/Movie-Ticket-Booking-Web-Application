@@ -3,3 +3,5 @@ export const navigation = [
   { to: '/', label: 'Home' },
   { to: '/movies', label: 'Movies' },
 ];
+
+export const accountNavigation = [{ to: '/profile', label: 'Profile' }];

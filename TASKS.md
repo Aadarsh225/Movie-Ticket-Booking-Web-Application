@@ -57,7 +57,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [ ] **T31** Booking list, details and unpaid cancellation API. *Check: another customer's booking is inaccessible.*
 - [ ] **T32** Review page with hold countdown. *Check: conflict, expiry and cancel paths.*
 - [ ] **T33** Booking history and details pages. *Check: upcoming and past bookings are separated correctly.*
-- [ ] **T34** Profile page and account management. *Check: a profile change persists.*
+- [x] **T34** Profile page and account management. *Check: a profile change persists.*
 
 ## Phase 9: Payments
 - [ ] **T35** Razorpay order creation. **Key: Razorpay.** *Check: amount comes from the booking; expired booking is refused.*

@@ -8,7 +8,7 @@ export default function AccountMenu() {
         <Button to="/sign-in">Sign in</Button>
       </Show>
       <Show when="signed-in">
-        <UserButton />
+        <UserButton userProfileMode="navigation" userProfileUrl="/profile" />
       </Show>
     </>
   );

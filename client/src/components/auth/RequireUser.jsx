@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { useUser } from '../../context/user-context.js';
 import Button from '../ui/Button.jsx';
@@ -8,6 +9,8 @@ import { EmptyState, ErrorState } from '../ui/StateMessage.jsx';
 export default function RequireUser({ admin = false }) {
   const { status, user, error, reload } = useUser();
   const { pathname, search } = useLocation();
+  const [wasSignedIn, setWasSignedIn] = useState(false);
+  if (status === 'ready' && !wasSignedIn) setWasSignedIn(true);
 
   if (status === 'loading') {
     return (
@@ -17,6 +20,8 @@ export default function RequireUser({ admin = false }) {
       </div>
     );
   }
+  // Signing out on this page ends at the home page rather than asking to sign in again.
+  if (status === 'signed-out' && wasSignedIn) return <Navigate to="/" replace />;
   if (status === 'signed-out') {
     const returnTo = new URLSearchParams({ redirect_url: `${window.location.origin}${pathname}${search}` });
     return <Navigate to={`/sign-in?${returnTo}`} replace />;

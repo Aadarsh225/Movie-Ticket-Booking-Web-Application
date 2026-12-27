@@ -1,4 +1,5 @@
 import AuthProvider from './components/auth/AuthProvider.jsx';
+import RequireUser from './components/auth/RequireUser.jsx';
 import Layout from './components/layout/Layout.jsx';
 import AuthPage from './pages/AuthPage.jsx';
 import ErrorPage from './pages/ErrorPage.jsx';
@@ -6,6 +7,7 @@ import Home from './pages/Home.jsx';
 import MovieDetails from './pages/MovieDetails.jsx';
 import Movies from './pages/Movies.jsx';
 import NotFound from './pages/NotFound.jsx';
+import Profile from './pages/Profile.jsx';
 import SeatSelection from './pages/SeatSelection.jsx';
 
 export const routes = [
@@ -27,6 +29,11 @@ export const routes = [
               // Clerk adds its own steps below these addresses.
               { path: 'sign-in/*', element: <AuthPage key="sign-in" mode="sign-in" /> },
               { path: 'sign-up/*', element: <AuthPage key="sign-up" mode="sign-up" /> },
+              {
+                element: <RequireUser />,
+                // Clerk adds its own tabs below this address.
+                children: [{ path: 'profile/*', element: <Profile /> }],
+              },
               { path: '*', element: <NotFound /> },
             ],
           },
