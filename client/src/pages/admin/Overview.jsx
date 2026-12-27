@@ -1,5 +1,6 @@
 import AdminPage from '../../components/admin/AdminPage.jsx';
 import Loaded from '../../components/admin/Loaded.jsx';
+import NoticeForm from '../../components/admin/NoticeForm.jsx';
 import Table from '../../components/admin/Table.jsx';
 import { formatPrice, formatShowTime, indianDate } from '../../lib/format.js';
 import { useApi } from '../../lib/useApi.js';
@@ -20,6 +21,7 @@ const tiles = (stats) => [
 export default function Overview() {
   const stats = useApi('/admin/reports/stats');
   const shows = useApi(`/admin/shows?date=${indianDate(new Date())}&limit=100`);
+  const notice = useApi('/notice');
   return (
     <AdminPage title="Overview">
       <Loaded request={stats}>
@@ -60,6 +62,8 @@ export default function Overview() {
           )
         }
       </Loaded>
+      <h2 className="mt-10 mb-4 text-3xl">Announcement</h2>
+      <Loaded request={notice}>{({ text }) => <NoticeForm text={text} />}</Loaded>
     </AdminPage>
   );
 }

@@ -16,7 +16,7 @@ A full-stack platform for finding movies, choosing cinema seats and paying for t
 - Get a confirmation email after paying, a reminder 3 hours before the show, a notice if the booking is cancelled, and an email when booking opens for a film on your watchlist
 - Share a film, find similar movies on its page, and save films to a watchlist
 - Rate and review films you have watched
-- As an administrator: manage movies, cinemas, screens, showtimes, bookings, snacks, promo codes and users, repeat a day of showtimes on the following days, cancel a showtime with refunds for everyone, check tickets in, hand over snacks, download bookings as a spreadsheet, remove reviews, import films from TMDB, and see revenue and how full shows are
+- As an administrator: announce something to every visitor, manage movies, cinemas, screens, showtimes, bookings, snacks, promo codes and users, repeat a day of showtimes on the following days, cancel a showtime with refunds for everyone, check tickets in, hand over snacks, download bookings as a spreadsheet, remove reviews, import films from TMDB, and see revenue and how full shows are
 
 ## Technology
 

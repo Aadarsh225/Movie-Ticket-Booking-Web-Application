@@ -16,7 +16,7 @@ export function testDatabaseUrl() {
 }
 
 // Children before parents, so foreign keys allow the deletes.
-const tables = ['watchlist', 'reviews', 'payments', 'seat_holds', 'booking_seats', 'booking_snacks', 'bookings', 'snacks', 'promo_codes', 'shows', 'seats', 'screens', 'cinemas', 'movies', 'users'];
+const tables = ['notice', 'watchlist', 'reviews', 'payments', 'seat_holds', 'booking_seats', 'booking_snacks', 'bookings', 'snacks', 'promo_codes', 'shows', 'seats', 'screens', 'cinemas', 'movies', 'users'];
 const clear = tables.map((table) => `delete from ${table};`).join(' ');
 
 export function connectTestDb() {

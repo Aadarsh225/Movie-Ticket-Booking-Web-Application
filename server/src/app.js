@@ -18,6 +18,7 @@ import { showsRouter } from './routes/shows.js';
 import { watchlistRouter } from './routes/watchlist.js';
 import { paymentWebhook } from './routes/webhooks.js';
 import { createEmails } from './services/emails.js';
+import { getNotice } from './services/notice.js';
 import { listSnacks } from './services/snacks.js';
 
 export function createApp({ env, db, gateway, tmdb, mailer, loadProfile }) {
@@ -48,6 +49,9 @@ export function createApp({ env, db, gateway, tmdb, mailer, loadProfile }) {
   app.use('/api/movies', moviesRouter({ db, signedIn }));
   app.use('/api/shows', showsRouter({ db }));
   app.use('/api/cinemas', cinemasRouter({ db }));
+  app.get('/api/notice', async (req, res) => {
+    res.json(await getNotice(db));
+  });
   app.get('/api/snacks', async (req, res) => {
     res.json({ items: await listSnacks(db) });
   });

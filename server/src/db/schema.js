@@ -322,6 +322,16 @@ export const watchlist = pgTable(
   (table) => [primaryKey({ columns: [table.userId, table.movieId] })],
 );
 
+// At most one row: the message that every visitor sees above the page.
+export const notice = pgTable(
+  'notice',
+  {
+    id: integer().primaryKey().default(1),
+    text: text().notNull(),
+  },
+  (table) => [check('notice_single_row', sql`${table.id} = 1`)],
+);
+
 export const bookingRelations = relations(bookings, ({ one, many }) => ({
   user: one(users, { fields: [bookings.userId], references: [users.id] }),
   show: one(shows, { fields: [bookings.showId], references: [shows.id] }),

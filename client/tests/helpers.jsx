@@ -15,9 +15,9 @@ export function open(path) {
   return router;
 }
 
-// Answers each address with a function of its URL; `httpError` makes a failure.
-export function mockApi(answer) {
-  return vi.spyOn(api, 'get').mockImplementation(async (url) => ({ data: await answer(new URL(url, 'http://api')) }));
+// Answers each address with a function of its URL; `httpError` makes a failure. Every page asks for the announcement, so that is answered here.
+export function mockApi(answer, notice = '') {
+  return vi.spyOn(api, 'get').mockImplementation(async (url) => ({ data: url === '/notice' ? { text: notice } : await answer(new URL(url, 'http://api')) }));
 }
 
 export function httpError(status, code = 'ERROR', message = 'Failed') {
@@ -77,6 +77,6 @@ export const booking = {
 export const page = (items, pages = 1) => ({ items, page: 1, pages, total: items.length });
 
 // Answers /me as an administrator and everything else with `answer`.
-export const mockAdminApi = (answer) => mockApi((url) => (url.pathname === '/me' ? { id: 'u1', role: 'admin' } : answer(url)));
+export const mockAdminApi = (answer, notice) => mockApi((url) => (url.pathname === '/me' ? { id: 'u1', role: 'admin' } : answer(url)), notice);
 
 export const adminShow = { ...show, seatCount: 126, soldSeats: 23 };

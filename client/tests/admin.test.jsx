@@ -1,5 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { api } from '../src/lib/api.js';
 import { clerk } from './clerk-mock.jsx';
 import { adminShow, httpError, mockAdminApi, mockApi, open, page } from './helpers.jsx';
 
@@ -35,7 +36,7 @@ test('customers see neither the link nor the page, and nothing is requested', as
   open('/admin');
   expect(await screen.findByRole('heading', { level: 1, name: 'Administrators only' })).toBeInTheDocument();
   expect(screen.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument();
-  expect(get.mock.calls.map(([url]) => url)).toEqual(['/me']);
+  expect(get.mock.calls.map(([url]) => url).filter((url) => url !== '/notice')).toEqual(['/me']);
 });
 
 test('one failed part can be retried while the rest stays usable', async () => {
@@ -47,4 +48,25 @@ test('one failed part can be retried while the rest stays usable', async () => {
   working = true;
   await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
   expect(await screen.findByText('Total revenue')).toBeInTheDocument();
+});
+
+test('the announcement is shown on every page and can be changed', async () => {
+  mockAdminApi(answer, 'Closed on Friday');
+  const put = vi.spyOn(api, 'put').mockResolvedValue({ data: { text: 'Open again' } });
+  open('/admin');
+  expect(await screen.findByRole('complementary', { name: 'Announcement' })).toHaveTextContent('Closed on Friday');
+  const field = await screen.findByLabelText('Message');
+  expect(field).toHaveValue('Closed on Friday');
+  await userEvent.clear(field);
+  await userEvent.type(field, 'Open again');
+  await userEvent.click(screen.getByRole('button', { name: 'Save announcement' }));
+  expect(put).toHaveBeenCalledWith('/admin/notice', { text: 'Open again' });
+  expect(await screen.findByText('Visitors see the announcement within a minute.')).toBeInTheDocument();
+});
+
+test('without an announcement there is no empty bar', async () => {
+  mockAdminApi(answer);
+  open('/admin');
+  await screen.findByLabelText('Message');
+  expect(screen.queryByRole('complementary', { name: 'Announcement' })).not.toBeInTheDocument();
 });

@@ -1,6 +1,7 @@
 import { Outlet, ScrollRestoration } from 'react-router';
 import Footer from './Footer.jsx';
 import Header from './Header.jsx';
+import Notice from './Notice.jsx';
 
 export default function Layout() {
   return (
@@ -9,6 +10,7 @@ export default function Layout() {
         Skip to content
       </a>
       <Header />
+      <Notice />
       <main id="main" tabIndex={-1} className="flex-1 outline-none">
         <Outlet />
       </main>
