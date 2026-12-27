@@ -44,7 +44,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [ ] **T22** Admin screen and seat layout API. *Check: invalid and duplicate seats are rejected.*
 - [ ] **T23** Admin showtime API with overlap detection. *Check: overlap, past date and price tests.*
 - [x] **T24** Public showtime API. *Check: past and inactive shows are hidden; dates follow IST.*
-- [ ] **T25** Date, cinema and showtime picker on movie details. *Check: selection opens the right show.*
+- [x] **T25** Date, cinema and showtime picker on movie details. *Check: selection opens the right show.*
 
 ## Phase 7: Seat selection
 - [x] **T26** Atomic seat hold and release service. *Check: 50 simultaneous requests for a seat produce one winner; overlapping groups never partly succeed.*

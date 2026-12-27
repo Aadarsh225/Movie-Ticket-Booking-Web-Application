@@ -1,6 +1,7 @@
 import { useParams } from 'react-router';
 import Poster from '../components/movies/Poster.jsx';
 import Rating from '../components/movies/Rating.jsx';
+import Showtimes from '../components/movies/Showtimes.jsx';
 import Button from '../components/ui/Button.jsx';
 import Skeleton from '../components/ui/Skeleton.jsx';
 import { EmptyState, ErrorState } from '../components/ui/StateMessage.jsx';
@@ -46,6 +47,13 @@ function Cast({ people }) {
       </ul>
     </section>
   );
+}
+
+// Focus moves too, so keyboard users continue from the showtimes.
+function showShowtimes() {
+  const section = document.getElementById('showtimes');
+  section.scrollIntoView({ behavior: 'smooth' });
+  section.focus({ preventScroll: true });
 }
 
 export default function MovieDetails() {
@@ -95,14 +103,18 @@ export default function MovieDetails() {
               ))}
             </dl>
             {movie.overview && <p className="mt-6 max-w-prose">{movie.overview}</p>}
-            {movie.trailerUrl && (
-              <a href={movie.trailerUrl} target="_blank" rel="noreferrer" className="mt-6 inline-flex min-h-11 items-center font-semibold text-marquee underline underline-offset-4">
-                Watch the trailer (opens in a new tab)
-              </a>
-            )}
+            <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
+              <Button onClick={showShowtimes}>Book tickets</Button>
+              {movie.trailerUrl && (
+                <a href={movie.trailerUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-semibold text-marquee underline underline-offset-4">
+                  Watch the trailer (opens in a new tab)
+                </a>
+              )}
+            </div>
           </div>
         </div>
       </div>
+      <Showtimes key={movie.id} movieId={movie.id} />
       {movie.cast.length > 0 && <Cast people={movie.cast} />}
     </article>
   );
