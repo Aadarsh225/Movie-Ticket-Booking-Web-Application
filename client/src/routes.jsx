@@ -12,6 +12,8 @@ import Movies from './pages/Movies.jsx';
 import NotFound from './pages/NotFound.jsx';
 import Profile from './pages/Profile.jsx';
 import SeatSelection from './pages/SeatSelection.jsx';
+import { EditMovie, NewMovie } from './pages/admin/MovieEditor.jsx';
+import AdminMovies from './pages/admin/Movies.jsx';
 import Overview from './pages/admin/Overview.jsx';
 import Revenue from './pages/admin/Revenue.jsx';
 import Users from './pages/admin/Users.jsx';
@@ -52,6 +54,9 @@ export const routes = [
                     element: <AdminLayout />,
                     children: [
                       { index: true, element: <Overview /> },
+                      { path: 'movies', element: <AdminMovies /> },
+                      { path: 'movies/new', element: <NewMovie /> },
+                      { path: 'movies/:id', element: <EditMovie /> },
                       { path: 'users', element: <Users /> },
                       { path: 'revenue', element: <Revenue /> },
                     ],

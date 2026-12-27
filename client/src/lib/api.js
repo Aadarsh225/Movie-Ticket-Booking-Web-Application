@@ -25,3 +25,6 @@ export function describeError(error) {
     message: message ?? 'The server could not be reached. Check your connection and try again.',
   };
 }
+
+// The server's message about one form field, including its parts, such as `cast.0.name` for `cast`.
+export const fieldError = (error, name) => error?.details?.find?.(({ field }) => field === name || field.startsWith(`${name}.`))?.message;

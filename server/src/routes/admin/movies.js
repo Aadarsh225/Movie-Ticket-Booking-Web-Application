@@ -6,7 +6,7 @@ import { idParams } from '../movies.js';
 import { pageQuery, patchOf } from './schemas.js';
 
 // Only web addresses: anything else, such as javascript:, would be unsafe as a link.
-const webUrl = z.url({ protocol: /^https?$/ }).max(500).nullable();
+const webUrl = z.url({ protocol: /^https?$/, error: 'Use a full web address, such as https://example.com' }).max(500).nullable();
 
 // Fields without a value here use the database defaults.
 const movieFields = z.strictObject({

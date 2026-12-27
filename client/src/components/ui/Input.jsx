@@ -1,6 +1,8 @@
 import { useId } from 'react';
 
-export default function Input({ label, error, hint, className = '', ...props }) {
+// `multiline` makes it a text area.
+export default function Input({ label, error, hint, multiline = false, className = '', ...props }) {
+  const Field = multiline ? 'textarea' : 'input';
   const id = useId();
   const noteId = `${id}-note`;
   const note = error || hint;
@@ -10,7 +12,7 @@ export default function Input({ label, error, hint, className = '', ...props }) 
       <label htmlFor={id} className="mb-1.5 block font-medium">
         {label}
       </label>
-      <input
+      <Field
         id={id}
         aria-invalid={Boolean(error)}
         aria-describedby={note ? noteId : undefined}

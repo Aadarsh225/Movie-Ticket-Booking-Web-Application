@@ -3,6 +3,7 @@ import { NavLink, Outlet } from 'react-router';
 // Pages are added here as they are built, so no link leads nowhere.
 const links = [
   { to: '/admin', label: 'Overview' },
+  { to: '/admin/movies', label: 'Movies' },
   { to: '/admin/users', label: 'Users' },
   { to: '/admin/revenue', label: 'Revenue' },
 ];

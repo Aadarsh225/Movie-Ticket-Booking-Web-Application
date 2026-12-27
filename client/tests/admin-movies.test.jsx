@@ -1,0 +1,95 @@
+import { fireEvent, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { api } from '../src/lib/api.js';
+import { clerk } from './clerk-mock.jsx';
+import { httpError, mockAdminApi, movie, open, page } from './helpers.jsx';
+
+vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
+beforeEach(() => {
+  clerk.reset();
+  clerk.state.signedIn = true;
+});
+afterEach(() => vi.restoreAllMocks());
+
+const saved = {
+  ...movie,
+  popularity: 5,
+  isFeatured: true,
+  isActive: true,
+  cast: [
+    { name: 'Asha Rao', character: 'The guard', imageUrl: 'https://img.example/a.jpg' },
+    { name: 'John Mathew', character: null, imageUrl: null },
+  ],
+};
+const answer = (url) => (url.pathname === '/admin/movies' ? page([saved, { ...saved, id: 'm2', title: 'Old Film', isActive: false }]) : saved);
+
+test('a new movie is sent with proper types and empty fields as null', async () => {
+  mockAdminApi(answer);
+  const post = vi.spyOn(api, 'post').mockResolvedValue({ data: saved });
+  const router = open('/admin/movies/new');
+  await screen.findByLabelText('Title');
+  const fill = (label, value) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  fill('Title', ' Night Train ');
+  fill('Genres', 'Drama, , Crime');
+  fill('Length in minutes', '125');
+  await userEvent.selectOptions(screen.getByLabelText('Language'), 'Odia');
+  fill('Release date', '2026-12-01');
+  fill('Cast', 'Asha Rao as The guard\n\nJohn Mathew');
+  await userEvent.click(screen.getByRole('button', { name: 'Save movie' }));
+  expect(post).toHaveBeenCalledWith('/admin/movies', {
+    title: 'Night Train',
+    overview: '',
+    genres: ['Drama', 'Crime'],
+    runtime: 125,
+    language: 'or',
+    releaseDate: '2026-12-01',
+    rating: null,
+    popularity: 0,
+    cast: [
+      { name: 'Asha Rao', character: 'The guard', imageUrl: null },
+      { name: 'John Mathew', character: null, imageUrl: null },
+    ],
+    posterUrl: null,
+    backdropUrl: null,
+    trailerUrl: null,
+    isFeatured: false,
+    isActive: true,
+  });
+  expect(await screen.findByText('“Night Train” was saved.')).toBeInTheDocument();
+  expect(router.state.location.pathname).toBe('/admin/movies');
+});
+
+test('saving an unchanged movie sends back what was stored', async () => {
+  mockAdminApi(answer);
+  const patch = vi.spyOn(api, 'patch').mockResolvedValue({ data: saved });
+  open('/admin/movies/m1');
+  await userEvent.click(await screen.findByRole('button', { name: 'Save movie' }));
+  const { id, ...values } = saved;
+  expect(patch).toHaveBeenCalledWith(`/admin/movies/${id}`, values);
+});
+
+test('a refused field is named and what was typed stays', async () => {
+  mockAdminApi(answer);
+  const failure = httpError(400, 'VALIDATION_FAILED', 'Some of the information is not valid.');
+  failure.response.data.error.details = [{ field: 'cast.0.name', message: 'Name is too long' }];
+  vi.spyOn(api, 'patch').mockRejectedValue(failure);
+  open('/admin/movies/m1');
+  const title = await screen.findByLabelText('Title');
+  await userEvent.type(title, ' 2');
+  await userEvent.click(screen.getByRole('button', { name: 'Save movie' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Some of the information is not valid.');
+  expect(screen.getByLabelText('Cast')).toHaveAccessibleDescription('Name is too long');
+  expect(title).toHaveValue('Night Train 2');
+});
+
+test('deleting asks first and says when the movie was only hidden', async () => {
+  mockAdminApi(answer);
+  const remove = vi.spyOn(api, 'delete').mockResolvedValue({ data: { result: 'archived' } });
+  open('/admin/movies');
+  expect(within(await screen.findByRole('row', { name: /Old Film/ })).getByText('Hidden')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Delete Night Train' }));
+  expect(remove).not.toHaveBeenCalled();
+  await userEvent.click(screen.getByRole('button', { name: 'Delete movie' }));
+  expect(remove).toHaveBeenCalledWith('/admin/movies/m1');
+  expect(await screen.findByText(/hidden instead of deleted/)).toBeInTheDocument();
+});

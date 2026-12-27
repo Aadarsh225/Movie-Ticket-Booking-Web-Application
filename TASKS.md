@@ -34,7 +34,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 ## Phase 5: Movies
 - [x] **T15** Public movie API: list, details, search, filters, paging. *Check: API tests.*
 - [x] **T16** Admin movie API: add, edit, archive or delete, feature. *Check: validation and authorization tests.*
-- [ ] **T17** TMDB search and import. **Key: TMDB.** *Check: a real import; importing twice makes no duplicate.*
+- [ ] **T17** TMDB search and import, with its admin page. **Key: TMDB.** *Check: a real import from the page; importing twice makes no duplicate.*
 - [x] **T18** Movie card and home page sections. *Check: loading, empty, error and loaded states.*
 - [x] **T19** Movie listing with search and filters. *Check: filters survive a page refresh.*
 - [x] **T20** Movie details page. *Check: missing optional data and unknown movie are handled.*
@@ -75,7 +75,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 ## Phase 11: Admin dashboard
 - [x] **T44** Admin layout and navigation. *Check: responsive and admin-only.*
 - [x] **T45** Statistics API and overview page. *Check: totals match known data; refunds are excluded from revenue.*
-- [ ] **T46** Movie management pages, including TMDB import. *Check: full add, edit and delete flow.*
+- [x] **T46** Movie management pages (the TMDB import page is part of T17). *Check: full add, edit and delete flow.*
 - [ ] **T47** Cinema and screen pages with seat layout editor. *Check: saved layout matches the customer seat map.*
 - [ ] **T48** Showtime management page. *Check: overlap errors are shown clearly.*
 - [ ] **T49** Booking management with cancel and refund. *Check: refund updates booking, payment and seats.*
