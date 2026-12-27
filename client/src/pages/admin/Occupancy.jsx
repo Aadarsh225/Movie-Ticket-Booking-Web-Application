@@ -1,0 +1,77 @@
+import { useSearchParams } from 'react-router';
+import AdminPage from '../../components/admin/AdminPage.jsx';
+import Loaded from '../../components/admin/Loaded.jsx';
+import Table from '../../components/admin/Table.jsx';
+import Input from '../../components/ui/Input.jsx';
+import { EmptyState } from '../../components/ui/StateMessage.jsx';
+import { indianDate } from '../../lib/format.js';
+import { useApi } from '../../lib/useApi.js';
+
+const DAY = 24 * 60 * 60 * 1000;
+const count = new Intl.NumberFormat('en-IN');
+const share = ({ sold, seats }) => (seats ? sold / seats : 0);
+const percent = new Intl.NumberFormat('en-IN', { style: 'percent', maximumFractionDigits: 1 });
+
+function SeatingTable({ title, column, rows, nameOf }) {
+  return (
+    <section className="mt-10">
+      <h2 className="mb-4 text-3xl">{title}</h2>
+      <Table label={title} columns={[column, 'Showtimes', 'Seats sold', 'Share sold']}>
+        {rows.map((row) => (
+          <tr key={row.id}>
+            <td>{nameOf(row)}</td>
+            <td>{count.format(row.shows)}</td>
+            <td className="whitespace-nowrap">
+              {count.format(row.sold)} of {count.format(row.seats)}
+            </td>
+            <td>
+              <div className="flex items-center gap-3">
+                <span className="w-14 shrink-0">{percent.format(share(row))}</span>
+                {/* The same number as a bar, so that rows can be compared at a glance. */}
+                <span aria-hidden="true" className="h-2 w-32 rounded-full bg-velvet">
+                  <span className="block h-full rounded-full bg-marquee" style={{ width: `${share(row) * 100}%` }} />
+                </span>
+              </div>
+            </td>
+          </tr>
+        ))}
+      </Table>
+    </section>
+  );
+}
+
+export default function Occupancy() {
+  const [params, setParams] = useSearchParams();
+  const today = new Date(indianDate(new Date())).getTime();
+  const from = params.get('from') || indianDate(today - 7 * DAY);
+  const to = params.get('to') || indianDate(today + 7 * DAY);
+  const report = useApi(`/admin/reports/occupancy?${new URLSearchParams({ from, to })}`);
+  const change = (field) => (event) => setParams({ from, to, [field]: event.target.value }, { replace: true });
+
+  return (
+    <AdminPage title="Seats sold">
+      <div className="flex flex-wrap gap-4">
+        <Input label="Shows from" type="date" value={from} max={to} onChange={change('from')} />
+        <Input label="Shows until" type="date" value={to} min={from} onChange={change('to')} />
+      </div>
+      <div className="mt-8">
+        <Loaded request={report}>
+          {({ total, movies, cinemas }) =>
+            total.shows === 0 ? (
+              <EmptyState title="No showtimes in these dates" message="Choose other dates to see how full the shows were." />
+            ) : (
+              <>
+                <p className="font-display text-6xl font-bold">{percent.format(share(total))}</p>
+                <p className="mt-2 text-haze">
+                  {count.format(total.sold)} of {count.format(total.seats)} seats sold in {count.format(total.shows)} {total.shows === 1 ? 'showtime' : 'showtimes'}. Shows that have not begun can still sell more.
+                </p>
+                <SeatingTable title="By movie" column="Movie" rows={movies} nameOf={(row) => row.name} />
+                <SeatingTable title="By cinema" column="Cinema" rows={cinemas} nameOf={(row) => `${row.name}, ${row.city}`} />
+              </>
+            )
+          }
+        </Loaded>
+      </div>
+    </AdminPage>
+  );
+}

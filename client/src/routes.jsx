@@ -72,6 +72,7 @@ export const routes = [
                       { path: 'snacks', lazy: page(() => import('./pages/admin/Snacks.jsx')) },
                       { path: 'promos', lazy: page(() => import('./pages/admin/Promos.jsx')) },
                       { path: 'users', lazy: page(() => import('./pages/admin/Users.jsx')) },
+                      { path: 'occupancy', lazy: page(() => import('./pages/admin/Occupancy.jsx')) },
                       { path: 'revenue', lazy: page(() => import('./pages/admin/Revenue.jsx')) },
                     ],
                   },

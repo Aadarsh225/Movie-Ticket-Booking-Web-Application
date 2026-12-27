@@ -1,6 +1,7 @@
+import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeEach, expect, test } from 'vitest';
-import { bookingSeats } from '../src/db/schema.js';
+import { bookingSeats, movies, screens, seatHolds } from '../src/db/schema.js';
 import { indianDate } from '../src/time.js';
 import { factories, inHours } from './factories.js';
 import { adminClient, as, testApp } from './test-app.js';
@@ -87,4 +88,25 @@ test.each(['', 'from=2026-03-11&to=2026-03-10', 'from=2026-02-30&to=2026-03-10']
 test('customers are refused', async () => {
   await request(app).get('/api/admin/reports/revenue').set(as('customer')).expect(403);
   await request(app).get('/api/admin/reports/stats').set(as('customer')).expect(403);
+});
+
+test('the seating report counts paid seats of shows that took place or will', async () => {
+  const hold = async (show, seat, heldUntil) => db.insert(seatHolds).values({ showId: show.id, seatId: seat.id, bookingId: (await make.booking(customer, show)).id, heldUntil });
+  await hold(night, seats[0], null);
+  await hold(night, seats[1], inHours(1));
+  const screen = await db.query.screens.findFirst({ where: eq(screens.id, night.screenId) });
+  const later = await make.show(await db.query.movies.findFirst({ where: eq(movies.id, night.movieId) }), screen, inHours(10));
+  await hold(later, seats[0], null);
+  await hold(later, seats[1], null);
+  await make.show(await make.movie({ title: 'Cancelled' }), screen, inHours(15), { cancelledAt: new Date() });
+
+  const report = async (from, to) => (await send('get', `/reports/occupancy?from=${day(from)}&to=${day(to)}`).expect(200)).body;
+  const body = await report(inHours(-72), inHours(24));
+  expect(body.total).toEqual({ shows: 3, seats: 4, sold: 3 });
+  // The other film plays on a screen without seats, which must not break the sums.
+  expect(body.movies).toMatchObject([{ name: 'Night Train', shows: 2, seats: 4, sold: 3 }, { name: 'Paper Moons', shows: 1, seats: 0, sold: 0 }]);
+  expect(body.cinemas.map((cinema) => [cinema.name, cinema.sold])).toEqual([['Regal', 3], ['Galaxy', 0]]);
+  expect(await report(inHours(500), inHours(600))).toEqual({ total: { shows: 0, seats: 0, sold: 0 }, movies: [], cinemas: [] });
+  await send('get', '/reports/occupancy?from=2027-02-01&to=2027-01-01').expect(400);
+  await request(app).get('/api/admin/reports/occupancy?from=2027-01-01&to=2027-01-02').set(as('asha')).expect(403);
 });

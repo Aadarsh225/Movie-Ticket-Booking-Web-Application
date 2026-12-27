@@ -11,6 +11,7 @@ const links = [
   { to: '/admin/promos', label: 'Promo codes' },
   { to: '/admin/users', label: 'Users' },
   { to: '/admin/revenue', label: 'Revenue' },
+  { to: '/admin/occupancy', label: 'Seats sold' },
 ];
 
 const linkClass = ({ isActive }) =>
