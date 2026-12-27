@@ -3,9 +3,9 @@
 One task = one tested commit. A box is ticked only when the work is implemented and its check has been run.
 Design details are in [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
-**Current task:** T05
+**Current task:** T06
 **Known errors:** none
-**Next step:** add routing, navigation, footer and error pages
+**Next step:** create the Express app and environment validation
 
 Every task also requires passing lint, build and existing tests. **Key** marks tasks needing credentials.
 
@@ -16,7 +16,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T02** npm workspaces, Vite and React, ESLint, Vitest, `.gitignore`. *Check: dev server, build, lint and a sample test run.*
 - [x] **T03** Tailwind, theme tokens, typography, global styles. *Check: theme renders in the production build.*
 - [x] **T04** Reusable UI: button, input, modal, skeleton, empty and error states, notifications. *Check: component tests.*
-- [ ] **T05** Router, responsive navigation, footer, 404 page, error boundary. *Check: navigation works at 375, 768 and 1280 px.*
+- [x] **T05** Router, responsive navigation, footer, 404 page, error boundary. *Check: navigation works at 375, 768 and 1280 px.*
 
 ## Phase 3: Backend foundation
 - [ ] **T06** Express app, environment validation, security middleware, health route. *Check: health test; startup fails on missing config.*

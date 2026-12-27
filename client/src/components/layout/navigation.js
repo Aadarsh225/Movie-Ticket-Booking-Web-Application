@@ -1,0 +1,2 @@
+// Pages are added here as they are built, so no link leads nowhere.
+export const navigation = [{ to: '/', label: 'Home' }];
