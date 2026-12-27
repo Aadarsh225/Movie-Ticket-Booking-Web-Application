@@ -8,7 +8,8 @@
     "test": "vitest run",
     "db:create": "node src/scripts/db-create.js",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "node src/scripts/db-migrate.js"
+    "db:migrate": "node src/scripts/db-migrate.js",
+    "make-admin": "node src/scripts/make-admin.js"
   },
   "devDependencies": {
     "drizzle-kit": "^0.31.11",

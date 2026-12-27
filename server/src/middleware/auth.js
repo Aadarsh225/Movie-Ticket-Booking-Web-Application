@@ -20,3 +20,9 @@ export function requireUser({ db, loadProfile }) {
     next();
   };
 }
+
+// Use after requireUser. The role comes from our database on every request, so removing it takes effect at once.
+export function requireAdmin(req, res, next) {
+  if (req.user.role !== 'admin') throw new HttpError(403, 'ADMIN_ONLY', 'Only administrators can do this.');
+  next();
+}
