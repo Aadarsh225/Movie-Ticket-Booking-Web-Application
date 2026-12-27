@@ -3,9 +3,9 @@
 One task = one tested commit. A box is ticked only when the work is implemented and its check has been run.
 Design details are in [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
-**Current task:** T10
+**Current task:** T11
 **Known errors:** none
-**Next step:** add show, seat hold, booking and payment tables
+**Next step:** add Clerk keys to the env files, then integrate sign-up and login
 
 Every task also requires passing lint, build and existing tests. **Key** marks tasks needing credentials.
 
@@ -23,7 +23,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T07** PostgreSQL connection, migrations and guarded test database. *Check: tests refuse a non-test database.*
 - [x] **T08** Request validation and central error handling. *Check: consistent 400, 404 and 500 responses.*
 - [x] **T09** User, movie, cinema, screen and seat tables. *Check: constraint tests.*
-- [ ] **T10** Show, seat hold, booking and payment tables. *Check: constraint tests, including show overlap.*
+- [x] **T10** Show, seat hold, booking and payment tables. *Check: constraint tests, including show overlap.*
 
 ## Phase 4: Authentication
 - [ ] **T11** Clerk provider, sign-up, login, logout. **Key: Clerk.** *Check: real sign-up and login.*

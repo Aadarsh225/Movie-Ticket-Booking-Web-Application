@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { boolean, check, date, doublePrecision, index, integer, jsonb, pgEnum, pgTable, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
+import { boolean, check, date, doublePrecision, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
 
 const id = () => uuid().primaryKey().defaultRandom();
 const instant = () => timestamp({ withTimezone: true });
@@ -96,5 +96,125 @@ export const seats = pgTable(
     unique().on(table.screenId, table.row, table.number),
     check('seats_row_format', sql`${table.row} ~ '^[A-Z]{1,2}$'`),
     check('seats_number_positive', sql`${table.number} > 0`),
+  ],
+);
+
+export const bookingStatus = pgEnum('booking_status', ['pending', 'confirmed', 'cancelled', 'expired']);
+export const paymentStatus = pgEnum('payment_status', ['pending', 'paid', 'failed', 'refunded']);
+
+// All money columns are whole paise.
+// A migration also adds shows_no_overlap, which Drizzle cannot express here.
+export const shows = pgTable(
+  'shows',
+  {
+    id: id(),
+    movieId: uuid()
+      .notNull()
+      .references(() => movies.id, { onDelete: 'restrict' }),
+    screenId: uuid()
+      .notNull()
+      .references(() => screens.id, { onDelete: 'restrict' }),
+    startsAt: instant().notNull(),
+    endsAt: instant().notNull(),
+    // End of the show plus cleaning time; the next show may start here.
+    screenFreeAt: instant().notNull(),
+    standardPrice: integer().notNull(),
+    premiumPrice: integer().notNull(),
+    reclinerPrice: integer().notNull(),
+    ...timestamps,
+  },
+  (table) => [
+    index().on(table.movieId, table.startsAt),
+    check('shows_times_ordered', sql`${table.startsAt} < ${table.endsAt} and ${table.endsAt} <= ${table.screenFreeAt}`),
+    check('shows_prices_positive', sql`least(${table.standardPrice}, ${table.premiumPrice}, ${table.reclinerPrice}) > 0`),
+  ],
+);
+
+export const bookings = pgTable(
+  'bookings',
+  {
+    id: id(),
+    reference: text().notNull().unique(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    showId: uuid()
+      .notNull()
+      .references(() => shows.id, { onDelete: 'restrict' }),
+    status: bookingStatus().notNull().default('pending'),
+    total: integer().notNull(),
+    expiresAt: instant().notNull(),
+    confirmedAt: instant(),
+    // Copied when booking so later edits cannot change a customer's history.
+    movieTitle: text().notNull(),
+    moviePosterUrl: text(),
+    cinemaName: text().notNull(),
+    cinemaAddress: text().notNull(),
+    screenName: text().notNull(),
+    startsAt: instant().notNull(),
+    ...timestamps,
+  },
+  (table) => [
+    index().on(table.userId, table.createdAt),
+    index().on(table.showId),
+    index().on(table.status, table.expiresAt),
+    check('bookings_total_positive', sql`${table.total} > 0`),
+    check('bookings_confirmed_has_time', sql`${table.status} <> 'confirmed' or ${table.confirmedAt} is not null`),
+  ],
+);
+
+export const bookingSeats = pgTable(
+  'booking_seats',
+  {
+    bookingId: uuid()
+      .notNull()
+      .references(() => bookings.id, { onDelete: 'cascade' }),
+    seatId: uuid()
+      .notNull()
+      .references(() => seats.id, { onDelete: 'restrict' }),
+    label: text().notNull(),
+    category: seatCategory().notNull(),
+    price: integer().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.bookingId, table.seatId] }), check('booking_seats_price_positive', sql`${table.price} > 0`)],
+);
+
+// The primary key is what makes selling one seat twice impossible.
+export const seatHolds = pgTable(
+  'seat_holds',
+  {
+    showId: uuid()
+      .notNull()
+      .references(() => shows.id, { onDelete: 'restrict' }),
+    seatId: uuid()
+      .notNull()
+      .references(() => seats.id, { onDelete: 'restrict' }),
+    bookingId: uuid()
+      .notNull()
+      .references(() => bookings.id, { onDelete: 'cascade' }),
+    // Null once the seat is paid for: the hold never ends.
+    heldUntil: instant(),
+  },
+  (table) => [primaryKey({ columns: [table.showId, table.seatId] }), index().on(table.bookingId)],
+);
+
+export const payments = pgTable(
+  'payments',
+  {
+    id: id(),
+    bookingId: uuid()
+      .notNull()
+      .references(() => bookings.id, { onDelete: 'restrict' }),
+    orderId: text().notNull().unique(),
+    paymentId: text().unique(),
+    refundId: text().unique(),
+    amount: integer().notNull(),
+    status: paymentStatus().notNull().default('pending'),
+    ...timestamps,
+  },
+  (table) => [
+    index().on(table.bookingId),
+    check('payments_amount_positive', sql`${table.amount} > 0`),
+    check('payments_paid_has_id', sql`${table.status} not in ('paid', 'refunded') or ${table.paymentId} is not null`),
   ],
 );
