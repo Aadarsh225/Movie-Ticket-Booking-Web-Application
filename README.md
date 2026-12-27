@@ -23,6 +23,7 @@ React, Vite, Tailwind CSS, Node.js, Express, PostgreSQL, Clerk, Inngest and TMDB
 ## Documentation
 
 - [Project plan](PROJECT_PLAN.md): architecture, data model, booking flow and security
+- [Deployment](DEPLOYMENT.md): how to put it online
 - [Tasks](TASKS.md): development checklist
 
 ## Run locally

@@ -3,9 +3,9 @@
 One task = one tested commit. A box is ticked only when the work is implemented and its check has been run.
 Design details are in [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
-**Current task:** T57, deployment guide and final README
+**Current task:** none in progress; T17 and T41 to T43 wait for keys
 **Known errors:** none
-**Next step:** T17 needs a TMDB token and T41 to T43 need SMTP details. T58 comes last. Payments use a demo gateway because Razorpay keys are not available.
+**Next step:** T17 needs a TMDB token and T41 to T43 need SMTP details. T58, the final regression run, comes last. Payments use a demo gateway because Razorpay keys are not available.
 
 Every task also requires passing lint, build and existing tests. **Key** marks tasks needing credentials.
 
@@ -98,5 +98,5 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 ## Phase 13: Finalization
 - [x] **T55** Demo data seed script. *Check: works on an empty database and refuses production.*
 - [x] **T56** Production configuration and bundle optimization. *Check: production build runs locally.*
-- [ ] **T57** Deployment guide and final README. *Check: setup steps followed from a fresh clone.*
+- [x] **T57** Deployment guide and final README. *Check: setup steps followed from a fresh clone.*
 - [ ] **T58** Final regression run. *Check: all tests, lint and builds pass.*
