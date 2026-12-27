@@ -4,4 +4,7 @@ export const navigation = [
   { to: '/movies', label: 'Movies' },
 ];
 
-export const accountNavigation = [{ to: '/profile', label: 'Profile' }];
+export const accountNavigation = [
+  { to: '/bookings', label: 'My bookings' },
+  { to: '/profile', label: 'Profile' },
+];

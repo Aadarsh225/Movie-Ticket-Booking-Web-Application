@@ -3,6 +3,7 @@ import RequireUser from './components/auth/RequireUser.jsx';
 import Layout from './components/layout/Layout.jsx';
 import AuthPage from './pages/AuthPage.jsx';
 import BookingDetails from './pages/BookingDetails.jsx';
+import Bookings from './pages/Bookings.jsx';
 import ErrorPage from './pages/ErrorPage.jsx';
 import Home from './pages/Home.jsx';
 import MovieDetails from './pages/MovieDetails.jsx';
@@ -35,6 +36,7 @@ export const routes = [
                 // Clerk adds its own tabs below this address.
                 children: [
                   { path: 'profile/*', element: <Profile /> },
+                  { path: 'bookings', element: <Bookings /> },
                   { path: 'bookings/:id', element: <BookingDetails /> },
                 ],
               },

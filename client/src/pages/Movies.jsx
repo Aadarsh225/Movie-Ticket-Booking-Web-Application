@@ -2,6 +2,7 @@ import { useSearchParams } from 'react-router';
 import MovieCard, { movieGrid, MovieCardsLoading } from '../components/movies/MovieCard.jsx';
 import Button from '../components/ui/Button.jsx';
 import Input from '../components/ui/Input.jsx';
+import Pagination from '../components/ui/Pagination.jsx';
 import Select from '../components/ui/Select.jsx';
 import { EmptyState, ErrorState } from '../components/ui/StateMessage.jsx';
 import { formatLanguage } from '../lib/format.js';
@@ -95,19 +96,7 @@ export default function Movies() {
                 <MovieCard key={movie.id} movie={movie} />
               ))}
             </div>
-            {data.pages > 1 && (
-              <nav aria-label="Pages" className="mt-12 flex items-center justify-center gap-4">
-                <Button variant="secondary" disabled={page === 1} onClick={() => change('page', String(page - 1))}>
-                  Previous
-                </Button>
-                <span>
-                  Page {page} of {data.pages}
-                </span>
-                <Button variant="secondary" disabled={page >= data.pages} onClick={() => change('page', String(page + 1))}>
-                  Next
-                </Button>
-              </nav>
-            )}
+            <Pagination page={page} pages={data.pages} onChange={(next) => change('page', String(next))} />
           </>
         )}
       </div>

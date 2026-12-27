@@ -1,0 +1,41 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { clerk } from './clerk-mock.jsx';
+import { booking, httpError, mockApi, open } from './helpers.jsx';
+
+vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
+beforeEach(() => {
+  clerk.reset();
+  clerk.state.signedIn = true;
+});
+afterEach(() => vi.restoreAllMocks());
+
+const list = (items, pages = 1) => ({ items, page: 1, pages, total: items.length });
+const mockBookings = (answer) => mockApi((url) => (url.pathname === '/me' ? { id: 'u1', role: 'user' } : answer(url.searchParams)));
+
+test('upcoming and past bookings are shown separately and link to their details', async () => {
+  mockBookings((query) => list([query.get('when') === 'past' ? { ...booking, id: 'b0', movieTitle: 'Old Film', status: 'expired' } : booking]));
+  const router = open('/bookings');
+  const row = (await screen.findByRole('link', { name: 'Night Train' })).closest('li');
+  expect(within(row).getByText('Waiting for payment')).toBeInTheDocument();
+  expect(within(row).getByText('2 seats, ₹500.50')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Past and cancelled' }));
+  expect(await screen.findByRole('link', { name: 'Old Film' })).toHaveAttribute('href', '/bookings/b0');
+  expect(screen.queryByRole('link', { name: 'Night Train' })).not.toBeInTheDocument();
+  expect(router.state.location.search).toBe('?when=past');
+});
+
+test('changing the page keeps the chosen tab', async () => {
+  mockBookings(() => list([booking], 2));
+  const router = open('/bookings?when=past');
+  await userEvent.click(await screen.findByRole('button', { name: 'Next' }));
+  expect(router.state.location.search).toBe('?when=past&page=2');
+});
+
+test('an empty list suggests films, and a failure offers a retry', async () => {
+  mockBookings((query) => (query.get('when') === 'past' ? Promise.reject(httpError(500, 'X', 'Broken')) : list([])));
+  open('/bookings');
+  expect(await screen.findByRole('heading', { name: 'No upcoming bookings' })).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Past and cancelled' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Broken');
+});
