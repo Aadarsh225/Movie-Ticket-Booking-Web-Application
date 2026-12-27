@@ -1,3 +1,3 @@
 import { defineConfig } from 'drizzle-kit';
 
-export default defineConfig({ dialect: 'postgresql', schema: './src/db/schema.js', out: './migrations' });
+export default defineConfig({ dialect: 'postgresql', schema: './src/db/schema.js', out: './migrations', casing: 'snake_case' });
