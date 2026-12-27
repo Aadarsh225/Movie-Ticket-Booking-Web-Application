@@ -1,8 +1,8 @@
 import { afterAll, expect, test, vi } from 'vitest';
 import request from 'supertest';
-import { createApp } from '../src/app.js';
 import { createDb } from '../src/db/client.js';
 import { runMigrations } from '../src/db/setup.js';
+import { testApp } from './test-app.js';
 import { assertTestDatabase, connectTestDb, testDatabaseUrl } from './test-db.js';
 
 const { pool } = connectTestDb();
@@ -24,7 +24,7 @@ test('migrations are applied and can be run again', async () => {
 test('health reports an unreachable database without leaking details', async () => {
   const log = vi.spyOn(console, 'error').mockImplementation(() => {});
   const broken = createDb('postgresql://nobody:secret@127.0.0.1:1/none');
-  const app = createApp({ env: { CLIENT_URL: 'http://localhost:5173' }, db: broken.db });
+  const app = testApp({ db: broken.db });
   const response = await request(app).get('/api/health').expect(503);
   expect(response.body).toEqual({ status: 'unavailable' });
   await broken.pool.end();

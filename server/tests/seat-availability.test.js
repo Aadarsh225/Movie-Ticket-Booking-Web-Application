@@ -1,13 +1,13 @@
 import request from 'supertest';
 import { afterAll, beforeEach, expect, test } from 'vitest';
-import { createApp } from '../src/app.js';
 import { holdSeats } from '../src/services/seats.js';
 import { factories, inHours } from './factories.js';
+import { testApp } from './test-app.js';
 import { connectTestDb } from './test-db.js';
 
 const { pool, db, reset } = connectTestDb();
 const make = factories(db);
-const app = createApp({ env: { CLIENT_URL: 'http://localhost:5173' }, db });
+const app = testApp({ db });
 beforeEach(reset);
 afterAll(() => pool.end());
 

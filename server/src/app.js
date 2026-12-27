@@ -2,13 +2,17 @@ import cors from 'cors';
 import express from 'express';
 import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
+import { readToken } from './auth/clerk.js';
+import { requireUser } from './middleware/auth.js';
 import { errorHandler, notFound } from './middleware/errors.js';
 import { healthRouter } from './routes/health.js';
+import { meRouter } from './routes/me.js';
 import { moviesRouter } from './routes/movies.js';
 import { showsRouter } from './routes/shows.js';
 
-export function createApp({ env, db }) {
+export function createApp({ env, db, loadProfile }) {
   const app = express();
+  const signedIn = requireUser({ db, loadProfile });
 
   app.use(helmet());
   app.use(cors({ origin: env.CLIENT_URL }));
@@ -27,6 +31,9 @@ export function createApp({ env, db }) {
 
   app.use('/api/movies', moviesRouter({ db }));
   app.use('/api/shows', showsRouter({ db }));
+
+  app.use('/api', readToken(env));
+  app.use('/api/me', signedIn, meRouter({ db, loadProfile }));
 
   app.use(notFound);
   app.use(errorHandler);

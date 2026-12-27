@@ -6,6 +6,10 @@ const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
+  CLERK_PUBLISHABLE_KEY: z.string().regex(/^pk_(test|live)_/, 'Expected a Clerk publishable key'),
+  CLERK_SECRET_KEY: z.string().regex(/^sk_(test|live)_/, 'Expected a Clerk secret key'),
+  // Optional: verifies tokens without fetching Clerk's public key.
+  CLERK_JWT_KEY: z.string().optional(),
   CLIENT_URL: z.url().transform((url) => new URL(url).origin),
 });
 
