@@ -249,6 +249,23 @@ export const payments = pgTable(
   ],
 );
 
+export const reviews = pgTable(
+  'reviews',
+  {
+    id: id(),
+    movieId: uuid()
+      .notNull()
+      .references(() => movies.id, { onDelete: 'cascade' }),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    rating: integer().notNull(),
+    text: text().notNull().default(''),
+    ...timestamps,
+  },
+  (table) => [unique().on(table.movieId, table.userId), check('reviews_rating_range', sql`${table.rating} between 1 and 5`)],
+);
+
 export const bookingRelations = relations(bookings, ({ one, many }) => ({
   user: one(users, { fields: [bookings.userId], references: [users.id] }),
   seats: many(bookingSeats),

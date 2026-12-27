@@ -4,6 +4,7 @@ import { adminCinemasRouter } from './cinemas.js';
 import { adminMoviesRouter } from './movies.js';
 import { adminPromosRouter } from './promos.js';
 import { adminReportsRouter } from './reports.js';
+import { adminReviewsRouter } from './reviews.js';
 import { adminScreensRouter } from './screens.js';
 import { adminShowsRouter } from './shows.js';
 import { adminUsersRouter } from './users.js';
@@ -18,5 +19,6 @@ export function adminRouter({ db, gateway }) {
   router.use('/users', adminUsersRouter({ db }));
   router.use('/bookings', adminBookingsRouter({ db, gateway }));
   router.use('/promos', adminPromosRouter({ db }));
+  router.use('/reviews', adminReviewsRouter({ db }));
   return router;
 }

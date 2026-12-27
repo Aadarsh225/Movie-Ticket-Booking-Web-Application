@@ -1,0 +1,87 @@
+import request from 'supertest';
+import { afterAll, beforeEach, expect, test } from 'vitest';
+import { factories, inHours } from './factories.js';
+import { adminClient, as, testApp } from './test-app.js';
+import { connectTestDb } from './test-db.js';
+
+const { pool, db, reset } = connectTestDb();
+const make = factories(db);
+const app = testApp({ db });
+const send = adminClient(app);
+afterAll(() => pool.end());
+
+let movie, past, future;
+beforeEach(async () => {
+  await reset();
+  await make.user({ clerkId: 'boss', role: 'admin' });
+  movie = await make.movie();
+  const screen = await make.screen(await make.cinema());
+  past = await make.show(movie, screen, inHours(-3));
+  future = await make.show(movie, screen, inHours(5));
+});
+
+const confirmed = { status: 'confirmed', confirmedAt: new Date() };
+async function viewer(clerkId, name = 'Asha Rao') {
+  const user = await make.user({ clerkId, name });
+  await make.booking(user, past, confirmed);
+  return user;
+}
+const review = (clerkId, body, id = movie.id) => request(app).put(`/api/movies/${id}/review`).set(as(clerkId)).send(body);
+const list = async (query = '') => (await request(app).get(`/api/movies/${movie.id}/reviews${query}`).expect(200)).body;
+const mine = async (clerkId) => (await request(app).get(`/api/movies/${movie.id}/review`).set(as(clerkId)).expect(200)).body;
+
+test('someone who has seen the film can review it, change the review and delete it', async () => {
+  await viewer('asha');
+  expect(await mine('asha')).toEqual({ review: null, canReview: true });
+  await review('asha', { rating: 4, text: ' Lovely <b>film</b> ' }).expect(200);
+  await review('asha', { rating: 5, text: 'Even better the second time' }).expect(200);
+  const { items, total, average } = await list();
+  expect([total, average]).toEqual([1, 5]);
+  // No surname, email or account id is published.
+  expect(items).toEqual([{ id: expect.any(String), rating: 5, text: 'Even better the second time', author: 'Asha', createdAt: expect.any(String) }]);
+  await request(app).delete(`/api/movies/${movie.id}/review`).set(as('asha')).expect(200);
+  expect(await list()).toMatchObject({ items: [], total: 0, average: null });
+});
+
+test('nobody can review without a paid show that has begun', async () => {
+  const early = await make.user({ clerkId: 'early' });
+  await make.booking(early, future, confirmed);
+  const unpaid = await make.user({ clerkId: 'unpaid' });
+  await make.booking(unpaid, past, { status: 'expired' });
+  await make.booking(unpaid, past, { status: 'cancelled' });
+  for (const person of ['early', 'unpaid', 'stranger']) {
+    expect((await review(person, { rating: 1, text: '' }).expect(403)).body.error.code).toBe('NOT_SEEN');
+    expect((await mine(person)).canReview).toBe(false);
+  }
+  await viewer('asha');
+  await review('asha', { rating: 5, text: '' }, (await make.movie()).id).expect(403);
+  await request(app).put(`/api/movies/${movie.id}/review`).send({ rating: 5, text: '' }).expect(401);
+  expect((await list()).total).toBe(0);
+});
+
+test('odd ratings and very long texts are refused', async () => {
+  await viewer('asha');
+  for (const bad of [{ rating: 0, text: '' }, { rating: 6, text: '' }, { rating: 4.5, text: '' }, { rating: 5 }, { rating: 5, text: 'x'.repeat(1001) }, { rating: 5, text: '', userId: 'x' }]) await review('asha', bad).expect(400);
+});
+
+test('the average covers every page', async () => {
+  for (let index = 0; index < 11; index += 1) {
+    await viewer(`person${index}`);
+    await review(`person${index}`, { rating: index === 0 ? 5 : 4, text: '' }).expect(200);
+  }
+  const second = await list('?page=2');
+  expect(second).toMatchObject({ page: 2, pages: 2, total: 11 });
+  expect(second.items).toHaveLength(1);
+  expect(second.average).toBeCloseTo(45 / 11);
+});
+
+test('only administrators can remove the review of someone else', async () => {
+  await viewer('asha');
+  await review('asha', { rating: 1, text: 'Spam' });
+  const [{ id }] = (await list()).items;
+  await request(app).delete(`/api/admin/reviews/${id}`).set(as('ravi')).expect(403);
+  await request(app).delete(`/api/movies/${movie.id}/review`).set(as('ravi')).expect(200);
+  expect((await list()).total).toBe(1);
+  await send('delete', `/reviews/${id}`).expect(200);
+  await send('delete', `/reviews/${id}`).expect(404);
+});

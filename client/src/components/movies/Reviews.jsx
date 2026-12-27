@@ -1,0 +1,158 @@
+import { useState } from 'react';
+import { useToast } from '../../context/toast-context.js';
+import { useUser } from '../../context/user-context.js';
+import { api } from '../../lib/api.js';
+import { formatReleaseDate, indianDate } from '../../lib/format.js';
+import { useApi } from '../../lib/useApi.js';
+import { useSubmit } from '../../lib/useSubmit.js';
+import Button from '../ui/Button.jsx';
+import ConfirmDialog from '../ui/ConfirmDialog.jsx';
+import Input from '../ui/Input.jsx';
+import Pagination from '../ui/Pagination.jsx';
+import Skeleton from '../ui/Skeleton.jsx';
+import { ErrorState } from '../ui/StateMessage.jsx';
+
+function Stars({ rating }) {
+  return (
+    <span className="text-lg text-marquee" role="img" aria-label={`${rating} out of 5 stars`}>
+      {'★'.repeat(rating)}
+      <span className="text-seam">{'★'.repeat(5 - rating)}</span>
+    </span>
+  );
+}
+
+// Radio buttons underneath, so the keyboard and screen readers work as usual.
+function StarPicker({ value, onChange }) {
+  return (
+    <fieldset>
+      <legend className="mb-1 font-medium">Your rating</legend>
+      <div className="flex">
+        {[1, 2, 3, 4, 5].map((star) => (
+          <label key={star} className={`flex size-11 cursor-pointer items-center justify-center rounded-md text-3xl has-focus-visible:outline-3 has-focus-visible:outline-marquee ${star <= value ? 'text-marquee' : 'text-seam hover:text-haze'}`}>
+            <input type="radio" name="rating" value={star} required checked={star === value} onChange={() => onChange(star)} className="sr-only" />
+            <span aria-hidden="true">★</span>
+            <span className="sr-only">
+              {star} {star === 1 ? 'star' : 'stars'}
+            </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+function ReviewForm({ movieId, review, onChanged }) {
+  const [rating, setRating] = useState(review?.rating ?? 0);
+  const [deleting, setDeleting] = useState(false);
+  const { busy, error, submit } = useSubmit();
+
+  async function save(event) {
+    event.preventDefault();
+    const text = new FormData(event.currentTarget).get('text');
+    if (await submit(() => api.put(`/movies/${movieId}/review`, { rating, text }))) onChanged('Your review was saved.');
+  }
+
+  return (
+    <form onSubmit={save} className="mt-6 max-w-2xl space-y-4 rounded-xl bg-midnight p-5">
+      <StarPicker value={rating} onChange={setRating} />
+      <Input label="Your review" name="text" multiline rows={4} maxLength={1000} hint="Optional. Your first name is shown with it." defaultValue={review?.text} />
+      {error && (
+        <p role="alert" className="text-blush">
+          {error.message}
+        </p>
+      )}
+      <div className="flex gap-3">
+        <Button type="submit" loading={busy}>
+          Save review
+        </Button>
+        {review && (
+          <Button variant="quiet" onClick={() => setDeleting(true)}>
+            Delete review
+          </Button>
+        )}
+      </div>
+      <ConfirmDialog
+        open={deleting}
+        title="Delete your review?"
+        message="Your rating and text will be removed."
+        confirmLabel="Delete"
+        send={() => api.delete(`/movies/${movieId}/review`)}
+        onClose={() => setDeleting(false)}
+        onDone={() => onChanged('Your review was deleted.')}
+      />
+    </form>
+  );
+}
+
+// Only for signed-in customers; shows nothing when it cannot be loaded, because the reviews matter more.
+function OwnReview({ movieId, onChanged }) {
+  const { data, reload } = useApi(`/movies/${movieId}/review`);
+  if (!data) return null;
+  if (!data.canReview) return <p className="mt-3 text-haze">You can review this film after watching it with a ticket from this site.</p>;
+
+  function finish(message) {
+    reload();
+    onChanged(message);
+  }
+  return <ReviewForm movieId={movieId} review={data.review} onChanged={finish} />;
+}
+
+export default function Reviews({ movieId }) {
+  const [page, setPage] = useState(1);
+  const { data, error, reload } = useApi(`/movies/${movieId}/reviews?page=${page}`);
+  const { user } = useUser();
+  const notify = useToast();
+  const [removing, setRemoving] = useState(null);
+
+  function refresh(message) {
+    notify(message);
+    setPage(1);
+    reload();
+  }
+
+  return (
+    <section aria-labelledby="reviews" className="mx-auto max-w-7xl px-4 pt-14 sm:px-6">
+      <h2 id="reviews" className="text-4xl">
+        Reviews
+      </h2>
+      {data?.total > 0 && (
+        <p className="mt-3">
+          {data.average.toFixed(1)} out of 5 from {data.total} {data.total === 1 ? 'review' : 'reviews'}
+        </p>
+      )}
+      {user && <OwnReview movieId={movieId} onChanged={refresh} />}
+      {error && <ErrorState message={error.message} onRetry={reload} />}
+      {!data && !error && <Skeleton className="mt-6 h-32" />}
+      {data?.total === 0 && <p className="mt-3 text-haze">Nobody has reviewed this film yet.</p>}
+      {data?.items.length > 0 && (
+        <ul className="mt-6 max-w-2xl divide-y divide-velvet">
+          {data.items.map((review) => (
+            <li key={review.id} className="py-5">
+              <p className="flex flex-wrap items-center gap-x-3">
+                <Stars rating={review.rating} />
+                <span className="font-semibold">{review.author}</span>
+                <span className="text-sm text-haze">{formatReleaseDate(indianDate(review.createdAt))}</span>
+              </p>
+              {review.text && <p className="mt-2 break-words whitespace-pre-line">{review.text}</p>}
+              {user?.role === 'admin' && (
+                <Button variant="quiet" className="mt-1 -ml-5" aria-label={`Remove the review by ${review.author}`} onClick={() => setRemoving(review)}>
+                  Remove
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {data && <Pagination page={page} pages={data.pages} onChange={setPage} />}
+      <ConfirmDialog
+        open={Boolean(removing)}
+        title="Remove this review?"
+        message={`The review by ${removing?.author} will be deleted for everyone.`}
+        confirmLabel="Remove review"
+        send={() => api.delete(`/admin/reviews/${removing.id}`)}
+        onClose={() => setRemoving(null)}
+        onDone={() => refresh('The review was removed.')}
+      />
+    </section>
+  );
+}

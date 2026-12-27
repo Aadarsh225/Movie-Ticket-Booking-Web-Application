@@ -113,9 +113,11 @@ Schema changes are made only through committed migrations.
 | seats | screen, row, number, category | unique screen + row + number |
 | shows | movie, screen, starts_at, ends_at, prices by category | indexes on movie + starts_at; overlap on a screen blocked by an exclusion constraint |
 | seat_holds | show, seat, booking, held_until | primary key show + seat |
-| bookings | reference, user, show, total, status, expires_at, movie and cinema snapshot | unique reference; indexes on user + created_at, status + expires_at |
+| bookings | reference, user, show, total, discount, promo_code, status, expires_at, checked_in_at, movie and cinema snapshot | unique reference; indexes on user + created_at, status + expires_at |
 | booking_seats | booking, seat, label, category, price | primary key booking + seat |
 | payments | booking, order_id, payment_id, amount, status, refund_id | unique order_id and payment_id |
+| promo_codes | code, percent_off, last_day, max_uses, is_active | unique code; 1 to 90 percent |
+| reviews | movie, user, rating, text | unique movie + user; rating 1 to 5 |
 
 - Foreign keys link all tables and prevent deleting anything a booking depends on.
 - A screen's seats cannot be changed once it has shows, so sold seats stay valid.
@@ -144,15 +146,18 @@ Schema changes are made only through committed migrations.
 | Cancelled | Customer cancels before paying or up to 2 hours before the show, admin cancels, or a late payment is refunded |
 | Expired | Hold ran out without payment |
 
+A promo code can be added while the booking is `Pending` and before a payment starts. The server alone calculates the discount.
+Staff check a confirmed booking in once, by its reference or QR code.
+
 Payment statuses are `Pending`, `Paid`, `Failed` and `Refunded`. A failed attempt can be retried until the hold expires.
 
 ## 8. API outline
 
 | Access | Endpoints |
 |---|---|
-| Public | `GET /api/health`, `/api/movies`, `/api/movies/:id`, `/api/movies/:id/shows`, `/api/shows/:id`, `/api/shows/:id/seats` |
-| Signed in | `GET /api/me`; `POST /api/bookings`; `GET /api/bookings`, `/api/bookings/:id`; `POST /api/bookings/:id/cancel`, `/api/bookings/:id/payment`; `POST /api/payments/verify` |
-| Admin | `/api/admin/` + `stats`, `movies`, `tmdb`, `cinemas`, `screens`, `shows`, `bookings`, `users` |
+| Public | `GET /api/health`, `/api/movies`, `/api/movies/:id`, `/api/movies/:id/shows`, `/api/movies/:id/reviews`, `/api/shows/:id`, `/api/shows/:id/seats` |
+| Signed in | `GET /api/me`; `POST /api/bookings`; `GET /api/bookings`, `/api/bookings/:id`; `POST /api/bookings/:id/cancel`, `/api/bookings/:id/payment`, `/api/bookings/:id/promo`; `POST /api/payments/verify`; `GET`, `PUT`, `DELETE /api/movies/:id/review` |
+| Admin | `/api/admin/` + `stats`, `movies`, `tmdb`, `cinemas`, `screens`, `shows`, `bookings`, `promos`, `reviews`, `users` |
 | Verified by signature | `POST /api/webhooks/payments`, `/api/inngest` |
 
 Errors always have the form `{ "error": { "code", "message", "details" } }`.
@@ -162,6 +167,7 @@ Errors always have the form `{ "error": { "code", "message", "details" } }`.
 - Roles live in our database and are checked by the server on every admin request. Hiding a page is not protection.
 - The first admin is created with a server script, never through the UI. The last admin cannot be demoted.
 - Customers can read and act on only their own bookings.
+- Only customers with a paid booking whose show has begun can review a film. Reviews show a first name only.
 - Zod validates every body, parameter and query. Unknown fields are rejected.
 - Webhook signatures are checked against the raw request body with a constant-time comparison.
 - Secrets live in ignored `.env` files; the server refuses to start if a required one is missing.

@@ -1,6 +1,7 @@
 import { useParams } from 'react-router';
 import Poster from '../components/movies/Poster.jsx';
 import Rating from '../components/movies/Rating.jsx';
+import Reviews from '../components/movies/Reviews.jsx';
 import Showtimes from '../components/movies/Showtimes.jsx';
 import Button from '../components/ui/Button.jsx';
 import Skeleton from '../components/ui/Skeleton.jsx';
@@ -116,6 +117,7 @@ export default function MovieDetails() {
       </div>
       <Showtimes key={movie.id} movieId={movie.id} />
       {movie.cast.length > 0 && <Cast people={movie.cast} />}
+      <Reviews key={`reviews ${movie.id}`} movieId={movie.id} />
     </article>
   );
 }

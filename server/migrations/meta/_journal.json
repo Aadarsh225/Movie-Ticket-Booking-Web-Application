@@ -50,6 +50,13 @@
       "when": 1798377891119,
       "tag": "0006_promo-codes",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798378045415,
+      "tag": "0007_reviews",
+      "breakpoints": true
     }
   ]
 }

@@ -40,7 +40,7 @@ export function createApp({ env, db, gateway, loadProfile }) {
 
   app.use('/api/inngest', jobsHandler({ env, db, gateway }));
   app.use('/api', readToken(env));
-  app.use('/api/movies', moviesRouter({ db }));
+  app.use('/api/movies', moviesRouter({ db, signedIn }));
   app.use('/api/shows', showsRouter({ db }));
 
   app.use('/api/me', signedIn, meRouter({ db, loadProfile }));

@@ -3,9 +3,9 @@
 One task = one tested commit. A box is ticked only when the work is implemented and its check has been run.
 Design details are in [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
-**Current task:** T59 to T62, extra features
+**Current task:** T52, full journeys in a browser
 **Known errors:** none
-**Next step:** T17 needs a TMDB token and T41 to T43 need SMTP details. After those: T52 to T54 (reviews), T57 and T58. Payments use a demo gateway because Razorpay keys are not available.
+**Next step:** T17 needs a TMDB token and T41 to T43 need SMTP details. Meanwhile: T52 to T54 (reviews) and T57. T58 comes last. Payments use a demo gateway because Razorpay keys are not available.
 
 Every task also requires passing lint, build and existing tests. **Key** marks tasks needing credentials.
 
@@ -88,7 +88,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T59** Customers cancel a paid booking for a refund, up to 2 hours before the show. *Check: refund once; refused when late or not theirs.*
 - [x] **T60** Printable ticket with QR code, and staff check-in. *Check: a ticket cannot be used twice.*
 - [x] **T61** Promo codes. *Check: limits hold under simultaneous use; the server alone sets the price.*
-- [ ] **T62** Movie reviews. *Check: only customers whose show has begun can review.*
+- [x] **T62** Movie reviews. *Check: only customers whose show has begun can review.*
 
 ## Phase 12: Testing and security
 - [ ] **T52** Full customer and admin journeys in a browser. *Check: findings fixed and rerun.*

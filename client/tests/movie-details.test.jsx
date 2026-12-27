@@ -8,7 +8,12 @@ vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
 beforeEach(() => clerk.reset());
 afterEach(() => vi.restoreAllMocks());
 
-const mockMovie = (details, shows = []) => mockApi((url) => (url.pathname.endsWith('/shows') ? { items: shows } : details));
+const noReviews = { items: [], page: 1, pages: 0, total: 0, average: null };
+const mockMovie = (details, shows = []) =>
+  mockApi((url) => {
+    if (url.pathname.endsWith('/reviews')) return noReviews;
+    return url.pathname.endsWith('/shows') ? { items: shows } : details;
+  });
 
 test('details show every fact, the cast and the trailer', async () => {
   mockMovie({ ...movie, trailerUrl: 'https://video.example/t', cast: [{ name: 'Asha Rao', character: 'Driver', imageUrl: null }] });

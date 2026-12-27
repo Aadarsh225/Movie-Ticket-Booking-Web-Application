@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { limitPerUser } from '../middleware/limits.js';
 import { validate } from '../middleware/validate.js';
+import { deleteOwnReview, listReviews, ownReview, saveReview } from '../services/reviews.js';
 import { getMovie, listMovies, movieFilters } from '../services/movies.js';
 import { listMovieShows } from '../services/shows.js';
 
@@ -15,9 +17,11 @@ const listQuery = z.strictObject({
 });
 
 export const idParams = z.object({ id: z.uuid() });
+const reviewsQuery = z.strictObject({ page: z.coerce.number().int().min(1).max(1000).default(1) });
+const reviewBody = z.strictObject({ rating: z.number().int().min(1).max(5), text: z.string().trim().max(1000) });
 const showsQuery = z.strictObject({ date: z.iso.date().optional() });
 
-export function moviesRouter({ db }) {
+export function moviesRouter({ db, signedIn }) {
   const router = Router();
 
   router.get('/', validate({ query: listQuery }), async (req, res) => {
@@ -34,6 +38,24 @@ export function moviesRouter({ db }) {
 
   router.get('/:id/shows', validate({ params: idParams, query: showsQuery }), async (req, res) => {
     res.json({ items: await listMovieShows(db, req.valid.params.id, req.valid.query.date) });
+  });
+
+  router.get('/:id/reviews', validate({ params: idParams, query: reviewsQuery }), async (req, res) => {
+    res.json(await listReviews(db, req.valid.params.id, req.valid.query.page));
+  });
+
+  // The signed-in customer's own review.
+  router.get('/:id/review', signedIn, validate({ params: idParams }), async (req, res) => {
+    res.json(await ownReview(db, req.user, req.valid.params.id));
+  });
+
+  router.put('/:id/review', signedIn, limitPerUser(10, 'Too many changes. Wait a minute and try again.'), validate({ params: idParams, body: reviewBody }), async (req, res) => {
+    res.json(await saveReview(db, req.user, req.valid.params.id, req.valid.body));
+  });
+
+  router.delete('/:id/review', signedIn, validate({ params: idParams }), async (req, res) => {
+    await deleteOwnReview(db, req.user, req.valid.params.id);
+    res.json({ result: 'deleted' });
   });
 
   return router;
