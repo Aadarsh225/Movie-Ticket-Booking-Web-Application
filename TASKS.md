@@ -96,7 +96,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T67** Download bookings as a spreadsheet file. *Check: admin only; names cannot run as formulas.*
 - [x] **T68** Repeat a day's showtimes on the following days. *Check: busy, closed or past times are left out; running it twice adds nothing twice.*
 - [x] **T69** Choose a city for showtimes. *Check: remembered on the next visit; a film not showing there says so.*
-- [ ] **T70** Cinema pages with everything showing there. *Check: closed cinemas and screens stay hidden.*
+- [x] **T70** Cinema pages with everything showing there. *Check: closed cinemas and screens stay hidden.*
 - [ ] **T71** Similar movies on each film page. *Check: never the film itself or a hidden film.*
 - [ ] **T72** Email when booking opens for a film on the watchlist. *Check: sent once, and not for films that were already open when saved.*
 

@@ -4,6 +4,8 @@ import Layout from './components/layout/Layout.jsx';
 import AuthPage from './pages/AuthPage.jsx';
 import BookingDetails from './pages/BookingDetails.jsx';
 import Bookings from './pages/Bookings.jsx';
+import CinemaDetails from './pages/CinemaDetails.jsx';
+import Cinemas from './pages/Cinemas.jsx';
 import ErrorPage from './pages/ErrorPage.jsx';
 import Home from './pages/Home.jsx';
 import MovieDetails from './pages/MovieDetails.jsx';
@@ -34,6 +36,8 @@ export const routes = [
               { index: true, element: <Home /> },
               { path: 'movies', element: <Movies /> },
               { path: 'movies/:id', element: <MovieDetails /> },
+              { path: 'cinemas', element: <Cinemas /> },
+              { path: 'cinemas/:id', element: <CinemaDetails /> },
               { path: 'shows/:id', element: <SeatSelection /> },
               // Clerk adds its own steps below these addresses.
               { path: 'sign-in/*', element: <AuthPage key="sign-in" mode="sign-in" /> },

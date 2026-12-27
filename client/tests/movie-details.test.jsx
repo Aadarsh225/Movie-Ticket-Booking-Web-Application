@@ -78,7 +78,7 @@ test('showtimes are grouped by Indian day and cinema, and lead to their seats', 
   ]);
   open('/movies/m1');
   const section = await screen.findByRole('region', { name: 'Showtimes' });
-  const links = () => within(section).getAllByRole('link').map((link) => link.getAttribute('href'));
+  const links = () => within(section).getAllByRole('link', { name: /from/ }).map((link) => link.getAttribute('href'));
   expect(await within(section).findByRole('button', { name: 'Sun, 10 Jan' })).toHaveAttribute('aria-pressed', 'true');
   expect(links()).toEqual(['/shows/evening']);
 

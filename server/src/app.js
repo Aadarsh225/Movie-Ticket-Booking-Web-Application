@@ -8,6 +8,7 @@ import { requireAdmin, requireUser } from './middleware/auth.js';
 import { errorHandler, notFound } from './middleware/errors.js';
 import { adminRouter } from './routes/admin/index.js';
 import { bookingsRouter } from './routes/bookings.js';
+import { cinemasRouter } from './routes/cinemas.js';
 import { demoGatewayRouter } from './routes/demo-gateway.js';
 import { healthRouter } from './routes/health.js';
 import { meRouter } from './routes/me.js';
@@ -45,6 +46,7 @@ export function createApp({ env, db, gateway, tmdb, mailer, loadProfile }) {
   app.use('/api', readToken(env));
   app.use('/api/movies', moviesRouter({ db, signedIn }));
   app.use('/api/shows', showsRouter({ db }));
+  app.use('/api/cinemas', cinemasRouter({ db }));
 
   app.use('/api/me', signedIn, meRouter({ db, loadProfile }));
   app.use('/api/bookings', signedIn, bookingsRouter({ db, gateway, emails }));

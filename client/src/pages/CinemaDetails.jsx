@@ -1,0 +1,76 @@
+import { Link, useParams } from 'react-router';
+import Poster from '../components/movies/Poster.jsx';
+import ShowsByDay from '../components/movies/ShowsByDay.jsx';
+import ShowtimeLinks from '../components/movies/ShowtimeLinks.jsx';
+import Button from '../components/ui/Button.jsx';
+import Skeleton from '../components/ui/Skeleton.jsx';
+import { EmptyState, ErrorState } from '../components/ui/StateMessage.jsx';
+import { formatLanguage, formatRuntime } from '../lib/format.js';
+import { groupBy } from '../lib/groupBy.js';
+import { useApi } from '../lib/useApi.js';
+
+function Films({ shows }) {
+  return (
+    <ul className="mt-6 space-y-4">
+      {[...groupBy(shows, (show) => show.movie.id).values()].map((movieShows) => {
+        const { movie } = movieShows[0];
+        return (
+          <li key={movie.id} className="flex gap-5 rounded-lg bg-midnight p-5">
+            <Poster movie={movie} className="hidden w-28 shrink-0 self-start sm:flex" />
+            <div className="min-w-0">
+              <h2 className="text-3xl">
+                <Link to={`/movies/${movie.id}`} className="hover:underline">
+                  {movie.title}
+                </Link>
+              </h2>
+              <p className="mt-1 text-haze">
+                {formatRuntime(movie.runtime)}, {formatLanguage(movie.language)}
+              </p>
+              <ShowtimeLinks shows={movieShows} />
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+export default function CinemaDetails() {
+  const { id } = useParams();
+  const { data: cinema, error, loading, reload } = useApi(`/cinemas/${encodeURIComponent(id)}`);
+
+  if (loading) {
+    return (
+      <div role="status" className="mx-auto max-w-7xl space-y-6 px-4 pt-10 sm:px-6">
+        <span className="sr-only">Loading the cinema</span>
+        <Skeleton className="h-16 w-1/2" />
+        <Skeleton className="h-64" />
+      </div>
+    );
+  }
+  if (error?.status === 404 || error?.status === 400) {
+    return (
+      <EmptyState page title="Cinema not found" message="It may have closed.">
+        <Button to="/cinemas">See all cinemas</Button>
+      </EmptyState>
+    );
+  }
+  if (error) return <ErrorState page message={error.message} onRetry={reload} />;
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 pt-10 sm:px-6">
+      <title>{`${cinema.name}, ${cinema.city} | Movie Ticket Booking`}</title>
+      <h1 className="text-5xl font-extrabold sm:text-6xl">{cinema.name}</h1>
+      <p className="mt-3 mb-8 text-lg text-haze">
+        {cinema.address}, {cinema.city}
+      </p>
+      {cinema.shows.length === 0 ? (
+        <p className="rounded-lg bg-midnight px-5 py-8 text-haze">No showtimes are open for booking here yet. Check back soon.</p>
+      ) : (
+        <ShowsByDay key={cinema.id} shows={cinema.shows}>
+          {(shows) => <Films shows={shows} />}
+        </ShowsByDay>
+      )}
+    </div>
+  );
+}

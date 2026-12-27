@@ -1,0 +1,44 @@
+import request from 'supertest';
+import { afterAll, beforeEach, expect, test } from 'vitest';
+import { factories, inHours } from './factories.js';
+import { testApp } from './test-app.js';
+import { connectTestDb } from './test-db.js';
+
+const { pool, db, reset } = connectTestDb();
+const make = factories(db);
+const app = testApp({ db });
+beforeEach(reset);
+afterAll(() => pool.end());
+
+test('open cinemas are listed by city and name', async () => {
+  await make.cinema({ name: 'Palace', city: 'Puri' });
+  await make.cinema({ name: 'Regal', city: 'Cuttack' });
+  await make.cinema({ name: 'Galaxy', city: 'Cuttack' });
+  await make.cinema({ name: 'Shut', isActive: false });
+  const { body } = await request(app).get('/api/cinemas').expect(200);
+  expect(body.items.map((cinema) => cinema.name)).toEqual(['Galaxy', 'Regal', 'Palace']);
+  expect(Object.keys(body.items[0]).sort()).toEqual(['address', 'city', 'id', 'name']);
+});
+
+test('a cinema has its own bookable shows only, soonest first', async () => {
+  const movie = await make.movie();
+  const cinema = await make.cinema();
+  const screen = await make.screen(cinema);
+  const later = await make.show(movie, screen, inHours(10));
+  const sooner = await make.show(movie, screen, inHours(5));
+  await make.show(movie, screen, inHours(-1));
+  await make.show(await make.movie({ isActive: false }), screen, inHours(20));
+  await make.show(movie, await make.screen(cinema, { name: 'Closed', isActive: false }));
+  await make.show(movie, await make.screen(await make.cinema({ name: 'Other' })));
+  const { body } = await request(app).get(`/api/cinemas/${cinema.id}`).expect(200);
+  expect(body).toMatchObject({ id: cinema.id, name: 'Regal', city: 'Bhubaneswar', address: '1 Main Road' });
+  expect(body.shows.map((show) => show.id)).toEqual([sooner.id, later.id]);
+  expect(body.shows[0]).toMatchObject({ movie: { id: movie.id, title: 'Night Train' }, screen: { name: 'Screen 1' }, prices: { standard: 20000 } });
+});
+
+test('closed and unknown cinemas are not found', async () => {
+  const closed = await make.cinema({ isActive: false });
+  await request(app).get(`/api/cinemas/${closed.id}`).expect(404);
+  await request(app).get('/api/cinemas/6a8c1f0e-1111-4111-8111-111111111111').expect(404);
+  await request(app).get('/api/cinemas/regal').expect(400);
+});

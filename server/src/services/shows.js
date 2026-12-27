@@ -36,11 +36,18 @@ export async function listMovieShows(db, movieId, date) {
     .orderBy(asc(shows.startsAt), asc(cinemas.name), asc(shows.id));
 }
 
+const showWithMovie = {
+  ...showDetails,
+  movie: { id: movies.id, title: movies.title, posterUrl: movies.posterUrl, runtime: movies.runtime, language: movies.language },
+};
+
+export const listCinemaShows = (db, cinemaId) =>
+  selectShows(db, showWithMovie)
+    .where(and(eq(cinemas.id, cinemaId), bookable()))
+    .orderBy(asc(shows.startsAt), asc(shows.id));
+
 export async function getBookableShow(db, id) {
-  const [show] = await selectShows(db, {
-    ...showDetails,
-    movie: { id: movies.id, title: movies.title, posterUrl: movies.posterUrl, runtime: movies.runtime, language: movies.language },
-  }).where(and(eq(shows.id, id), bookable()));
+  const [show] = await selectShows(db, showWithMovie).where(and(eq(shows.id, id), bookable()));
   if (!show) throw new HttpError(404, 'SHOW_NOT_AVAILABLE', 'This showtime is no longer available. Choose another one.');
   return show;
 }

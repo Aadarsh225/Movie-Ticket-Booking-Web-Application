@@ -2,6 +2,7 @@
 export const navigation = [
   { to: '/', label: 'Home' },
   { to: '/movies', label: 'Movies' },
+  { to: '/cinemas', label: 'Cinemas' },
 ];
 
 export const accountNavigation = [
