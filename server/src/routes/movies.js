@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { validate } from '../middleware/validate.js';
 import { getMovie, listMovies, movieFilters } from '../services/movies.js';
+import { listMovieShows } from '../services/shows.js';
 
 const listQuery = z.strictObject({
   q: z.string().trim().max(100).optional(),
@@ -14,6 +15,7 @@ const listQuery = z.strictObject({
 });
 
 export const idParams = z.object({ id: z.uuid() });
+const showsQuery = z.strictObject({ date: z.iso.date().optional() });
 
 export function moviesRouter({ db }) {
   const router = Router();
@@ -28,6 +30,10 @@ export function moviesRouter({ db }) {
 
   router.get('/:id', validate({ params: idParams }), async (req, res) => {
     res.json(await getMovie(db, req.valid.params.id));
+  });
+
+  router.get('/:id/shows', validate({ params: idParams, query: showsQuery }), async (req, res) => {
+    res.json({ items: await listMovieShows(db, req.valid.params.id, req.valid.query.date) });
   });
 
   return router;

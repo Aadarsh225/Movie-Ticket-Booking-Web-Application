@@ -5,6 +5,7 @@ import helmet from 'helmet';
 import { errorHandler, notFound } from './middleware/errors.js';
 import { healthRouter } from './routes/health.js';
 import { moviesRouter } from './routes/movies.js';
+import { showsRouter } from './routes/shows.js';
 
 export function createApp({ env, db }) {
   const app = express();
@@ -25,6 +26,7 @@ export function createApp({ env, db }) {
   app.use(express.json({ limit: '100kb' }));
 
   app.use('/api/movies', moviesRouter({ db }));
+  app.use('/api/shows', showsRouter({ db }));
 
   app.use(notFound);
   app.use(errorHandler);

@@ -1,0 +1,72 @@
+import request from 'supertest';
+import { afterAll, beforeEach, expect, test } from 'vitest';
+import { createApp } from '../src/app.js';
+import { indianDate, indianDayRange } from '../src/time.js';
+import { factories, inHours } from './factories.js';
+import { connectTestDb } from './test-db.js';
+
+const { pool, db, reset } = connectTestDb();
+const make = factories(db);
+const app = createApp({ env: { CLIENT_URL: 'http://localhost:5173' }, db });
+beforeEach(reset);
+afterAll(() => pool.end());
+
+const showIds = async (movie, query = '') => (await request(app).get(`/api/movies/${movie.id}/shows${query}`).expect(200)).body.items.map((show) => show.id);
+
+test('Indian days start at 18:30 UTC the day before', () => {
+  expect(indianDate(new Date('2027-01-09T18:29:59Z'))).toBe('2027-01-09');
+  expect(indianDate(new Date('2027-01-09T18:30:00Z'))).toBe('2027-01-10');
+  expect(indianDayRange('2027-01-10').start.toISOString()).toBe('2027-01-09T18:30:00.000Z');
+});
+
+test('only future shows at active cinemas and screens are offered, soonest first', async () => {
+  const movie = await make.movie();
+  const cinema = await make.cinema();
+  const screen = await make.screen(cinema);
+  const later = await make.show(movie, screen, inHours(10));
+  const sooner = await make.show(movie, screen, inHours(5));
+  await make.show(movie, screen, inHours(-1));
+  await make.show(movie, await make.screen(cinema, { name: 'Closed', isActive: false }));
+  await make.show(movie, await make.screen(await make.cinema({ isActive: false })));
+  await make.show(await make.movie({ title: 'Other' }), await make.screen(cinema, { name: 'Screen 2' }));
+  expect(await showIds(movie)).toEqual([sooner.id, later.id]);
+});
+
+test('the date filter uses the Indian day, including both edges', async () => {
+  const movie = await make.movie();
+  const screen = await make.screen(await make.cinema());
+  const date = indianDate(inHours(72));
+  const { start, end } = indianDayRange(date);
+  await make.show(movie, screen, new Date(start.getTime() - 180 * 60_000));
+  const first = await make.show(movie, screen, start);
+  const last = await make.show(movie, screen, new Date(end.getTime() - 1000));
+  expect(await showIds(movie, `?date=${date}`)).toEqual([first.id, last.id]);
+});
+
+test('show details contain what the booking pages need', async () => {
+  const show = await make.show(await make.movie(), await make.screen(await make.cinema()));
+  const { body } = await request(app).get(`/api/shows/${show.id}`).expect(200);
+  expect(body).toMatchObject({
+    id: show.id,
+    prices: { standard: 20000, premium: 30000, recliner: 45000 },
+    movie: { title: 'Night Train' },
+    cinema: { name: 'Regal', city: 'Bhubaneswar' },
+    screen: { name: 'Screen 1' },
+  });
+});
+
+test('started shows and shows of hidden movies cannot be opened', async () => {
+  const screen = await make.screen(await make.cinema());
+  const started = await make.show(await make.movie(), screen, inHours(-1));
+  const hidden = await make.show(await make.movie({ isActive: false }), screen);
+  for (const { id } of [started, hidden]) {
+    const { body } = await request(app).get(`/api/shows/${id}`).expect(404);
+    expect(body.error.code).toBe('SHOW_NOT_AVAILABLE');
+  }
+});
+
+test('invalid dates and unknown movies are rejected', async () => {
+  const movie = await make.movie();
+  await request(app).get(`/api/movies/${movie.id}/shows?date=2027-02-30`).expect(400);
+  await request(app).get('/api/movies/00000000-0000-4000-8000-000000000000/shows').expect(404);
+});

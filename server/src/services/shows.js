@@ -1,0 +1,46 @@
+import { and, asc, eq, gt, gte, lt } from 'drizzle-orm';
+import { cinemas, movies, screens, shows } from '../db/schema.js';
+import { HttpError } from '../errors.js';
+import { indianDayRange } from '../time.js';
+import { getMovie } from './movies.js';
+
+const showDetails = {
+  id: shows.id,
+  startsAt: shows.startsAt,
+  endsAt: shows.endsAt,
+  prices: { standard: shows.standardPrice, premium: shows.premiumPrice, recliner: shows.reclinerPrice },
+  screen: { id: screens.id, name: screens.name },
+  cinema: { id: cinemas.id, name: cinemas.name, city: cinemas.city, address: cinemas.address },
+};
+
+// A show can be booked until it starts, while its movie, screen and cinema are active.
+function bookable() {
+  return and(gt(shows.startsAt, new Date()), eq(movies.isActive, true), eq(screens.isActive, true), eq(cinemas.isActive, true));
+}
+
+function selectShows(db, columns) {
+  return db
+    .select(columns)
+    .from(shows)
+    .innerJoin(movies, eq(movies.id, shows.movieId))
+    .innerJoin(screens, eq(screens.id, shows.screenId))
+    .innerJoin(cinemas, eq(cinemas.id, screens.cinemaId));
+}
+
+export async function listMovieShows(db, movieId, date) {
+  await getMovie(db, movieId);
+  const day = date && indianDayRange(date);
+  const onDay = day ? and(gte(shows.startsAt, day.start), lt(shows.startsAt, day.end)) : undefined;
+  return selectShows(db, showDetails)
+    .where(and(eq(shows.movieId, movieId), bookable(), onDay))
+    .orderBy(asc(shows.startsAt), asc(cinemas.name), asc(shows.id));
+}
+
+export async function getBookableShow(db, id) {
+  const [show] = await selectShows(db, {
+    ...showDetails,
+    movie: { id: movies.id, title: movies.title, posterUrl: movies.posterUrl, runtime: movies.runtime, language: movies.language },
+  }).where(and(eq(shows.id, id), bookable()));
+  if (!show) throw new HttpError(404, 'SHOW_NOT_AVAILABLE', 'This showtime is no longer available. Choose another one.');
+  return show;
+}
