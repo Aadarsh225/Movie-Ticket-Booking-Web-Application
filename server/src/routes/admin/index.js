@@ -16,7 +16,7 @@ export function adminRouter({ db, gateway, tmdb, emails }) {
   router.use('/tmdb', adminTmdbRouter({ db, tmdb }));
   router.use('/cinemas', adminCinemasRouter({ db }));
   router.use('/screens', adminScreensRouter({ db }));
-  router.use('/shows', adminShowsRouter({ db, emails }));
+  router.use('/shows', adminShowsRouter({ db, gateway, emails }));
   router.use('/reports', adminReportsRouter({ db }));
   router.use('/users', adminUsersRouter({ db }));
   router.use('/bookings', adminBookingsRouter({ db, gateway, emails }));

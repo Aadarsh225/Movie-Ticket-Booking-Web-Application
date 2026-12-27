@@ -67,7 +67,8 @@ export default function BookingDetails() {
   if (error) return <ErrorState page message={error.message} onRetry={reload} />;
 
   const [title, usual] = headings[booking.status];
-  const message = (booking.status !== 'confirmed' && refundMessages[booking.refund]) || usual;
+  const refunded = (booking.status !== 'confirmed' && refundMessages[booking.refund]) || usual;
+  const message = booking.showCancelled ? `The cinema cancelled this showtime. ${refunded}` : refunded;
   const showPath = `/shows/${booking.showId}`;
 
   async function cancel() {
@@ -193,7 +194,7 @@ export default function BookingDetails() {
             Cancel booking
           </Button>
         )}
-        {(booking.status === 'expired' || booking.status === 'cancelled') && new Date(booking.startsAt) > new Date() && <Button to={showPath}>Choose seats again</Button>}
+        {(booking.status === 'expired' || booking.status === 'cancelled') && !booking.showCancelled && new Date(booking.startsAt) > new Date() && <Button to={showPath}>Choose seats again</Button>}
       </div>
 
       <PaymentDialog open={paying && booking.status === 'pending'} booking={booking} onClose={closePayment} onSettled={finishPayment} />

@@ -1,8 +1,9 @@
-import { and, asc, count, eq, gte, inArray, lt, sql } from 'drizzle-orm';
+import { and, asc, count, eq, gte, inArray, isNull, lt, sql } from 'drizzle-orm';
 import { EXCLUSION_VIOLATION, FOREIGN_KEY_VIOLATIONS, refuse } from '../../db/errors.js';
 import { bookings, cinemas, movies, screens, seats, shows } from '../../db/schema.js';
 import { HttpError } from '../../errors.js';
 import { indianDayRange } from '../../time.js';
+import { cancelBookingsOfCancelledShows } from '../payments.js';
 
 const CLEANING_MINUTES = 15;
 const MINUTE = 60_000;
@@ -24,6 +25,7 @@ function selectShows(db) {
       id: shows.id,
       startsAt: shows.startsAt,
       endsAt: shows.endsAt,
+      cancelledAt: shows.cancelledAt,
       prices: { standard: shows.standardPrice, premium: shows.premiumPrice, recliner: shows.reclinerPrice },
       movie: { id: movies.id, title: movies.title },
       screen: { id: screens.id, name: screens.name },
@@ -83,7 +85,7 @@ export function repeatShows(db, { date, days, cinemaId }) {
       .innerJoin(movies, eq(movies.id, shows.movieId))
       .innerJoin(screens, eq(screens.id, shows.screenId))
       .innerJoin(cinemas, eq(cinemas.id, screens.cinemaId))
-      .where(and(gte(shows.startsAt, day.start), lt(shows.startsAt, day.end), cinemaId && eq(screens.cinemaId, cinemaId)));
+      .where(and(gte(shows.startsAt, day.start), lt(shows.startsAt, day.end), isNull(shows.cancelledAt), cinemaId && eq(screens.cinemaId, cinemaId)));
     if (!originals.length) throw new HttpError(400, 'NO_SHOWS_TO_REPEAT', 'There are no showtimes on this day to repeat.');
 
     let added = 0;
@@ -104,6 +106,7 @@ export async function updateShow(db, id, { startsAt, prices }) {
     // Creating a booking needs this row too, so a booking sees either the old or the new show, never a mix.
     const [show] = await tx.select().from(shows).where(eq(shows.id, id)).for('update');
     if (!show) throw notFound();
+    if (show.cancelledAt) throw new HttpError(409, 'SHOW_CANCELLED', 'This showtime was cancelled, so it cannot be changed.');
     let times = {};
     if (startsAt) {
       const active = await tx.query.bookings.findFirst({ where: and(eq(bookings.showId, id), inArray(bookings.status, ['pending', 'confirmed'])) });
@@ -113,6 +116,20 @@ export async function updateShow(db, id, { startsAt, prices }) {
     }
     await noOverlap(tx.update(shows).set({ ...times, ...priceColumns(prices) }).where(eq(shows.id, id)));
   });
+  return getShow(db, id);
+}
+
+// Withdraws a show and returns everyone's money. Safe to repeat.
+export async function cancelShow(db, gateway, id) {
+  await db.transaction(async (tx) => {
+    // Creating a booking needs this row too, so none can be added after this.
+    const [show] = await tx.select().from(shows).where(eq(shows.id, id)).for('update');
+    if (!show) throw notFound();
+    if (show.cancelledAt) return;
+    if (show.startsAt <= new Date()) throw new HttpError(409, 'SHOW_STARTED', 'This show has already started, so it cannot be cancelled.');
+    await tx.update(shows).set({ cancelledAt: new Date() }).where(eq(shows.id, id));
+  });
+  await cancelBookingsOfCancelledShows(db, gateway, eq(shows.id, id));
   return getShow(db, id);
 }
 

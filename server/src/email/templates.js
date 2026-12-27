@@ -40,7 +40,7 @@ export function cancellationEmail(booking, url) {
   return compose({
     subject: `Cancelled: ${booking.movieTitle}`,
     name: booking.user.name,
-    intro: 'Your booking was cancelled and your tickets are no longer valid. Your payment is being returned in full.',
+    intro: `${booking.show.cancelledAt ? 'The cinema cancelled this showtime, so your tickets are no longer valid.' : 'Your booking was cancelled and your tickets are no longer valid.'} Your payment is being returned in full.`,
     rows: [...facts(booking), ['Refund', rupees.format(amount / 100)]],
     url,
     action: 'Open your booking',

@@ -105,3 +105,21 @@ test('a day is repeated for the chosen cinema, and the result is reported', asyn
   expect(await screen.findByText('12 showtimes added. 1 showtime left out.')).toBeInTheDocument();
   expect(lists()).toBe(before + 1);
 });
+
+test('a showtime is cancelled after a warning about refunds, and is then marked', async () => {
+  const later = { ...adminShow, startsAt: '2099-01-10T13:00:00.000Z' };
+  let shows = [later];
+  mockAdminApi((url) => (url.pathname === '/admin/shows' ? page(shows) : answer(url)));
+  const post = vi.spyOn(api, 'post').mockImplementation(async () => {
+    shows = [{ ...later, cancelledAt: '2098-12-01T00:00:00.000Z', soldSeats: 0 }];
+    return { data: shows[0] };
+  });
+  open('/admin/shows');
+  await userEvent.click(await screen.findByRole('button', { name: /^Cancel Night Train/ }));
+  const dialog = within(screen.getByRole('dialog', { name: 'Cancel showtime?' }));
+  expect(dialog.getByText(/23 sold seats.*full refund/)).toBeInTheDocument();
+  await userEvent.click(dialog.getByRole('button', { name: 'Cancel showtime' }));
+  expect(post).toHaveBeenCalledWith('/admin/shows/s1/cancel');
+  expect(await screen.findByText('Cancelled')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /^(Cancel|Edit) Night Train/ })).not.toBeInTheDocument();
+});

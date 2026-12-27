@@ -96,3 +96,10 @@ test('only a confirmed booking has a ticket code and can be printed', async () =
   await screen.findByRole('heading', { name: 'This booking was cancelled' });
   expect(screen.queryByTitle(/Ticket code/)).not.toBeInTheDocument();
 });
+
+test('a booking for a cancelled showtime says so and does not offer its seats again', async () => {
+  mockBooking(() => ({ ...booking, status: 'cancelled', refund: 'done', showCancelled: true }));
+  open('/bookings/b1');
+  expect(await screen.findByText('The cinema cancelled this showtime. Your payment was refunded in full.')).toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: 'Choose seats again' })).not.toBeInTheDocument();
+});

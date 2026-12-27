@@ -23,7 +23,7 @@ export default function Shows() {
   const shows = useApi(`/admin/shows?${query}`);
   const cinemas = useApi('/admin/cinemas');
   const notify = useToast();
-  // { type: 'add' | 'repeat' | 'edit' | 'delete', show }
+  // { type: 'add' | 'repeat' | 'edit' | 'cancel' | 'delete', show }
   const [dialog, setDialog] = useState({});
   const close = () => setDialog({});
 
@@ -74,6 +74,7 @@ export default function Shows() {
                       {formatShowDay(show.startsAt)}
                       <br />
                       {formatShowTime(show.startsAt)} to {formatShowTime(show.endsAt)}
+                      {show.cancelledAt && <strong className="block text-blush">Cancelled</strong>}
                     </td>
                     <td>{show.movie.title}</td>
                     <td>
@@ -85,9 +86,16 @@ export default function Shows() {
                     <td>{['standard', 'premium', 'recliner'].map((category) => formatPrice(show.prices[category])).join(', ')}</td>
                     <td>
                       <div className="flex gap-2">
-                        <Button variant="secondary" aria-label={`Edit ${nameOf(show)}`} onClick={() => setDialog({ type: 'edit', show })}>
-                          Edit
-                        </Button>
+                        {!show.cancelledAt && (
+                          <Button variant="secondary" aria-label={`Edit ${nameOf(show)}`} onClick={() => setDialog({ type: 'edit', show })}>
+                            Edit
+                          </Button>
+                        )}
+                        {!show.cancelledAt && new Date(show.startsAt) > new Date() && (
+                          <Button variant="secondary" aria-label={`Cancel ${nameOf(show)}`} onClick={() => setDialog({ type: 'cancel', show })}>
+                            Cancel
+                          </Button>
+                        )}
                         <Button variant="secondary" aria-label={`Delete ${nameOf(show)}`} onClick={() => setDialog({ type: 'delete', show })}>
                           Delete
                         </Button>
@@ -111,9 +119,18 @@ export default function Shows() {
         {dialog.type === 'edit' && <EditShowForm show={dialog.show} onSaved={() => finish('The showtime was saved.')} />}
       </Modal>
       <ConfirmDialog
+        open={dialog.type === 'cancel'}
+        title="Cancel showtime?"
+        message={dialog.show && `${nameOf(dialog.show)} will no longer take place. Everyone with a booking (${dialog.show.soldSeats} sold ${dialog.show.soldSeats === 1 ? 'seat' : 'seats'}) gets a full refund and an email. This cannot be undone.`}
+        confirmLabel="Cancel showtime"
+        send={() => api.post(`/admin/shows/${dialog.show.id}/cancel`)}
+        onClose={close}
+        onDone={() => finish('The showtime was cancelled.')}
+      />
+      <ConfirmDialog
         open={dialog.type === 'delete'}
         title="Delete showtime?"
-        message={dialog.show && `${nameOf(dialog.show)} will be deleted. A showtime with bookings cannot be deleted.`}
+        message={dialog.show && `${nameOf(dialog.show)} will be deleted. A showtime with bookings cannot be deleted, only cancelled.`}
         confirmLabel="Delete showtime"
         send={() => api.delete(`/admin/shows/${dialog.show.id}`)}
         onClose={close}

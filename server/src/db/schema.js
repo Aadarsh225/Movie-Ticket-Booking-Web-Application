@@ -121,6 +121,8 @@ export const shows = pgTable(
     standardPrice: integer().notNull(),
     premiumPrice: integer().notNull(),
     reclinerPrice: integer().notNull(),
+    // A cancelled show stays for the history of its bookings and no longer blocks the screen.
+    cancelledAt: instant(),
     ...timestamps,
   },
   (table) => [

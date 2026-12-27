@@ -1,4 +1,4 @@
-import { and, arrayContains, arrayOverlaps, asc, count, desc, eq, exists, gt, ilike, ne, sql } from 'drizzle-orm';
+import { and, arrayContains, arrayOverlaps, asc, count, desc, eq, exists, gt, ilike, isNull, ne, sql } from 'drizzle-orm';
 import { cinemas, movies, screens, shows } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import { indianDate } from '../time.js';
@@ -31,7 +31,7 @@ export function hasUpcomingShow(db) {
       .from(shows)
       .innerJoin(screens, eq(screens.id, shows.screenId))
       .innerJoin(cinemas, eq(cinemas.id, screens.cinemaId))
-      .where(and(eq(shows.movieId, movies.id), gt(shows.startsAt, new Date()), eq(screens.isActive, true), eq(cinemas.isActive, true))),
+      .where(and(eq(shows.movieId, movies.id), gt(shows.startsAt, new Date()), isNull(shows.cancelledAt), eq(screens.isActive, true), eq(cinemas.isActive, true))),
   );
 }
 

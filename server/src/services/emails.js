@@ -62,7 +62,7 @@ export function createEmails({ db, mailer, siteUrl }) {
       .returning({ id: bookings.id });
     if (!claimed) return true;
     const load = () =>
-      db.query.bookings.findFirst({ where: eq(bookings.id, id), with: { user: { columns: { name: true, email: true } }, seats: { columns: { label: true } }, payments: { columns: { amount: true, refundRequestedAt: true } } } });
+      db.query.bookings.findFirst({ where: eq(bookings.id, id), with: { user: { columns: { name: true, email: true } }, show: { columns: { cancelledAt: true } }, seats: { columns: { label: true } }, payments: { columns: { amount: true, refundRequestedAt: true } } } });
     return deliver(
       `booking ${id}`,
       async () => {

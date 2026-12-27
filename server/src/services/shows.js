@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, gte, lt, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, gte, isNull, lt, sql } from 'drizzle-orm';
 import { cinemas, movies, screens, seatHolds, seats, shows } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import { indianDayRange } from '../time.js';
@@ -16,9 +16,9 @@ const showDetails = {
   cinema: { id: cinemas.id, name: cinemas.name, city: cinemas.city, address: cinemas.address },
 };
 
-// A show can be booked until it starts, while its movie, screen and cinema are active.
+// A show can be booked until it starts, unless it was cancelled, while its movie, screen and cinema are active.
 function bookable() {
-  return and(gt(shows.startsAt, new Date()), eq(movies.isActive, true), eq(screens.isActive, true), eq(cinemas.isActive, true));
+  return and(gt(shows.startsAt, new Date()), isNull(shows.cancelledAt), eq(movies.isActive, true), eq(screens.isActive, true), eq(cinemas.isActive, true));
 }
 
 function selectShows(db, columns) {

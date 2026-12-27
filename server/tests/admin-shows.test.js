@@ -1,10 +1,12 @@
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
-import { afterAll, beforeEach, expect, test } from 'vitest';
-import { bookings, shows } from '../src/db/schema.js';
+import { afterAll, beforeEach, expect, test, vi } from 'vitest';
+import { bookings, payments, shows } from '../src/db/schema.js';
+import { createEmails } from '../src/services/emails.js';
+import { cancelBookingsOfCancelledShows } from '../src/services/payments.js';
 import { indianDate } from '../src/time.js';
 import { factories, inHours } from './factories.js';
-import { adminClient, as, testApp } from './test-app.js';
+import { adminClient, as, demoGateway, testApp } from './test-app.js';
 import { connectTestDb } from './test-db.js';
 
 const { pool, db, reset } = connectTestDb();
@@ -130,4 +132,60 @@ test('closed screens, hidden films and past times are not repeated', async () =>
 
   expect(codeOf(await send('post', '/shows/repeat', { date: '2030-01-01', days: 1 }).expect(400))).toBe('NO_SHOWS_TO_REPEAT');
   for (const days of [0, 15, 1.5]) await send('post', '/shows/repeat', { date: indianDate(START), days }).expect(400);
+});
+
+const book = async (show, customer, seatIds) => (await request(app).post('/api/bookings').set(as(customer)).send({ showId: show.id, seatIds }).expect(201)).body.id;
+async function pay(id, customer) {
+  const { orderId } = (await request(app).post(`/api/bookings/${id}/payment`).set(as(customer)).expect(200)).body;
+  await request(app).post('/api/payments/verify').set(as(customer)).send(demoGateway.approve(orderId)).expect(200);
+}
+
+test('cancelling a show refunds paid bookings, drops unpaid ones, tells customers and frees the screen', async () => {
+  const [second] = await make.seats(screen, [{ row: 'A', number: 2 }]);
+  const { body: show } = await create();
+  const paid = await book(show, 'asha', [seat.id]);
+  await pay(paid, 'asha');
+  const waiting = await book(show, 'ravi', [second.id]);
+
+  const mailer = { send: vi.fn(async () => {}) };
+  const cancel = () => adminClient(testApp({ db, mailer }))('post', `/shows/${show.id}/cancel`).expect(200);
+  // The confirmation is out before the show is cancelled.
+  await createEmails({ db, mailer, siteUrl: 'https://site.example' }).sendDue();
+  mailer.send.mockClear();
+  const answers = await Promise.all([cancel(), cancel()]);
+  expect(answers[0].body).toMatchObject({ cancelledAt: expect.any(String), soldSeats: 0 });
+
+  const own = async (id, customer) => (await request(app).get(`/api/bookings/${id}`).set(as(customer)).expect(200)).body;
+  expect(await own(paid, 'asha')).toMatchObject({ status: 'cancelled', refund: 'done', showCancelled: true });
+  expect(await own(waiting, 'ravi')).toMatchObject({ status: 'cancelled', refund: null });
+  await vi.waitFor(() => expect(mailer.send).toHaveBeenCalled());
+  expect(mailer.send).toHaveBeenCalledTimes(1);
+  expect(mailer.send.mock.calls[0][0]).toMatchObject({ to: 'asha@example.com', text: expect.stringContaining('The cinema cancelled this showtime') });
+
+  expect((await request(app).get(`/api/movies/${movie.id}/shows`)).body.items).toEqual([]);
+  expect((await request(app).get('/api/movies?section=now-showing')).body.items).toEqual([]);
+  await request(app).post('/api/bookings').set(as('asha')).send({ showId: show.id, seatIds: [seat.id] }).expect(404);
+  expect(codeOf(await send('patch', `/shows/${show.id}`, { prices }).expect(409))).toBe('SHOW_CANCELLED');
+  expect(codeOf(await send('post', '/shows/repeat', { date: indianDate(START), days: 1 }).expect(400))).toBe('NO_SHOWS_TO_REPEAT');
+  await create().expect(201);
+});
+
+test('a booking made or paid while the show is being cancelled never stays valid', async () => {
+  const [second] = await make.seats(screen, [{ row: 'A', number: 2 }]);
+  const { body: show } = await create();
+  const id = await book(show, 'asha', [seat.id]);
+  await Promise.all([
+    send('post', `/shows/${show.id}/cancel`).expect(200),
+    pay(id, 'asha').catch(() => {}),
+    request(app).post('/api/bookings').set(as('ravi')).send({ showId: show.id, seatIds: [second.id] }),
+  ]);
+  await cancelBookingsOfCancelledShows(db, demoGateway);
+  expect((await db.select().from(bookings)).filter((booking) => booking.status !== 'cancelled')).toEqual([]);
+  expect((await db.select().from(payments)).filter((payment) => payment.status === 'paid')).toEqual([]);
+});
+
+test('a show that has started or does not exist cannot be cancelled', async () => {
+  const started = await make.show(movie, screen, inHours(-1));
+  expect(codeOf(await send('post', `/shows/${started.id}/cancel`).expect(409))).toBe('SHOW_STARTED');
+  await send('post', `/shows/${movie.id}/cancel`).expect(404);
 });

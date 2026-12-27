@@ -154,6 +154,18 @@ export async function cancelAndRefund(db, gateway, condition, check) {
   await issueRefunds(db, gateway, eq(payments.bookingId, id));
 }
 
+// Refunds everyone who had seats for a cancelled show. A job repeats it, so nobody is forgotten when it stops halfway.
+// shortcut: one refund after another, which takes long for a full screen with a slow gateway; answer the administrator first if that happens.
+export async function cancelBookingsOfCancelledShows(db, gateway, only) {
+  const affected = await db
+    .select({ id: bookings.id })
+    .from(bookings)
+    .innerJoin(shows, eq(shows.id, bookings.showId))
+    .where(and(isNotNull(shows.cancelledAt), inArray(bookings.status, ['pending', 'confirmed']), only));
+  for (const { id } of affected) await cancelAndRefund(db, gateway, eq(bookings.id, id), () => {});
+  return affected.length;
+}
+
 export async function cancelOwnBooking(db, gateway, user, id) {
   await cancelAndRefund(db, gateway, and(eq(bookings.id, id), eq(bookings.userId, user.id)), (booking) => {
     if (booking.checkedInAt) throw new HttpError(409, 'ALREADY_CHECKED_IN', 'This ticket has already been used.');

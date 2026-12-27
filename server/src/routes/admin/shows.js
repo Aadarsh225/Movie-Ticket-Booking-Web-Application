@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { validate } from '../../middleware/validate.js';
-import { createShow, getShow, listShows, removeShow, repeatShows, updateShow } from '../../services/admin/shows.js';
+import { cancelShow, createShow, getShow, listShows, removeShow, repeatShows, updateShow } from '../../services/admin/shows.js';
 import { idParams } from '../movies.js';
 import { pageQuery, patchOf } from './schemas.js';
 
@@ -15,7 +15,7 @@ const updateBody = patchOf(z.strictObject({ startsAt, prices }));
 const repeatBody = z.strictObject({ date: z.iso.date(), days: z.number().int().min(1).max(14), cinemaId: z.uuid().optional() });
 const listQuery = z.strictObject({ date: z.iso.date().optional(), movieId: z.uuid().optional(), cinemaId: z.uuid().optional(), ...pageQuery });
 
-export function adminShowsRouter({ db, emails }) {
+export function adminShowsRouter({ db, gateway, emails }) {
   const router = Router();
 
   router.get('/', validate({ query: listQuery }), async (req, res) => {
@@ -40,6 +40,12 @@ export function adminShowsRouter({ db, emails }) {
 
   router.patch('/:id', validate({ params: idParams, body: updateBody }), async (req, res) => {
     res.json(await updateShow(db, req.valid.params.id, req.valid.body));
+  });
+
+  router.post('/:id/cancel', validate({ params: idParams }), async (req, res) => {
+    const show = await cancelShow(db, gateway, req.valid.params.id);
+    emails.sendSoon();
+    res.json(show);
   });
 
   router.delete('/:id', validate({ params: idParams }), async (req, res) => {

@@ -20,7 +20,7 @@ export async function getStats(db) {
     sales(db).where(and(earned, gte(bookings.confirmedAt, today.start), lt(bookings.confirmedAt, today.end))),
     db.$count(users, eq(users.role, 'user')),
     db.$count(movies, eq(movies.isActive, true)),
-    db.$count(shows, gt(shows.startsAt, new Date())),
+    db.$count(shows, and(gt(shows.startsAt, new Date()), isNull(shows.cancelledAt))),
   ]);
   return { total: all, today: day, customers, activeMovies, upcomingShows };
 }
