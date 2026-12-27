@@ -1,0 +1,59 @@
+import { fireEvent, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { formatReleaseDate, formatRuntime } from '../src/lib/format.js';
+import { clerk } from './clerk-mock.jsx';
+import { httpError, mockApi, movie, open } from './helpers.jsx';
+
+vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
+beforeEach(() => clerk.reset());
+afterEach(() => vi.restoreAllMocks());
+
+test('details show every fact, the cast and the trailer', async () => {
+  mockApi(() => ({ ...movie, trailerUrl: 'https://video.example/t', cast: [{ name: 'Asha Rao', character: 'Driver', imageUrl: null }] }));
+  open('/movies/m1');
+  expect(screen.getByRole('status')).toHaveTextContent('Loading the movie');
+  expect(await screen.findByRole('heading', { level: 1, name: 'Night Train' })).toBeInTheDocument();
+  for (const text of ['1 December 2026', '2 h 5 min', 'Hindi', 'Drama, Thriller', 'Asha Rao', 'Driver', 'Rated 7.8 out of 10']) {
+    expect(screen.getByText(text)).toBeInTheDocument();
+  }
+  expect(screen.getByRole('link', { name: /trailer/ })).toHaveAttribute('href', 'https://video.example/t');
+});
+
+test('missing optional details leave no empty sections', async () => {
+  mockApi(() => ({ ...movie, overview: '', genres: [], rating: null, posterUrl: null }));
+  open('/movies/m1');
+  await screen.findByRole('heading', { level: 1 });
+  expect(screen.queryByText('Genre')).not.toBeInTheDocument();
+  expect(screen.queryByText(/Rated/)).not.toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: 'Cast' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: /trailer/ })).not.toBeInTheDocument();
+});
+
+test('a broken poster is replaced by the title', async () => {
+  mockApi(() => movie);
+  open('/movies/m1');
+  fireEvent.error(await screen.findByRole('img', { name: 'Poster of Night Train' }));
+  expect(screen.queryByRole('img', { name: 'Poster of Night Train' })).not.toBeInTheDocument();
+  expect(screen.getAllByText('Night Train')).toHaveLength(2);
+});
+
+test.each([404, 400])('status %i shows that the movie was not found', async (status) => {
+  mockApi(() => Promise.reject(httpError(status)));
+  open('/movies/unknown');
+  expect(await screen.findByRole('heading', { name: 'Movie not found' })).toBeInTheDocument();
+});
+
+test('a connection failure can be retried', async () => {
+  const get = mockApi(() => Promise.reject(new Error('Network Error')));
+  open('/movies/m1');
+  expect(await screen.findByRole('alert')).toHaveTextContent('Check your connection');
+  get.mockImplementation(async () => ({ data: movie }));
+  await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+  expect(await screen.findByRole('heading', { level: 1, name: 'Night Train' })).toBeInTheDocument();
+});
+
+test('durations and dates are readable', () => {
+  expect(formatRuntime(45)).toBe('45 min');
+  expect(formatRuntime(120)).toBe('2 h');
+  expect(formatReleaseDate('2027-01-01')).toBe('1 January 2027');
+});

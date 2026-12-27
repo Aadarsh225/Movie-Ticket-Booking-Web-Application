@@ -1,0 +1,109 @@
+import { useParams } from 'react-router';
+import Poster from '../components/movies/Poster.jsx';
+import Rating from '../components/movies/Rating.jsx';
+import Button from '../components/ui/Button.jsx';
+import Skeleton from '../components/ui/Skeleton.jsx';
+import { EmptyState, ErrorState } from '../components/ui/StateMessage.jsx';
+import { formatLanguage, formatReleaseDate, formatRuntime } from '../lib/format.js';
+import { useApi } from '../lib/useApi.js';
+
+function Loading() {
+  return (
+    <div role="status" className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-12 sm:px-6 md:flex-row">
+      <span className="sr-only">Loading the movie</span>
+      <Skeleton className="aspect-2/3 w-48 md:w-72" />
+      <div className="flex-1 space-y-4">
+        <Skeleton className="h-16 w-3/4" />
+        <Skeleton className="h-6 w-1/2" />
+        <Skeleton className="h-32" />
+      </div>
+    </div>
+  );
+}
+
+function Cast({ people }) {
+  return (
+    <section aria-labelledby="cast" className="mx-auto max-w-7xl px-4 pt-14 sm:px-6">
+      <h2 id="cast" className="text-4xl">
+        Cast
+      </h2>
+      <ul className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 lg:grid-cols-4">
+        {people.map(({ name, character, imageUrl }, index) => (
+          <li key={index} className="flex items-center gap-3">
+            {imageUrl ? (
+              <img src={imageUrl} alt="" loading="lazy" className="size-14 shrink-0 rounded-full bg-velvet object-cover" />
+            ) : (
+              <span aria-hidden="true" className="flex size-14 shrink-0 items-center justify-center rounded-full bg-velvet font-display text-2xl text-haze">
+                {name.charAt(0)}
+              </span>
+            )}
+            <div className="min-w-0">
+              <p className="font-semibold">{name}</p>
+              {character && <p className="text-sm text-haze">{character}</p>}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export default function MovieDetails() {
+  const { id } = useParams();
+  const { data: movie, error, loading, reload } = useApi(`/movies/${encodeURIComponent(id)}`);
+
+  if (loading) return <Loading />;
+  if (error?.status === 404 || error?.status === 400) {
+    return (
+      <EmptyState title="Movie not found" message="It may no longer be showing.">
+        <Button to="/">Go to the home page</Button>
+      </EmptyState>
+    );
+  }
+  if (error) return <ErrorState message={error.message} onRetry={reload} />;
+
+  const facts = [
+    ['Released', formatReleaseDate(movie.releaseDate)],
+    ['Duration', formatRuntime(movie.runtime)],
+    ['Language', formatLanguage(movie.language)],
+    ['Genre', movie.genres.join(', ')],
+  ].filter(([, value]) => value);
+
+  return (
+    <article>
+      <title>{`${movie.title} | Movie Ticket Booking`}</title>
+      <div className="projection-screen relative isolate overflow-hidden bg-midnight">
+        {movie.backdropUrl && (
+          <>
+            <img src={movie.backdropUrl} alt="" className="absolute inset-0 -z-20 size-full object-cover" />
+            <div className="absolute inset-0 -z-10 bg-midnight/85" />
+          </>
+        )}
+        <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 pt-10 pb-20 sm:px-6 md:flex-row md:items-end">
+          <Poster movie={movie} className="w-48 shrink-0 md:w-72" />
+          <div className="max-w-3xl">
+            <h1 className="text-5xl font-extrabold sm:text-7xl">{movie.title}</h1>
+            <p className="mt-3 text-lg">
+              <Rating value={movie.rating} />
+            </p>
+            <dl className="mt-5 flex flex-wrap gap-x-8 gap-y-3">
+              {facts.map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-sm text-haze">{label}</dt>
+                  <dd className="font-medium">{value}</dd>
+                </div>
+              ))}
+            </dl>
+            {movie.overview && <p className="mt-6 max-w-prose">{movie.overview}</p>}
+            {movie.trailerUrl && (
+              <a href={movie.trailerUrl} target="_blank" rel="noreferrer" className="mt-6 inline-flex min-h-11 items-center font-semibold text-marquee underline underline-offset-4">
+                Watch the trailer (opens in a new tab)
+              </a>
+            )}
+          </div>
+        </div>
+      </div>
+      {movie.cast.length > 0 && <Cast people={movie.cast} />}
+    </article>
+  );
+}
