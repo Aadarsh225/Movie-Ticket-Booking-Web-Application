@@ -23,7 +23,7 @@ test('filters in the address are applied on load, so a refresh keeps them', asyn
   open('/movies?q=night&genre=Drama&sort=title&page=2');
   expect(await screen.findByRole('link', { name: 'Night Train' })).toHaveAttribute('href', '/movies/m1');
   expect(seen.at(-1)).toEqual({ q: 'night', genre: 'Drama', sort: 'title', page: '2' });
-  expect(screen.getByLabelText('Movie title')).toHaveValue('night');
+  expect(screen.getByLabelText('Movie or actor')).toHaveValue('night');
   expect(screen.getByLabelText('Genre')).toHaveValue('Drama');
   expect(screen.getByLabelText('Sort by')).toHaveValue('title');
 });
@@ -33,12 +33,12 @@ test('searching and filtering update the address and return to page one', async 
   const router = open('/movies?page=2');
   await userEvent.selectOptions(await screen.findByLabelText('Language'), await screen.findByRole('option', { name: 'Hindi' }));
   expect(router.state.location.search).toBe('?language=hi');
-  await userEvent.type(screen.getByLabelText('Movie title'), '  train {Enter}');
+  await userEvent.type(screen.getByLabelText('Movie or actor'), '  train {Enter}');
   await waitFor(() => expect(router.state.location.search).toBe('?language=hi&q=train'));
   await userEvent.click(await screen.findByRole('button', { name: 'Next' }));
   expect(router.state.location.search).toBe('?language=hi&q=train&page=2');
   await act(() => router.navigate(-2));
-  expect(screen.getByLabelText('Movie title')).toHaveValue('');
+  expect(screen.getByLabelText('Movie or actor')).toHaveValue('');
 });
 
 test('no results can be cleared', async () => {
@@ -84,4 +84,17 @@ test('the age rating is on the card only when it is known', async () => {
   open('/movies');
   expect(await screen.findByText('Grown Up')).toBeInTheDocument();
   expect(screen.getAllByText('Age rating')).toHaveLength(1);
+});
+
+test('films of one actor are named and can be widened to all films again', async () => {
+  const seen = [];
+  mockList((query) => {
+    seen.push(Object.fromEntries(query));
+    return list([movie]);
+  });
+  open('/movies?person=Asha+Rao&page=2');
+  await userEvent.click(await screen.findByRole('button', { name: 'Show films with anyone' }));
+  await waitFor(() => expect(seen.at(-1)).toEqual({ page: '1' }));
+  expect(seen[0]).toEqual({ person: 'Asha Rao', page: '2' });
+  expect(screen.queryByText('Asha Rao')).not.toBeInTheDocument();
 });

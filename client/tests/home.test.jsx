@@ -47,7 +47,7 @@ test('one failing section does not hide the others', async () => {
 test('searching opens the movie list with the typed title', async () => {
   mockApi((url) => (url.pathname === '/movies/filters' ? { genres: [], languages: [] } : list([])));
   const router = open('/');
-  await userEvent.type(await screen.findByLabelText('Search for a movie'), ' tom & jerry {Enter}');
+  await userEvent.type(await screen.findByLabelText('Search for a movie or actor'), ' tom & jerry {Enter}');
   await screen.findByRole('heading', { level: 1, name: 'Movies' });
   expect(new URLSearchParams(router.state.location.search).get('q')).toBe('tom & jerry');
 });

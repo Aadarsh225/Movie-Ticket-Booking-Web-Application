@@ -8,6 +8,7 @@ import { listMovieShows } from '../services/shows.js';
 
 const listQuery = z.strictObject({
   q: z.string().trim().max(100).optional(),
+  person: z.string().trim().max(100).optional(),
   genre: z.string().trim().max(50).optional(),
   language: z.string().trim().max(10).optional(),
   date: z.iso.date().optional(),

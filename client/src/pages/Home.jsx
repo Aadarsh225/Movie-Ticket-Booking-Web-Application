@@ -77,7 +77,7 @@ function Search() {
 
   return (
     <form role="search" onSubmit={search} className="mx-auto mt-10 flex max-w-2xl items-end gap-2 px-4 sm:px-6">
-      <Input label="Search for a movie" name="q" type="search" maxLength={100} className="min-w-0 flex-1" />
+      <Input label="Search for a movie or actor" name="q" type="search" maxLength={100} className="min-w-0 flex-1" />
       <Button type="submit">Search</Button>
     </form>
   );

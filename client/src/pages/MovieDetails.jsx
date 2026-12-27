@@ -1,4 +1,4 @@
-import { useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import Poster from '../components/movies/Poster.jsx';
 import Rating from '../components/movies/Rating.jsx';
 import Reviews from '../components/movies/Reviews.jsx';
@@ -44,7 +44,9 @@ function Cast({ people }) {
               </span>
             )}
             <div className="min-w-0">
-              <p className="font-semibold">{name}</p>
+              <Link to={`/movies?${new URLSearchParams({ person: name })}`} className="font-semibold underline-offset-4 hover:underline">
+                {name}
+              </Link>
               {character && <p className="text-sm text-haze">{character}</p>}
             </div>
           </li>

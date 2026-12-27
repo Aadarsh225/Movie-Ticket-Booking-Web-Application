@@ -1,4 +1,4 @@
-import { and, arrayContains, arrayOverlaps, asc, count, desc, eq, exists, gt, gte, ilike, isNull, lt, ne, sql } from 'drizzle-orm';
+import { and, arrayContains, arrayOverlaps, asc, count, desc, eq, exists, gt, gte, ilike, isNull, lt, ne, or, sql } from 'drizzle-orm';
 import { bookings, bookingSeats, cinemas, movies, screens, shows } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import { indianDate, indianDayRange } from '../time.js';
@@ -41,11 +41,15 @@ export function hasUpcomingShow(db, date) {
 // Paid tickets of the last 7 days that were not cancelled.
 const soldThisWeek = sql`(select count(*) from ${bookingSeats} inner join ${bookings} on ${bookings.id} = ${bookingSeats.bookingId} inner join ${shows} on ${shows.id} = ${bookings.showId} where ${shows.movieId} = ${movies.id} and ${bookings.status} = 'confirmed' and ${bookings.confirmedAt} > now() - interval '7 days')`;
 
-export async function listMovies(db, { q, genre, language, date, section, sort, page, limit }) {
+const hasActorLike = (q) => sql`exists (select from jsonb_array_elements(${movies.cast}) as person where person ->> 'name' ilike ${containsPattern(q)})`;
+
+export async function listMovies(db, { q, person, genre, language, date, section, sort, page, limit }) {
   // Only undefined conditions are skipped by and(); false would become part of the query.
   const conditions = [
     eq(movies.isActive, true),
-    q && ilike(movies.title, containsPattern(q)),
+    q && or(ilike(movies.title, containsPattern(q)), hasActorLike(q)),
+    // The exact name, as the cast list of a film links to it.
+    person && sql`${movies.cast} @> ${JSON.stringify([{ name: person }])}::jsonb`,
     genre && arrayContains(movies.genres, [genre]),
     language && eq(movies.language, language),
     date && hasUpcomingShow(db, date),

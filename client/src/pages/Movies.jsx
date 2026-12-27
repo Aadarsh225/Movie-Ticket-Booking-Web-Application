@@ -23,7 +23,7 @@ const sorts = [
   ['title', 'Title A to Z'],
 ];
 
-const filterNames = ['q', 'section', 'date', 'genre', 'language', 'sort'];
+const filterNames = ['q', 'person', 'section', 'date', 'genre', 'language', 'sort'];
 
 // A filter from a shared link stays visible even if no movie has it any more.
 const withCurrent = (values, current) => (current && !values.includes(current) ? [...values, current] : values);
@@ -60,10 +60,21 @@ export default function Movies() {
       <title>Movies | Movie Ticket Booking</title>
       <h1 className="text-5xl font-extrabold sm:text-6xl">Movies</h1>
 
+      {filters.person && (
+        <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
+          <p className="text-xl">
+            With <strong>{filters.person}</strong>
+          </p>
+          <Button variant="secondary" onClick={() => change('person', '')}>
+            Show films with anyone
+          </Button>
+        </div>
+      )}
+
       <div className="mt-8 grid grid-cols-2 items-end gap-4 lg:grid-cols-5">
         {/* The key resets the box when the address changes, for example with the back button. */}
         <form key={filters.q} role="search" onSubmit={search} className="col-span-full flex max-w-2xl items-end gap-2">
-          <Input label="Movie title" name="q" type="search" maxLength={100} defaultValue={filters.q} className="min-w-0 flex-1" />
+          <Input label="Movie or actor" name="q" type="search" maxLength={100} defaultValue={filters.q} className="min-w-0 flex-1" />
           <Button type="submit">Search</Button>
         </form>
         <Select label="Show" options={sections} {...field('section')} />

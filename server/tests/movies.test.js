@@ -127,3 +127,19 @@ test('films can be found by the Indian day they are showing', async () => {
   expect(await titles(`?date=${indianDate(inHours(-1))}`)).not.toContain('Already begun');
   await request(app).get('/api/movies?date=tomorrow').expect(400);
 });
+
+test('films are found by actor, from the search box or by exact name', async () => {
+  const cast = (...names) => names.map((name) => ({ name, character: 'Himself', imageUrl: null }));
+  await make.movie({ title: 'Ashes', popularity: 3, cast: [] });
+  await make.movie({ title: 'Trains', popularity: 2, cast: cast("Asha O'Rao", 'Vikram Das') });
+  await make.movie({ title: 'Roads', popularity: 1, cast: cast('Asha') });
+  await make.movie({ title: 'Hidden', cast: cast('Asha'), isActive: false });
+  const titles = async (query) => (await request(app).get('/api/movies').query(query).expect(200)).body.items.map((movie) => movie.title);
+  expect(await titles({ q: 'asha' })).toEqual(['Trains', 'Roads']);
+  expect(await titles({ q: 'ash' })).toEqual(['Ashes', 'Trains', 'Roads']);
+  // Roles are not names, and signs in the text have no special meaning.
+  expect(await titles({ q: 'Himself' })).toEqual([]);
+  expect(await titles({ q: '%' })).toEqual([]);
+  expect(await titles({ person: 'Asha' })).toEqual(['Roads']);
+  expect(await titles({ person: "Asha O'Rao" })).toEqual(['Trains']);
+});
