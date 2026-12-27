@@ -1,4 +1,4 @@
-import { eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { seatHolds, seats } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 
@@ -25,6 +25,23 @@ export async function holdSeats(tx, { showId, seatIds, bookingId, heldUntil }) {
   const taken = await tx.select().from(seats).where(inArray(seats.id, ids.filter((id) => !won.has(id))));
   const labels = taken.map(seatLabel).sort();
   throw new HttpError(409, 'SEATS_TAKEN', `No longer available: ${labels.join(', ')}. Choose different seats.`, { seats: labels });
+}
+
+// Reports only whether a seat is free, never who holds it or until when.
+export async function listSeats(db, show) {
+  return db
+    .select({
+      id: seats.id,
+      row: seats.row,
+      number: seats.number,
+      category: seats.category,
+      available: sql`${seatHolds.seatId} is null or coalesce(${seatHolds.heldUntil} <= now(), false)`.mapWith(Boolean),
+    })
+    .from(seats)
+    .leftJoin(seatHolds, and(eq(seatHolds.seatId, seats.id), eq(seatHolds.showId, show.id)))
+    .where(eq(seats.screenId, show.screen.id))
+    // Length first, so row AA comes after row Z.
+    .orderBy(sql`length(${seats.row})`, asc(seats.row), asc(seats.number));
 }
 
 export async function releaseSeats(tx, bookingId) {
