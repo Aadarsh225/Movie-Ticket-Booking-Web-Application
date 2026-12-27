@@ -15,9 +15,11 @@ import { moviesRouter } from './routes/movies.js';
 import { paymentsRouter } from './routes/payments.js';
 import { showsRouter } from './routes/shows.js';
 import { paymentWebhook } from './routes/webhooks.js';
+import { createEmails } from './services/emails.js';
 
-export function createApp({ env, db, gateway, tmdb, loadProfile }) {
+export function createApp({ env, db, gateway, tmdb, mailer, loadProfile }) {
   const app = express();
+  const emails = createEmails({ db, mailer, siteUrl: env.CLIENT_URL });
   const signedIn = requireUser({ db, loadProfile });
 
   app.set('trust proxy', env.TRUST_PROXY);
@@ -35,17 +37,17 @@ export function createApp({ env, db, gateway, tmdb, loadProfile }) {
     }),
   );
   // Before the JSON parser, because the signature covers the exact bytes that were sent.
-  app.use('/api/webhooks/payments', paymentWebhook({ db, gateway }));
+  app.use('/api/webhooks/payments', paymentWebhook({ db, gateway, emails }));
   app.use(express.json({ limit: '100kb' }));
 
-  app.use('/api/inngest', jobsHandler({ env, db, gateway }));
+  app.use('/api/inngest', jobsHandler({ env, db, gateway, emails }));
   app.use('/api', readToken(env));
   app.use('/api/movies', moviesRouter({ db, signedIn }));
   app.use('/api/shows', showsRouter({ db }));
 
   app.use('/api/me', signedIn, meRouter({ db, loadProfile }));
   app.use('/api/bookings', signedIn, bookingsRouter({ db, gateway }));
-  app.use('/api/payments', signedIn, paymentsRouter({ db, gateway }));
+  app.use('/api/payments', signedIn, paymentsRouter({ db, gateway, emails }));
   app.use('/api/demo-gateway', signedIn, demoGatewayRouter({ db, gateway }));
   // Everything below /api/admin is refused here, before any admin route is reached.
   app.use('/api/admin', signedIn, requireAdmin, adminRouter({ db, gateway, tmdb }));

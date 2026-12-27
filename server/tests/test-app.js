@@ -22,8 +22,8 @@ const env = parseEnv({
 export const demoGateway = createDemoGateway('test');
 
 // The real application with Clerk's real token check; only profile lookups are faked.
-export function testApp({ db, settings, gateway = demoGateway, tmdb, loadProfile = async (clerkId) => ({ name: clerkId, email: `${clerkId}@example.com`, imageUrl: null }) }) {
-  return createApp({ env: { ...env, ...settings }, db, gateway, tmdb, loadProfile });
+export function testApp({ db, settings, gateway = demoGateway, tmdb, mailer, loadProfile = async (clerkId) => ({ name: clerkId, email: `${clerkId}@example.com`, imageUrl: null }) }) {
+  return createApp({ env: { ...env, ...settings }, db, gateway, tmdb, mailer, loadProfile });
 }
 
 const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');

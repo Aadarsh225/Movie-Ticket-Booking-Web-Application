@@ -113,7 +113,7 @@ Schema changes are made only through committed migrations.
 | seats | screen, row, number, category | unique screen + row + number |
 | shows | movie, screen, starts_at, ends_at, prices by category | indexes on movie + starts_at; overlap on a screen blocked by an exclusion constraint |
 | seat_holds | show, seat, booking, held_until | primary key show + seat |
-| bookings | reference, user, show, total, discount, promo_code, status, expires_at, checked_in_at, movie and cinema snapshot | unique reference; indexes on user + created_at, status + expires_at |
+| bookings | reference, user, show, total, discount, promo_code, status, expires_at, checked_in_at, times of emails sent, movie and cinema snapshot | unique reference; indexes on user + created_at, status + expires_at |
 | booking_seats | booking, seat, label, category, price | primary key booking + seat |
 | payments | booking, order_id, payment_id, amount, status, refund_id | unique order_id and payment_id |
 | promo_codes | code, percent_off, last_day, max_uses, is_active | unique code; 1 to 90 percent |
@@ -136,6 +136,7 @@ Schema changes are made only through committed migrations.
    in one transaction, mark payment `Paid`, make the seats permanent and mark booking `Confirmed`.
 6. If the hold expired up to 5 minutes ago and the seats are free, they are reclaimed. If the payment is later,
    the seats were resold, the show changed or the booking was cancelled, the payment is refunded automatically and the booking is `Cancelled`.
+   A confirmed booking gets one email. It is sent after the payment is stored, and a job repeats failed emails for a day.
 7. At expiry, a job marks the booking `Expired` and releases the seats. A payment that still arrives follows step 6.
    With a real gateway the job must first ask whether the order was paid.
 

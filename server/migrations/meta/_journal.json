@@ -57,6 +57,13 @@
       "when": 1798378045415,
       "tag": "0007_reviews",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798380134139,
+      "tag": "0008_confirmation-emails",
+      "breakpoints": true
     }
   ]
 }
