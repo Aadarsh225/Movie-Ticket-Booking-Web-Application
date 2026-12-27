@@ -1,6 +1,8 @@
 import axios from 'axios';
 
-export const api = axios.create({ baseURL: import.meta.env.VITE_API_URL || 'http://localhost:4000/api', timeout: 15000 });
+// Without a configured address, a production build calls the site's own address, never a developer's computer.
+const defaultUrl = import.meta.env.DEV ? 'http://localhost:4000/api' : '/api';
+export const api = axios.create({ baseURL: import.meta.env.VITE_API_URL || defaultUrl, timeout: 15000 });
 
 let getToken = null;
 

@@ -1,4 +1,3 @@
-import AdminLayout from './components/admin/AdminLayout.jsx';
 import AuthProvider from './components/auth/AuthProvider.jsx';
 import RequireUser from './components/auth/RequireUser.jsx';
 import Layout from './components/layout/Layout.jsx';
@@ -12,18 +11,16 @@ import Movies from './pages/Movies.jsx';
 import NotFound from './pages/NotFound.jsx';
 import Profile from './pages/Profile.jsx';
 import SeatSelection from './pages/SeatSelection.jsx';
-import Cinemas from './pages/admin/Cinemas.jsx';
-import { EditMovie, NewMovie } from './pages/admin/MovieEditor.jsx';
-import AdminMovies from './pages/admin/Movies.jsx';
-import Overview from './pages/admin/Overview.jsx';
-import Revenue from './pages/admin/Revenue.jsx';
-import { EditScreen, NewScreen } from './pages/admin/Screens.jsx';
-import Shows from './pages/admin/Shows.jsx';
-import Users from './pages/admin/Users.jsx';
+
+// Admin pages are downloaded only when opened, so customers do not wait for them.
+const page =
+  (load, name = 'default') =>
+  async () => ({ Component: (await load())[name] });
 
 export const routes = [
   {
     element: <AuthProvider />,
+    hydrateFallbackElement: <p className="p-6">Loading</p>,
     errorElement: <ErrorPage />,
     children: [
       {
@@ -54,18 +51,18 @@ export const routes = [
                 children: [
                   {
                     path: 'admin',
-                    element: <AdminLayout />,
+                    lazy: page(() => import('./components/admin/AdminLayout.jsx')),
                     children: [
-                      { index: true, element: <Overview /> },
-                      { path: 'movies', element: <AdminMovies /> },
-                      { path: 'movies/new', element: <NewMovie /> },
-                      { path: 'movies/:id', element: <EditMovie /> },
-                      { path: 'cinemas', element: <Cinemas /> },
-                      { path: 'cinemas/:cinemaId/screens/new', element: <NewScreen /> },
-                      { path: 'screens/:id', element: <EditScreen /> },
-                      { path: 'shows', element: <Shows /> },
-                      { path: 'users', element: <Users /> },
-                      { path: 'revenue', element: <Revenue /> },
+                      { index: true, lazy: page(() => import('./pages/admin/Overview.jsx')) },
+                      { path: 'movies', lazy: page(() => import('./pages/admin/Movies.jsx')) },
+                      { path: 'movies/new', lazy: page(() => import('./pages/admin/MovieEditor.jsx'), 'NewMovie') },
+                      { path: 'movies/:id', lazy: page(() => import('./pages/admin/MovieEditor.jsx'), 'EditMovie') },
+                      { path: 'cinemas', lazy: page(() => import('./pages/admin/Cinemas.jsx')) },
+                      { path: 'cinemas/:cinemaId/screens/new', lazy: page(() => import('./pages/admin/Screens.jsx'), 'NewScreen') },
+                      { path: 'screens/:id', lazy: page(() => import('./pages/admin/Screens.jsx'), 'EditScreen') },
+                      { path: 'shows', lazy: page(() => import('./pages/admin/Shows.jsx')) },
+                      { path: 'users', lazy: page(() => import('./pages/admin/Users.jsx')) },
+                      { path: 'revenue', lazy: page(() => import('./pages/admin/Revenue.jsx')) },
                     ],
                   },
                 ],

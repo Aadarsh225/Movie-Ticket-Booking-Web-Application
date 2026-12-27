@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { api } from '../src/lib/api.js';
 import { clerk } from './clerk-mock.jsx';
@@ -56,7 +56,7 @@ test('a new movie is sent with proper types and empty fields as null', async () 
     isActive: true,
   });
   expect(await screen.findByText('“Night Train” was saved.')).toBeInTheDocument();
-  expect(router.state.location.pathname).toBe('/admin/movies');
+  await waitFor(() => expect(router.state.location.pathname).toBe('/admin/movies'));
 });
 
 test('saving an unchanged movie sends back what was stored', async () => {

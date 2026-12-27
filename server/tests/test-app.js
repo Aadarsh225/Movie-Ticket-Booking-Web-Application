@@ -19,8 +19,8 @@ const env = parseEnv({
 });
 
 // The real application with Clerk's real token check; only profile lookups are faked.
-export function testApp({ db, loadProfile = async (clerkId) => ({ name: clerkId, email: `${clerkId}@example.com`, imageUrl: null }) }) {
-  return createApp({ env, db, loadProfile });
+export function testApp({ db, settings, loadProfile = async (clerkId) => ({ name: clerkId, email: `${clerkId}@example.com`, imageUrl: null }) }) {
+  return createApp({ env: { ...env, ...settings }, db, loadProfile });
 }
 
 const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');

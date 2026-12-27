@@ -16,6 +16,7 @@ export function createApp({ env, db, loadProfile }) {
   const app = express();
   const signedIn = requireUser({ db, loadProfile });
 
+  app.set('trust proxy', env.TRUST_PROXY);
   app.use(helmet());
   app.use(cors({ origin: env.CLIENT_URL }));
   app.use('/api/health', healthRouter({ db }));

@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { addRow, layoutOf, layoutProblem, newLayout, nextRowName, removeRow, setWidth, toggleColumn, toggleSeat } from '../src/components/admin/layout.js';
 import { api } from '../src/lib/api.js';
@@ -99,7 +99,7 @@ test('a new screen is sent with the drawn layout', async () => {
       { row: 'B', category: 'recliner', numbers: [1, 2, 3] },
     ],
   });
-  expect(router.state.location.pathname).toBe('/admin/cinemas');
+  await waitFor(() => expect(router.state.location.pathname).toBe('/admin/cinemas'));
 });
 
 test('arrow keys move through the seats, and an empty row cannot be saved', async () => {

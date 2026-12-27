@@ -10,6 +10,8 @@ const schema = z.object({
   CLERK_SECRET_KEY: z.string().regex(/^sk_(test|live)_/, 'Expected a Clerk secret key'),
   // Optional: verifies tokens without fetching Clerk's public key.
   CLERK_JWT_KEY: z.string().optional(),
+  // How many proxies stand in front of the API. Needed to tell visitors apart for rate limits.
+  TRUST_PROXY: z.coerce.number().int().min(0).max(10).default(0),
   CLIENT_URL: z.url().transform((url) => new URL(url).origin),
 });
 
