@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { formatPrice, formatShowDay, formatShowTime } from '../../lib/format.js';
 import { useApi } from '../../lib/useApi.js';
+import { cityOptions, useCity } from '../../lib/useCity.js';
+import Select from '../ui/Select.jsx';
 import Skeleton from '../ui/Skeleton.jsx';
 import { ErrorState } from '../ui/StateMessage.jsx';
 
@@ -61,6 +63,23 @@ function ShowtimePicker({ shows }) {
   );
 }
 
+function CityShowtimes({ shows }) {
+  const [city, chooseCity] = useCity();
+  const options = cityOptions(shows.map((show) => show.cinema.city), city);
+  const nearby = city ? shows.filter((show) => show.cinema.city === city) : shows;
+
+  // Decided once, so the field does not vanish while it is being used.
+  const [hasChoice] = useState(options.length > 2 || nearby.length === 0);
+
+  return (
+    <>
+      {hasChoice && <Select label="City" value={city} onChange={(event) => chooseCity(event.target.value)} options={options} className="mb-6 max-w-xs" />}
+      <div aria-live="polite">{nearby.length === 0 && <p className="rounded-lg bg-midnight px-5 py-8 text-haze">This film has no showtimes in {city}. Choose another city to see where it is showing.</p>}</div>
+      {nearby.length > 0 && <ShowtimePicker shows={nearby} />}
+    </>
+  );
+}
+
 export default function Showtimes({ movieId }) {
   const { data, error, loading, reload } = useApi(`/movies/${movieId}/shows`);
 
@@ -72,7 +91,7 @@ export default function Showtimes({ movieId }) {
       {loading && <Skeleton className="h-48" />}
       {error && <ErrorState message={error.message} onRetry={reload} />}
       {data?.items.length === 0 && <p className="rounded-lg bg-midnight px-5 py-8 text-haze">No showtimes are open for booking yet. Check back soon.</p>}
-      {data?.items.length > 0 && <ShowtimePicker shows={data.items} />}
+      {data?.items.length > 0 && <CityShowtimes shows={data.items} />}
     </section>
   );
 }

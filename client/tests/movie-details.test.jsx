@@ -1,11 +1,14 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { formatReleaseDate, formatRuntime } from '../src/lib/format.js';
 import { clerk } from './clerk-mock.jsx';
 import { httpError, mockApi, movie, open, show } from './helpers.jsx';
 
 vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
-beforeEach(() => clerk.reset());
+beforeEach(() => {
+  clerk.reset();
+  localStorage.clear();
+});
 afterEach(() => vi.restoreAllMocks());
 
 const noReviews = { items: [], page: 1, pages: 0, total: 0, average: null };
@@ -92,4 +95,43 @@ test('Book tickets moves to the showtimes, even when none are open', async () =>
   await userEvent.click(await screen.findByRole('button', { name: 'Book tickets' }));
   expect(screen.getByRole('region', { name: 'Showtimes' })).toHaveFocus();
   expect(await screen.findByText(/No showtimes are open/)).toBeInTheDocument();
+});
+
+test('the chosen city is remembered, and a film not showing there says so', async () => {
+  const inCity = (id, city) => ({ ...show, id, cinema: { ...show.cinema, id: city, name: `${city} Regal`, city } });
+  const cinemas = () => screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent);
+  mockMovie(movie, [inCity('one', 'Puri'), inCity('two', 'Cuttack')]);
+  open('/movies/m1');
+  const field = await screen.findByLabelText('City');
+  expect(within(field).getAllByRole('option').map((option) => option.textContent)).toEqual(['All cities', 'Cuttack', 'Puri']);
+  expect(cinemas()).toEqual(['Puri Regal', 'Cuttack Regal']);
+  await userEvent.selectOptions(field, 'Cuttack');
+  expect(cinemas()).toEqual(['Cuttack Regal']);
+
+  cleanup();
+  mockMovie(movie, [inCity('one', 'Puri')]);
+  open('/movies/m1');
+  expect(await screen.findByText(/no showtimes in Cuttack/)).toBeInTheDocument();
+  await userEvent.selectOptions(screen.getByLabelText('City'), 'All cities');
+  expect(cinemas()).toEqual(['Puri Regal']);
+  expect(screen.getByLabelText('City')).toHaveFocus();
+
+  cleanup();
+  open('/movies/m1');
+  await screen.findByRole('heading', { level: 3 });
+  // Everything is in one city, so there is nothing to choose.
+  expect(screen.queryByLabelText('City')).not.toBeInTheDocument();
+});
+
+test('the city filter works when the browser blocks storage', async () => {
+  vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+    throw new Error('blocked');
+  });
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new Error('blocked');
+  });
+  mockMovie(movie, [show, { ...show, id: 'two', cinema: { ...show.cinema, id: 'k2', city: 'Puri' } }]);
+  open('/movies/m1');
+  await userEvent.selectOptions(await screen.findByLabelText('City'), 'Puri');
+  expect(screen.getByLabelText('City')).toHaveValue('Puri');
 });
