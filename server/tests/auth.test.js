@@ -1,4 +1,5 @@
 import { generateKeyPairSync } from 'node:crypto';
+import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeEach, expect, test, vi } from 'vitest';
 import { users } from '../src/db/schema.js';
@@ -37,7 +38,7 @@ test('a first visit stores the customer, even with simultaneous requests', async
   const app = testApp({ db });
   const responses = await Promise.all(Array.from({ length: 6 }, () => request(app).get('/api/me').set(as('user_1'))));
   expect(responses.map(({ status }) => status)).toEqual(Array(6).fill(200));
-  expect(responses[0].body).toEqual({ id: expect.any(String), name: 'user_1', email: 'user_1@example.com', imageUrl: null, role: 'user' });
+  expect(responses[0].body).toEqual({ id: expect.any(String), name: 'user_1', email: 'user_1@example.com', imageUrl: null, role: 'user', wantsReminders: true, wantsReviewRequests: true });
   expect(await db.select().from(users)).toHaveLength(1);
 });
 
@@ -64,4 +65,16 @@ test('a Clerk outage does not lock out known customers, and is an error for new 
 test('public pages work with an expired token', async () => {
   const expired = tokenFor('user_1', { exp: past, iat: past - 60, nbf: past - 60 });
   await request(testApp({ db })).get('/api/movies').set('Authorization', `Bearer ${expired}`).expect(200);
+});
+
+test('a customer changes only their own email choices, never their role', async () => {
+  const app = testApp({ db });
+  const other = await make.user({ clerkId: 'user_2' });
+  const change = (values) => request(app).patch('/api/me').set(as('user_1')).send(values);
+  expect((await change({ wantsReminders: false }).expect(200)).body).toMatchObject({ role: 'user', wantsReminders: false, wantsReviewRequests: true });
+  // The next visit copies the profile again and must keep the choice.
+  expect((await request(app).get('/api/me').set(as('user_1'))).body.wantsReminders).toBe(false);
+  expect(await db.query.users.findFirst({ where: eq(users.id, other.id) })).toMatchObject({ wantsReminders: true });
+  for (const bad of [{ role: 'admin' }, { wantsReminders: false, role: 'admin' }, { wantsReminders: 'no' }, {}]) await change(bad).expect(400);
+  await request(app).patch('/api/me').send({ wantsReminders: false }).expect(401);
 });

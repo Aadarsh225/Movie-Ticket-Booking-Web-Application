@@ -1,5 +1,10 @@
 import { Router } from 'express';
-import { publicUser, saveProfile } from '../services/users.js';
+import { z } from 'zod';
+import { validate } from '../middleware/validate.js';
+import { chooseEmails, publicUser, saveProfile } from '../services/users.js';
+import { patchOf } from './admin/schemas.js';
+
+const emailChoices = patchOf(z.strictObject({ wantsReminders: z.boolean(), wantsReviewRequests: z.boolean() }));
 
 export function meRouter({ db, loadProfile }) {
   const router = Router();
@@ -15,6 +20,11 @@ export function meRouter({ db, loadProfile }) {
     }
     const user = profile ? await saveProfile(db, req.user.clerkId, profile) : req.user;
     res.json(publicUser(user));
+  });
+
+  // Only the email choices: Clerk owns the name and email, and nobody chooses their own role.
+  router.patch('/', validate({ body: emailChoices }), async (req, res) => {
+    res.json(publicUser(await chooseEmails(db, req.user, req.valid.body)));
   });
 
   return router;

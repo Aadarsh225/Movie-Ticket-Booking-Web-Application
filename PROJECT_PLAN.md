@@ -106,7 +106,7 @@ Schema changes are made only through committed migrations.
 
 | Table | Main columns | Keys, indexes and rules |
 |---|---|---|
-| users | clerk_id, name, email, image_url, role | unique clerk_id; role is `user` or `admin` |
+| users | clerk_id, name, email, image_url, role, wants_reminders, wants_review_requests | unique clerk_id; role is `user` or `admin` |
 | movies | tmdb_id, title, overview, genres, runtime, language, release_date, rating, certificate, popularity, cast, poster, backdrop, trailer_url, is_featured, is_active | unique tmdb_id; index on release_date |
 | cinemas | name, city, address, facilities, is_active | index on city |
 | screens | cinema, name | unique cinema + name |
@@ -163,7 +163,7 @@ Payment statuses are `Pending`, `Paid`, `Failed` and `Refunded`. A failed attemp
 | Access | Endpoints |
 |---|---|
 | Public | `GET /api/health`, `/api/movies`, `/api/movies/:id`, `/api/movies/:id/shows`, `/api/movies/:id/similar`, `/api/movies/:id/reviews`, `/api/cinemas`, `/api/cinemas/:id`, `/api/snacks`, `/api/offers`, `/api/notice`, `/api/shows/:id`, `/api/shows/:id/seats` |
-| Signed in | `GET /api/me`; `POST /api/bookings`; `GET /api/bookings`, `/api/bookings/:id`; `POST /api/bookings/:id/cancel`, `/api/bookings/:id/payment`, `/api/bookings/:id/promo`; `PUT /api/bookings/:id/snacks`; `POST /api/payments/verify`; `GET`, `PUT`, `DELETE /api/movies/:id/review`; `GET`, `PUT`, `DELETE /api/shows/:id/alert`; `GET`, `POST /api/messages`; `GET /api/watchlist`; `GET`, `PUT`, `DELETE /api/watchlist/:id` |
+| Signed in | `GET`, `PATCH /api/me`; `POST /api/bookings`; `GET /api/bookings`, `/api/bookings/:id`; `POST /api/bookings/:id/cancel`, `/api/bookings/:id/payment`, `/api/bookings/:id/promo`; `PUT /api/bookings/:id/snacks`; `POST /api/payments/verify`; `GET`, `PUT`, `DELETE /api/movies/:id/review`; `GET`, `PUT`, `DELETE /api/shows/:id/alert`; `GET`, `POST /api/messages`; `GET /api/watchlist`; `GET`, `PUT`, `DELETE /api/watchlist/:id` |
 | Admin | `/api/admin/` + `stats`, `movies`, `tmdb`, `cinemas`, `screens`, `shows`, `bookings`, `snacks`, `messages`, `notice`, `promos`, `reviews`, `users` |
 | Verified by signature | `POST /api/webhooks/payments`, `/api/inngest` |
 

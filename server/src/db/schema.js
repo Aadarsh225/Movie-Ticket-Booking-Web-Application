@@ -25,6 +25,9 @@ export const users = pgTable('users', {
   email: text().notNull(),
   imageUrl: text(),
   role: userRole().notNull().default('user'),
+  // Emails the customer can do without. Those about a payment, a ticket or something they asked for are always sent.
+  wantsReminders: boolean().notNull().default(true),
+  wantsReviewRequests: boolean().notNull().default(true),
   ...timestamps,
 });
 

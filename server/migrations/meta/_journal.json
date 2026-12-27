@@ -183,6 +183,13 @@
       "when": 1798390354207,
       "tag": "0025_show-languages",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798390645152,
+      "tag": "0026_email-choices",
+      "breakpoints": true
     }
   ]
 }

@@ -13,8 +13,12 @@ export async function saveProfile(db, clerkId, profile) {
   return user;
 }
 
-export const publicUser = ({ id, name, email, imageUrl, role }) => ({ id, name, email, imageUrl, role });
+export const publicUser = ({ id, name, email, imageUrl, role, wantsReminders, wantsReviewRequests }) => ({ id, name, email, imageUrl, role, wantsReminders, wantsReviewRequests });
 
+export async function chooseEmails(db, user, choices) {
+  const [saved] = await db.update(users).set(choices).where(eq(users.id, user.id)).returning();
+  return saved;
+}
 
 export async function makeAdmin(db, email) {
   const matches = await db.select().from(users).where(eq(sql`lower(${users.email})`, email.toLowerCase()));

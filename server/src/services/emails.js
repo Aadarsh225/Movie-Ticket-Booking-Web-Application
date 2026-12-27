@@ -11,6 +11,9 @@ const BATCH = 50;
 
 const isUpcomingTicket = (now) => and(eq(bookings.status, 'confirmed'), gt(bookings.startsAt, new Date(now)));
 
+// The customer has not turned these emails off in their profile.
+const wants = (db, choice) => exists(db.select({ one: sql`1` }).from(users).where(and(eq(users.id, bookings.userId), choice)));
+
 // The customer has neither reviewed the film nor been asked before, perhaps after another visit.
 function notYetReviewed(db) {
   const asked = alias(bookings, 'asked');
@@ -38,7 +41,7 @@ const kinds = [
     sentAt: 'reminderSentAt',
     write: reminderEmail,
     // Someone who booked within these 3 hours has only just had the confirmation.
-    due: (now) => and(isUpcomingTicket(now), lte(bookings.startsAt, new Date(now + 3 * HOUR)), lt(bookings.confirmedAt, sql`${bookings.startsAt} - interval '3 hours'`), isNull(bookings.checkedInAt)),
+    due: (now, db) => and(isUpcomingTicket(now), wants(db, users.wantsReminders), lte(bookings.startsAt, new Date(now + 3 * HOUR)), lt(bookings.confirmedAt, sql`${bookings.startsAt} - interval '3 hours'`), isNull(bookings.checkedInAt)),
   },
   {
     sentAt: 'cancellationSentAt',
@@ -60,7 +63,7 @@ const kinds = [
     write: reviewRequestEmail,
     path: (booking) => `/movies/${booking.show.movieId}#reviews`,
     // The day after the show; after three days the film is no longer fresh.
-    due: (now, db) => and(eq(bookings.status, 'confirmed'), lte(bookings.startsAt, new Date(now - 20 * HOUR)), gt(bookings.startsAt, new Date(now - 72 * HOUR)), notYetReviewed(db)),
+    due: (now, db) => and(eq(bookings.status, 'confirmed'), lte(bookings.startsAt, new Date(now - 20 * HOUR)), gt(bookings.startsAt, new Date(now - 72 * HOUR)), wants(db, users.wantsReviewRequests), notYetReviewed(db)),
   },
 ];
 
@@ -95,7 +98,7 @@ export function createEmails({ db, mailer, siteUrl }) {
       `booking ${id}`,
       async () => {
         const booking = await load();
-        return { to: booking.user.email, ...write(booking, `${siteUrl}${path(booking)}`) };
+        return { to: booking.user.email, ...write(booking, `${siteUrl}${path(booking)}`, `${siteUrl}/profile`) };
       },
       () => db.update(bookings).set({ [sentAt]: null }).where(eq(bookings.id, id)),
     );

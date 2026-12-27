@@ -22,9 +22,10 @@ function facts(booking) {
   ];
 }
 
+// `settingsUrl` is given for emails that the customer can turn off.
 // The same content as plain text and as HTML. Everything that came from a person is escaped here, in one place.
-function compose({ subject, name, intro, rows, url, action = 'Open your ticket', closing }) {
-  const text = [`Hello ${name},`, intro, rows.map(([label, value]) => `${label}: ${value}`).join('\n'), `${action}: ${url}`, closing].join('\n\n');
+function compose({ subject, name, intro, rows, url, action = 'Open your ticket', closing, settingsUrl }) {
+  const text = [`Hello ${name},`, intro, rows.map(([label, value]) => `${label}: ${value}`).join('\n'), `${action}: ${url}`, closing, ...(settingsUrl ? [`${SETTINGS}: ${settingsUrl}`] : [])].join('\n\n');
   const cells = rows
     .map(([label, value]) => `<tr><th scope="row" style="padding:6px 16px 6px 0;text-align:left;vertical-align:top;font-weight:normal;color:#51607f">${escape(label)}</th><td style="padding:6px 0;font-weight:bold;white-space:pre-line">${escape(value)}</td></tr>`)
     .join('');
@@ -33,10 +34,11 @@ function compose({ subject, name, intro, rows, url, action = 'Open your ticket',
 <h1 style="font-size:24px;line-height:1.2">${escape(subject)}</h1><p>Hello ${escape(name)},</p><p>${escape(intro)}</p>
 <table style="border-collapse:collapse;margin:20px 0">${cells}</table>
 <p><a href="${escape(url)}" style="display:inline-block;padding:12px 20px;border-radius:6px;background:#d0213c;color:#ffffff;font-weight:bold;text-decoration:none">${escape(action)}</a></p>
-<p style="color:#51607f">${escape(closing)}</p></div></body></html>`;
+<p style="color:#51607f">${escape(closing)}</p>${settingsUrl ? `<p><a href="${escape(settingsUrl)}" style="color:#51607f">${SETTINGS}</a></p>` : ''}</div></body></html>`;
   return { subject, text, html };
 }
 
+const SETTINGS = 'Choose which emails you get';
 const REFUND_RULE = 'You can cancel for a full refund up to 2 hours before the show.';
 
 // Everything that is being returned, which can include an extra payment.
@@ -87,7 +89,7 @@ export function seatsFreeEmail({ show, user }, url) {
   });
 }
 
-export function reviewRequestEmail(booking, url) {
+export function reviewRequestEmail(booking, url, settingsUrl) {
   return compose({
     subject: `How was ${booking.movieTitle}?`,
     name: booking.user.name,
@@ -99,6 +101,7 @@ export function reviewRequestEmail(booking, url) {
     ],
     url,
     action: 'Rate the film',
+    settingsUrl,
     closing: 'You get this email once for each film. Your review shows only your first name.',
   });
 }
@@ -118,13 +121,14 @@ export function answerEmail({ message, user }, url) {
   });
 }
 
-export function reminderEmail(booking, url) {
+export function reminderEmail(booking, url, settingsUrl) {
   return compose({
     subject: `Reminder: ${booking.movieTitle} starts at ${time.format(booking.startsAt)}`,
     name: booking.user.name,
     intro: 'Your show is coming up. Show the code on your ticket at the entrance.',
     rows: facts(booking),
     url,
+    settingsUrl,
     closing: REFUND_RULE,
   });
 }

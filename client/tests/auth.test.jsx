@@ -1,17 +1,9 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createMemoryRouter, RouterProvider } from 'react-router';
-import { routes } from '../src/routes.jsx';
 import { clerk } from './clerk-mock.jsx';
-import { mockApi } from './helpers.jsx';
+import { mockApi, open } from './helpers.jsx';
 
 vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
-
-function open(path) {
-  const router = createMemoryRouter(routes, { initialEntries: [path] });
-  render(<RouterProvider router={router} />);
-  return router;
-}
 
 beforeEach(() => {
   clerk.reset();
@@ -42,7 +34,7 @@ test('a signed-in customer sees the account menu instead of the sign-in link', a
 test('the form shows that it is loading', async () => {
   clerk.state.status = 'loading';
   open('/sign-in');
-  expect(await screen.findByRole('status')).toHaveTextContent('Loading the form');
+  expect((await screen.findByText('Loading the form')).closest('[role=status]')).toBeInTheDocument();
 });
 
 test('a failed sign-in service is explained', async () => {

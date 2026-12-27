@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeEach, expect, test, vi } from 'vitest';
-import { bookings, movies, reviews } from '../src/db/schema.js';
+import { bookings, movies, reviews, users } from '../src/db/schema.js';
 import { createEmails } from '../src/services/emails.js';
 import { factories, inHours } from './factories.js';
 import { adminClient, as, demoGateway, testApp } from './test-app.js';
@@ -207,4 +207,26 @@ test('nobody is asked about a film they have reviewed or that is hidden', async 
   await db.update(movies).set({ isActive: false });
   await emails.sendDue();
   expect(mailer.send).not.toHaveBeenCalled();
+});
+
+test('customers who turned reminders and review requests off get neither, but still their tickets', async () => {
+  await db.update(users).set({ wantsReminders: false, wantsReviewRequests: false }).where(eq(users.id, asha.id));
+  const upcoming = await paid({ startsAt: inHours(2), confirmedAt: inHours(-10), confirmationSentAt: new Date() });
+  await paid({ confirmedAt: inHours(-90), startsAt: inHours(-24) });
+  await emails.sendDue();
+  expect(mailer.send).not.toHaveBeenCalled();
+  await paid();
+  await emails.sendDue();
+  expect(mailer.send.mock.calls.map(([mail]) => mail.subject)).toEqual(['Your tickets for Night Train']);
+  expect(mailer.send.mock.calls[0][0].text).not.toContain('/profile');
+
+  await db.update(users).set({ wantsReminders: true, wantsReviewRequests: true }).where(eq(users.id, asha.id));
+  await emails.sendDue();
+  expect((await reload(upcoming)).reminderSentAt).toBeInstanceOf(Date);
+  const later = mailer.send.mock.calls.slice(1).map(([mail]) => mail);
+  expect(later).toHaveLength(2);
+  for (const mail of later) {
+    expect(mail.text).toContain('Choose which emails you get: https://site.example/profile');
+    expect(mail.html).toContain('href="https://site.example/profile"');
+  }
 });
