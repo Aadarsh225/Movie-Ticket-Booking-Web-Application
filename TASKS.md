@@ -64,7 +64,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T36** Repeat-safe settlement and signature verification. *Check: forged, repeated and interrupted settlement tests.*
 - [x] **T37** Automatic refund for late or cancelled bookings. *Check: resold seat triggers exactly one refund.*
 - [x] **T38** Payment webhook. *Check: bad signature rejected; duplicate and out-of-order events are safe.*
-- [ ] **T39** Checkout, success, failure and retry screens. *Check: demo payment succeeds and fails end to end.*
+- [x] **T39** Checkout, success, failure and retry screens. *Check: demo payment succeeds and fails end to end.*
 
 **Optional later:** connect Razorpay in place of the demo gateway, once test keys are available.
 

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import Countdown from '../components/bookings/Countdown.jsx';
+import PaymentDialog from '../components/bookings/PaymentDialog.jsx';
 import { statuses } from '../components/bookings/status.js';
 import Poster from '../components/movies/Poster.jsx';
 import { categories } from '../components/seats/categories.js';
@@ -20,6 +21,12 @@ const headings = {
   expired: ['This booking has expired', 'The seats were not paid for in time and have been released.'],
 };
 
+// A refund explains more than the status does.
+const refundMessages = {
+  due: 'Your payment is being refunded in full.',
+  done: 'Your payment was refunded in full.',
+};
+
 function Fact({ label, children }) {
   return (
     <div>
@@ -34,6 +41,7 @@ export default function BookingDetails() {
   const { data: booking, error, loading, reload } = useApi(`/bookings/${encodeURIComponent(id)}`);
   const [confirming, setConfirming] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [paying, setPaying] = useState(false);
   const navigate = useNavigate();
   const notify = useToast();
 
@@ -54,7 +62,8 @@ export default function BookingDetails() {
   }
   if (error) return <ErrorState message={error.message} onRetry={reload} />;
 
-  const [title, message] = headings[booking.status];
+  const [title, usual] = headings[booking.status];
+  const message = (booking.status !== 'confirmed' && refundMessages[booking.refund]) || usual;
   const showPath = `/shows/${booking.showId}`;
 
   async function cancel() {
@@ -68,6 +77,18 @@ export default function BookingDetails() {
     setCancelling(false);
     setConfirming(false);
     reload();
+  }
+
+  function closePayment() {
+    setPaying(false);
+    // Something may have been recorded even when the last answer was an error.
+    reload();
+  }
+
+  function finishPayment(result) {
+    if (result.status === 'confirmed') notify('Payment received');
+    else notify('These seats were no longer available, so your payment is refunded.', 'error');
+    closePayment();
   }
 
   return (
@@ -123,6 +144,7 @@ export default function BookingDetails() {
       <div className="mt-6 flex flex-wrap gap-3">
         {booking.status === 'pending' && (
           <>
+            <Button onClick={() => setPaying(true)}>Pay {formatPrice(booking.total)}</Button>
             <Button variant="secondary" onClick={() => navigate(`${showPath}?seats=${booking.seats.map((seat) => seat.label).join(',')}`)}>
               Change seats
             </Button>
@@ -134,6 +156,7 @@ export default function BookingDetails() {
         {(booking.status === 'expired' || booking.status === 'cancelled') && new Date(booking.startsAt) > new Date() && <Button to={showPath}>Choose seats again</Button>}
       </div>
 
+      <PaymentDialog open={paying && booking.status === 'pending'} booking={booking} onClose={closePayment} onSettled={finishPayment} />
       <Modal open={confirming} onClose={() => setConfirming(false)} title="Cancel this booking?">
         <p>Your seats will be released and someone else can book them.</p>
         <div className="mt-6 flex flex-wrap justify-end gap-3">

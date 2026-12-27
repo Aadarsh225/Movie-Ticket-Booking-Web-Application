@@ -45,6 +45,6 @@ export function useApi(url, { refreshMs, onData } = {}) {
     data: current ? result.data : undefined,
     error: current ? result.error : undefined,
     loading: !current,
-    reload: () => setAttempt(attempt + 1),
+    reload: () => setAttempt((count) => count + 1),
   };
 }

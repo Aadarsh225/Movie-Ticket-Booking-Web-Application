@@ -2,7 +2,7 @@
 
 A full-stack platform for finding movies, choosing cinema seats and paying for tickets, with a dashboard for administrators.
 
-> **Status:** in development. Browsing, seat selection, unpaid bookings, accounts and most of the admin dashboard work; payment and email do not exist yet. Progress is tracked in [TASKS.md](TASKS.md).
+> **Status:** in development. Browsing, booking, demo payments, accounts and most of the admin dashboard work; email does not exist yet. Progress is tracked in [TASKS.md](TASKS.md).
 
 ## Planned features
 
