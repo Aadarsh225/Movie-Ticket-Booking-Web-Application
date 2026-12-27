@@ -65,6 +65,18 @@
   }
 }
 
+/* Paper is white, so a printed ticket swaps the dark theme for black on white. */
+@media print {
+  :root {
+    --color-ink: #fff;
+    --color-midnight: #fff;
+    --color-screen: #000;
+    --color-haze: #333;
+    --color-exit: #000;
+    --color-seam: #999;
+  }
+}
+
 /* Curved like a cinema screen; shared by the hero and the seat map. */
 @utility projection-screen {
   border-bottom-left-radius: 50% 2.5rem;

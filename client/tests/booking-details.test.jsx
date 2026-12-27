@@ -1,4 +1,4 @@
-import { act, screen, within } from '@testing-library/react';
+import { act, cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { api } from '../src/lib/api.js';
 import { clerk } from './clerk-mock.jsx';
@@ -80,4 +80,19 @@ test('an unknown booking is explained', async () => {
   mockBooking(() => Promise.reject(httpError(404)));
   open('/bookings/b9');
   expect(await screen.findByRole('heading', { name: 'Booking not found' })).toBeInTheDocument();
+});
+
+test('only a confirmed booking has a ticket code and can be printed', async () => {
+  let answer = { ...booking, status: 'confirmed' };
+  mockBooking(() => answer);
+  window.print = vi.fn();
+  open('/bookings/b1');
+  expect(await screen.findByTitle('Ticket code for booking ABCD2345')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Print ticket' }));
+  expect(window.print).toHaveBeenCalledOnce();
+  cleanup();
+  answer = { ...answer, status: 'cancelled' };
+  open('/bookings/b1');
+  await screen.findByRole('heading', { name: 'This booking was cancelled' });
+  expect(screen.queryByTitle(/Ticket code/)).not.toBeInTheDocument();
 });

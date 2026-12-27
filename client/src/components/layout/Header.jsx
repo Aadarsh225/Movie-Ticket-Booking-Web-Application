@@ -14,7 +14,7 @@ export default function Header() {
   const links = [...navigation, ...(user ? accountNavigation : []), ...(user?.role === 'admin' ? adminNavigation : [])];
 
   return (
-    <header className="sticky top-0 z-40 bg-ink">
+    <header className="print:hidden sticky top-0 z-40 bg-ink">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-3 md:gap-x-6 px-4 py-2 sm:px-6">
         <Link to="/" onClick={close} className="flex min-h-11 min-w-0 flex-1 items-center font-display text-2xl leading-none font-extrabold sm:text-3xl md:flex-none">
           Movie Ticket Booking

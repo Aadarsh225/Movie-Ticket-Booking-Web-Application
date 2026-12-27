@@ -31,7 +31,7 @@ export default function ToastProvider({ children }) {
   return (
     <ToastContext value={notify}>
       {children}
-      <div role="status" className="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex flex-col items-end gap-2">
+      <div role="status" className="pointer-events-none print:hidden fixed inset-x-4 bottom-4 z-50 flex flex-col items-end gap-2">
         {toasts.map(({ id, message, type }) => (
           <div
             key={id}

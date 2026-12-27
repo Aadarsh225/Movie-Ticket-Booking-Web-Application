@@ -36,6 +36,13 @@
       "when": 1798358383553,
       "tag": "0004_refund-requests",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798377713589,
+      "tag": "0005_check-in",
+      "breakpoints": true
     }
   ]
 }

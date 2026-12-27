@@ -13,6 +13,7 @@ import { api } from '../../lib/api.js';
 import { formatPrice, formatShowDay, formatShowTime } from '../../lib/format.js';
 import { useApi } from '../../lib/useApi.js';
 import { useListParams } from '../../lib/useListParams.js';
+import { useSubmit } from '../../lib/useSubmit.js';
 
 const statusOptions = [['', 'Any status'], ...Object.entries(statuses).map(([value, { label }]) => [value, label])];
 const refundLabels = { due: 'Refund due', done: 'Refunded' };
@@ -23,11 +24,38 @@ function actionFor({ status, refund }) {
   return status === 'pending' ? 'Cancel' : null;
 }
 
+function CheckInButton({ booking, onDone }) {
+  const { busy, error, submit } = useSubmit();
+
+  async function checkIn() {
+    const saved = await submit(() => api.post(`/admin/bookings/${booking.id}/check-in`));
+    if (saved) onDone(saved);
+  }
+
+  return (
+    <>
+      <Button loading={busy} className="whitespace-nowrap" aria-label={`Check in: ${booking.reference}`} onClick={checkIn}>
+        Check in
+      </Button>
+      {error && (
+        <p role="alert" className="mt-2 max-w-48 text-sm text-blush">
+          {error.message}
+        </p>
+      )}
+    </>
+  );
+}
+
 export default function Bookings() {
   const { values, page, query, change, goTo } = useListParams(['q', 'status']);
   const bookings = useApi(`/admin/bookings?${query}`);
   const notify = useToast();
   const [chosen, setChosen] = useState(null);
+
+  function finishCheckIn({ reference, seats }) {
+    notify(`${reference} is checked in: ${seats.length} ${seats.length === 1 ? 'seat' : 'seats'}.`);
+    bookings.reload();
+  }
 
   function finish({ reference, refund }) {
     if (refund === 'due') notify(`${reference} is cancelled, but the refund did not go through. Try the refund again.`, 'error');
@@ -67,9 +95,11 @@ export default function Bookings() {
                       <td>{formatPrice(booking.total)}</td>
                       <td className={statuses[booking.status].color}>
                         {statuses[booking.status].label}
+                        {booking.checkedInAt && <span className="block text-sm">Checked in {formatShowTime(booking.checkedInAt)}</span>}
                         {booking.refund && <span className="block text-sm">{refundLabels[booking.refund]}</span>}
                       </td>
-                      <td>
+                      <td className="space-y-2">
+                        {booking.status === 'confirmed' && !booking.checkedInAt && <CheckInButton booking={booking} onDone={finishCheckIn} />}
                         {action && (
                           <Button variant="secondary" className="whitespace-nowrap" aria-label={`${action}: ${booking.reference}`} onClick={() => setChosen(booking)}>
                             {action}

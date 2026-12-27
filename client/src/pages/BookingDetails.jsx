@@ -1,3 +1,4 @@
+import { QRCodeSVG } from 'qrcode.react';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import Countdown from '../components/bookings/Countdown.jsx';
@@ -141,7 +142,20 @@ export default function BookingDetails() {
         </div>
       </article>
 
-      <div className="mt-6 flex flex-wrap gap-3">
+      {booking.status === 'confirmed' && (
+        <div className="mt-6 flex items-center gap-5 rounded-xl bg-midnight p-5 sm:p-7">
+          {/* Scanning opens the booking for staff; anyone else is refused there. */}
+          <QRCodeSVG value={`${window.location.origin}/admin/bookings?q=${booking.reference}`} title={`Ticket code for booking ${booking.reference}`} size={144} marginSize={3} className="shrink-0 rounded-md" />
+          <p>{booking.checkedInAt ? 'This ticket has been used. Enjoy the film.' : 'Staff scan this code at the entrance.'}</p>
+        </div>
+      )}
+
+      <div className="mt-6 flex flex-wrap gap-3 print:hidden">
+        {booking.status === 'confirmed' && (
+          <Button variant="secondary" onClick={() => window.print()}>
+            Print ticket
+          </Button>
+        )}
         {booking.status === 'pending' && (
           <>
             <Button onClick={() => setPaying(true)}>Pay {formatPrice(booking.total)}</Button>

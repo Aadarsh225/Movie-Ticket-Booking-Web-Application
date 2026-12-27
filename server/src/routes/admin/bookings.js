@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { bookingStatus } from '../../db/schema.js';
 import { validate } from '../../middleware/validate.js';
-import { cancelAnyBooking, listAllBookings } from '../../services/admin/bookings.js';
+import { cancelAnyBooking, checkIn, listAllBookings } from '../../services/admin/bookings.js';
 import { idParams } from '../movies.js';
 import { pageQuery } from './schemas.js';
 
@@ -17,6 +17,10 @@ export function adminBookingsRouter({ db, gateway }) {
 
   router.post('/:id/cancel', validate({ params: idParams }), async (req, res) => {
     res.json(await cancelAnyBooking(db, gateway, req.valid.params.id));
+  });
+
+  router.post('/:id/check-in', validate({ params: idParams }), async (req, res) => {
+    res.json(await checkIn(db, req.valid.params.id));
   });
 
   return router;

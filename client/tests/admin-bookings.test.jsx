@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { api } from '../src/lib/api.js';
 import { clerk } from './clerk-mock.jsx';
-import { booking, mockAdminApi, open, page } from './helpers.jsx';
+import { booking, httpError, mockAdminApi, open, page } from './helpers.jsx';
 
 vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
 beforeEach(() => {
@@ -20,7 +20,7 @@ test('each booking offers only what is possible for it', async () => {
   open('/admin/bookings');
   await screen.findByRole('region', { name: 'Bookings' });
   const actions = within(screen.getByRole('region', { name: 'Bookings' })).getAllByRole('button');
-  expect(actions.map((button) => button.getAttribute('aria-label'))).toEqual(['Cancel and refund: PAID2345', 'Cancel: WAIT2345', 'Retry refund: OWED2345']);
+  expect(actions.map((button) => button.getAttribute('aria-label'))).toEqual(['Check in: PAID2345', 'Cancel and refund: PAID2345', 'Cancel: WAIT2345', 'Retry refund: OWED2345']);
 });
 
 test.each([
@@ -37,6 +37,18 @@ test.each([
   await userEvent.click(dialog.getByRole('button', { name: 'Cancel and refund' }));
   expect(post).toHaveBeenCalledWith('/admin/bookings/b1/cancel');
   expect(await screen.findByText(message)).toBeInTheDocument();
+});
+
+test('checking in reports the seats, and a used ticket is refused in its row', async () => {
+  mockAdminApi(() => page(list));
+  const post = vi.spyOn(api, 'post').mockRejectedValueOnce(httpError(409, 'ALREADY_CHECKED_IN', 'This ticket has already been used.'));
+  open('/admin/bookings?q=PAID2345');
+  await userEvent.click(await screen.findByRole('button', { name: 'Check in: PAID2345' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('already been used');
+  post.mockResolvedValue({ data: { ...paid, checkedInAt: '2027-01-10T12:30:00Z' } });
+  await userEvent.click(screen.getByRole('button', { name: 'Check in: PAID2345' }));
+  expect(post).toHaveBeenLastCalledWith('/admin/bookings/b1/check-in');
+  expect(await screen.findByText('PAID2345 is checked in: 2 seats.')).toBeInTheDocument();
 });
 
 test('the status filter is sent and kept in the address', async () => {

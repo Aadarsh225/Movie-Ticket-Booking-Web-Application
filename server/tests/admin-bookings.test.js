@@ -1,6 +1,6 @@
 import request from 'supertest';
 import { afterAll, beforeEach, expect, test, vi } from 'vitest';
-import { payments, seatHolds } from '../src/db/schema.js';
+import { payments, seatHolds, shows } from '../src/db/schema.js';
 import { factories, inHours } from './factories.js';
 import { adminClient, as, demoGateway, testApp } from './test-app.js';
 import { connectTestDb } from './test-db.js';
@@ -91,4 +91,26 @@ test('customers cannot list or refund bookings', async () => {
   await request(app).get('/api/admin/bookings').set(as('asha')).expect(403);
   await post(`/admin/bookings/${id}/cancel`).expect(403);
   expect(refund).not.toHaveBeenCalled();
+});
+
+test('a ticket lets someone in once, even when scanned twice at the same moment', async () => {
+  await db.update(shows).set({ startsAt: inHours(3) });
+  const id = await book({ paid: true });
+  const answers = await Promise.all([send('post', `/bookings/${id}/check-in`), send('post', `/bookings/${id}/check-in`)]);
+  expect(answers.map(({ status }) => status).sort()).toEqual([200, 409]);
+  expect(answers.find(({ status }) => status === 409).body.error.code).toBe('ALREADY_CHECKED_IN');
+  // A used ticket cannot be returned for money.
+  expect((await post(`/bookings/${id}/cancel`).expect(409)).body.error.code).toBe('ALREADY_CHECKED_IN');
+});
+
+test('unpaid, cancelled and too early tickets are not let in, nor can customers check in', async () => {
+  const id = await book({ paid: false });
+  const code = async () => (await send('post', `/bookings/${id}/check-in`).expect(409)).body.error.code;
+  expect(await code()).toBe('NOT_CONFIRMED');
+  const { orderId } = (await post(`/bookings/${id}/payment`)).body;
+  await post('/payments/verify', demoGateway.approve(orderId)).expect(200);
+  expect(await code()).toBe('TOO_EARLY');
+  await post(`/admin/bookings/${id}/check-in`).expect(403);
+  await cancel(id).expect(200);
+  expect(await code()).toBe('NOT_CONFIRMED');
 });
