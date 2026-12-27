@@ -1,0 +1,45 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { clerk } from './clerk-mock.jsx';
+import { adminShow, mockAdminApi, open } from './helpers.jsx';
+
+vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
+beforeEach(() => {
+  clerk.reset();
+  clerk.state.signedIn = true;
+});
+afterEach(() => vi.restoreAllMocks());
+
+const at = (time, day = 10) => new Date(`2027-01-${day}T${time}:00+05:30`).toISOString();
+const cinema = { id: 'k1', name: 'Regal', city: 'Cuttack' };
+const plan = {
+  items: [
+    {
+      id: 'c1',
+      name: 'Screen 1',
+      cinema,
+      shows: [
+        { ...adminShow, id: 's0', movie: { id: 'm0', title: 'Late Show' }, startsAt: at('23:00', '09'), endsAt: at('01:00') },
+        { ...adminShow, startsAt: at('18:30'), endsAt: at('20:00') },
+      ],
+    },
+    { id: 'c2', name: 'Screen 2', cinema, shows: [] },
+  ],
+};
+
+test('shows stand at their time, and the days can be stepped through', async () => {
+  const get = mockAdminApi((url) => (url.searchParams.get('date') === '2027-01-10' ? plan : { items: [] }));
+  const router = open('/admin/day?date=2027-01-10');
+  const [late, evening] = within(await screen.findByRole('region', { name: 'Day plan' })).getAllByRole('listitem');
+  // Midnight to 8 pm is 20 hours; the late show is cut off at midnight.
+  expect(late).toHaveStyle({ left: '0%', width: '5%' });
+  expect(evening).toHaveStyle({ left: '92.5%', width: '7.5%' });
+  expect(evening).toHaveTextContent('6:30 pm to 8:00 pm, 3D, 23 of 126 sold');
+  expect(screen.getByText('No showtimes')).toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole('button', { name: 'Day after' }));
+  expect(await screen.findByText('No showtimes on this day')).toBeInTheDocument();
+  expect(router.state.location.search).toBe('?date=2027-01-11');
+  expect(get.mock.calls.at(-1)[0]).toBe('/admin/shows/day?date=2027-01-11');
+  expect(screen.getByRole('link', { name: 'Change showtimes' })).toHaveAttribute('href', '/admin/shows?date=2027-01-11');
+});

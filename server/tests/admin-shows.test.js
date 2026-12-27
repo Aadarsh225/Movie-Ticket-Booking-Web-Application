@@ -207,3 +207,21 @@ test('the format is seen by customers, repeated, and fixed once someone has book
   const copies = (await send('get', `/shows?date=${indianDate(minutesOn(1, 0))}`)).body.items;
   expect(copies.filter((copy) => copy.startsAt === minutesOn(1, 0).toISOString()).map((copy) => copy.format)).toEqual(['IMAX 3D']);
 });
+
+test('the day plan has every open screen and shows that run past midnight', async () => {
+  const at = (time, day = 10) => new Date(`2030-01-${day}T${time}:00+05:30`);
+  const late = await make.show(movie, screen, at('23:00', '09'));
+  const noon = await make.show(movie, screen, at('12:00'));
+  const cancelled = await make.show(movie, screen, at('16:00'), { cancelledAt: new Date() });
+  await make.show(movie, screen, at('00:00', '11'));
+  const cinema = await make.cinema({ name: 'Zenith' });
+  const empty = await make.screen(cinema, { name: 'Empty' });
+  await make.screen(cinema, { name: 'Shut', isActive: false });
+  const { items } = (await send('get', '/shows/day?date=2030-01-10').expect(200)).body;
+  expect(items.map((hall) => [hall.id, hall.shows.map((show) => show.id)])).toEqual([
+    [screen.id, [late.id, noon.id]],
+    [empty.id, []],
+  ]);
+  expect(JSON.stringify(items)).not.toContain(cancelled.id);
+  await send('get', '/shows/day?date=tomorrow').expect(400);
+});

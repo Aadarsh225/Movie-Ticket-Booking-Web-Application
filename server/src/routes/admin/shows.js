@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { showFormat } from '../../db/schema.js';
 import { validate } from '../../middleware/validate.js';
-import { cancelShow, createShow, getShow, listShows, removeShow, repeatShows, updateShow } from '../../services/admin/shows.js';
+import { cancelShow, createShow, getDayPlan, getShow, listShows, removeShow, repeatShows, updateShow } from '../../services/admin/shows.js';
 import { idParams } from '../movies.js';
 import { pageQuery, patchOf } from './schemas.js';
 
@@ -35,6 +35,10 @@ export function adminShowsRouter({ db, gateway, emails }) {
     const result = await repeatShows(db, req.valid.body);
     emails.sendSoon();
     res.status(201).json(result);
+  });
+
+  router.get('/day', validate({ query: z.strictObject({ date: z.iso.date() }) }), async (req, res) => {
+    res.json(await getDayPlan(db, req.valid.query.date));
   });
 
   router.get('/:id', validate({ params: idParams }), async (req, res) => {

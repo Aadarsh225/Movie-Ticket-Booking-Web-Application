@@ -1,4 +1,4 @@
-import { and, asc, count, eq, gte, inArray, isNull, lt, sql } from 'drizzle-orm';
+import { and, asc, count, eq, gt, gte, inArray, isNull, lt, sql } from 'drizzle-orm';
 import { EXCLUSION_VIOLATION, FOREIGN_KEY_VIOLATIONS, refuse } from '../../db/errors.js';
 import { bookings, cinemas, movies, screens, seats, shows } from '../../db/schema.js';
 import { HttpError } from '../../errors.js';
@@ -51,6 +51,23 @@ export async function listShows(db, { date, movieId, cinemaId, page, limit }) {
     db.select({ total: count() }).from(shows).innerJoin(screens, eq(screens.id, shows.screenId)).where(where),
   ]);
   return { items, page, pages: Math.ceil(total / limit), total };
+}
+
+// Every open screen with what runs on it during an Indian day, including a show that began the evening before.
+export async function getDayPlan(db, date) {
+  const day = indianDayRange(date);
+  const [halls, running] = await Promise.all([
+    db
+      .select({ id: screens.id, name: screens.name, isOpen: sql`${screens.isActive} and ${cinemas.isActive}`.mapWith(Boolean), cinema: { id: cinemas.id, name: cinemas.name, city: cinemas.city } })
+      .from(screens)
+      .innerJoin(cinemas, eq(cinemas.id, screens.cinemaId))
+      .orderBy(asc(cinemas.name), cinemas.id, asc(screens.name)),
+    selectShows(db)
+      .where(and(lt(shows.startsAt, day.end), gt(shows.endsAt, day.start), isNull(shows.cancelledAt)))
+      .orderBy(asc(shows.startsAt)),
+  ]);
+  const items = halls.map((hall) => ({ ...hall, shows: running.filter((show) => show.screen.id === hall.id) }));
+  return { items: items.filter((hall) => hall.isOpen || hall.shows.length > 0) };
 }
 
 export async function getShow(db, id) {
