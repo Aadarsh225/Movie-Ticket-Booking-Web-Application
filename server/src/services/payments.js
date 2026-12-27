@@ -1,6 +1,8 @@
-import { and, eq } from 'drizzle-orm';
-import { bookings, payments } from '../db/schema.js';
+import { and, eq, inArray } from 'drizzle-orm';
+import { bookings, bookingSeats, payments } from '../db/schema.js';
 import { HttpError } from '../errors.js';
+import { getBooking } from './bookings.js';
+import { holdSeats } from './seats.js';
 
 // Starts paying for a booking. The amount comes only from the booking, never from the request.
 export async function startPayment(db, gateway, user, bookingId) {
@@ -23,4 +25,65 @@ export async function startPayment(db, gateway, user, bookingId) {
     await tx.insert(payments).values({ bookingId: booking.id, orderId: order.id, amount: booking.total });
     return { orderId: order.id, amount: booking.total };
   });
+}
+
+// Records a payment the gateway has vouched for. Safe to repeat and to run twice at once.
+export async function settlePayment(db, { orderId, paymentId }) {
+  const known = await db.query.payments.findFirst({ where: eq(payments.orderId, orderId) });
+  if (!known) throw new HttpError(404, 'PAYMENT_NOT_FOUND', 'This payment was not found.');
+
+  await db.transaction(async (tx) => {
+    // The booking is always locked before its payments, so two settlements cannot block each other.
+    const [booking] = await tx.select().from(bookings).where(eq(bookings.id, known.bookingId)).for('update');
+    const recorded = await tx
+      .update(payments)
+      .set({ status: 'paid', paymentId })
+      // A declined attempt may be followed by an approved one for the same order.
+      .where(and(eq(payments.id, known.id), inArray(payments.status, ['pending', 'failed'])))
+      .returning({ id: payments.id });
+    if (recorded.length === 0) return;
+
+    if (await secureSeats(tx, booking)) {
+      await tx.update(bookings).set({ status: 'confirmed', confirmedAt: new Date() }).where(eq(bookings.id, booking.id));
+    }
+  });
+}
+
+// Makes the seats permanent. After the time ran out this still works, unless someone else took a seat or the show began.
+async function secureSeats(tx, booking) {
+  if (!['pending', 'expired'].includes(booking.status)) return false;
+  const now = new Date();
+  if (booking.expiresAt <= now && booking.startsAt <= now) return false;
+  const chosen = await tx.query.bookingSeats.findMany({ where: eq(bookingSeats.bookingId, booking.id) });
+  try {
+    // A nested transaction, so that failing to get one seat undoes the others but keeps the payment.
+    await tx.transaction((inner) => holdSeats(inner, { showId: booking.showId, seatIds: chosen.map((seat) => seat.seatId), bookingId: booking.id, heldUntil: null }));
+    return true;
+  } catch (error) {
+    if (error.code !== 'SEATS_TAKEN') throw error;
+    return false;
+  }
+}
+
+// The browser reports a payment here, but only the gateway's signature makes it count.
+export async function verifyPayment(db, gateway, user, { orderId, paymentId, signature }) {
+  if (!gateway.isPaymentGenuine({ orderId, paymentId, signature })) throw new HttpError(400, 'INVALID_SIGNATURE', 'This payment could not be verified.');
+  const bookingId = await ownBookingId(db, user, orderId);
+  await settlePayment(db, { orderId, paymentId });
+  return getBooking(db, user, bookingId);
+}
+
+export async function ownBookingId(db, user, orderId) {
+  const [own] = await db
+    .select({ id: bookings.id })
+    .from(payments)
+    .innerJoin(bookings, eq(bookings.id, payments.bookingId))
+    .where(and(eq(payments.orderId, orderId), eq(bookings.userId, user.id)));
+  if (!own) throw new HttpError(404, 'PAYMENT_NOT_FOUND', 'This payment was not found.');
+  return own.id;
+}
+
+// A decline never undoes a payment that has already succeeded.
+export async function recordDecline(db, orderId) {
+  await db.update(payments).set({ status: 'failed' }).where(and(eq(payments.orderId, orderId), eq(payments.status, 'pending')));
 }

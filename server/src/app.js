@@ -7,9 +7,11 @@ import { requireAdmin, requireUser } from './middleware/auth.js';
 import { errorHandler, notFound } from './middleware/errors.js';
 import { adminRouter } from './routes/admin/index.js';
 import { bookingsRouter } from './routes/bookings.js';
+import { demoGatewayRouter } from './routes/demo-gateway.js';
 import { healthRouter } from './routes/health.js';
 import { meRouter } from './routes/me.js';
 import { moviesRouter } from './routes/movies.js';
+import { paymentsRouter } from './routes/payments.js';
 import { showsRouter } from './routes/shows.js';
 
 export function createApp({ env, db, gateway, loadProfile }) {
@@ -38,6 +40,8 @@ export function createApp({ env, db, gateway, loadProfile }) {
 
   app.use('/api/me', signedIn, meRouter({ db, loadProfile }));
   app.use('/api/bookings', signedIn, bookingsRouter({ db, gateway }));
+  app.use('/api/payments', signedIn, paymentsRouter({ db, gateway }));
+  app.use('/api/demo-gateway', signedIn, demoGatewayRouter({ db, gateway }));
   // Everything below /api/admin is refused here, before any admin route is reached.
   app.use('/api/admin', signedIn, requireAdmin, adminRouter({ db }));
 

@@ -14,8 +14,8 @@ export async function holdSeats(tx, { showId, seatIds, bookingId, heldUntil }) {
     .onConflictDoUpdate({
       target: [seatHolds.showId, seatHolds.seatId],
       set: { bookingId, heldUntil },
-      // Only an expired hold may be taken over. A paid seat has no end time and never matches.
-      setWhere: sql`${seatHolds.heldUntil} <= now()`,
+      // Only an expired hold may be taken over, or a booking's own. Someone else's paid seat has no end time and never matches.
+      setWhere: sql`${seatHolds.heldUntil} <= now() or ${seatHolds.bookingId} = excluded.booking_id`,
     })
     .returning({ seatId: seatHolds.seatId });
 
