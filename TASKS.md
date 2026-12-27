@@ -88,7 +88,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [ ] **T54** Accessibility and responsive review. *Check: main flows work by keyboard and at three widths.*
 
 ## Phase 13: Finalization
-- [ ] **T55** Demo data seed script. *Check: works on an empty database and refuses production.*
+- [x] **T55** Demo data seed script. *Check: works on an empty database and refuses production.*
 - [ ] **T56** Production configuration and bundle optimization. *Check: production build runs locally.*
 - [ ] **T57** Deployment guide and final README. *Check: setup steps followed from a fresh clone.*
 - [ ] **T58** Final regression run. *Check: all tests, lint and builds pass.*

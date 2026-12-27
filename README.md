@@ -2,7 +2,7 @@
 
 A full-stack platform for finding movies, choosing cinema seats and paying for tickets, with a dashboard for administrators.
 
-> **Status:** in development. Movies, showtimes, seat selection and accounts work; booking and payment do not exist yet. Progress is tracked in [TASKS.md](TASKS.md).
+> **Status:** in development. Browsing, seat selection, unpaid bookings, accounts and most of the admin dashboard work; payment and email do not exist yet. Progress is tracked in [TASKS.md](TASKS.md).
 
 ## Planned features
 
@@ -29,7 +29,8 @@ You need Node.js 22.22 or later and PostgreSQL. Migrations enable the bundled `b
 2. Copy `server/.env.example` to `server/.env` and `client/.env.example` to `client/.env`. Set both database URLs and the keys of a [Clerk](https://clerk.com) development app.
 3. Create the database: `npm run db:create -w server`
 4. Apply migrations: `npm run db:migrate -w server`
-5. Start the API with `npm run dev:server`, then the site with `npm run dev:client` in a second terminal.
+5. Optional: add fictional films, two cinemas and a week of showtimes to an empty database: `npm run db:seed -w server`
+6. Start the API with `npm run dev:server`, then the site with `npm run dev:client` in a second terminal.
 
 The site runs at http://localhost:5173 and the API at http://localhost:4000.
 

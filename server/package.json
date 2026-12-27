@@ -9,6 +9,7 @@
     "db:create": "node src/scripts/db-create.js",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node src/scripts/db-migrate.js",
+    "db:seed": "node src/scripts/seed.js",
     "make-admin": "node src/scripts/make-admin.js"
   },
   "devDependencies": {
