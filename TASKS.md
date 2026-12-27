@@ -41,7 +41,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 
 ## Phase 6: Cinemas and showtimes
 - [x] **T21** Admin cinema API. *Check: API and authorization tests.*
-- [ ] **T22** Admin screen and seat layout API. *Check: invalid and duplicate seats are rejected.*
+- [x] **T22** Admin screen and seat layout API. *Check: invalid and duplicate seats are rejected.*
 - [ ] **T23** Admin showtime API with overlap detection. *Check: overlap, past date and price tests.*
 - [x] **T24** Public showtime API. *Check: past and inactive shows are hidden; dates follow IST.*
 - [x] **T25** Date, cinema and showtime picker on movie details. *Check: selection opens the right show.*
