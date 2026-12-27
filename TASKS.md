@@ -3,9 +3,9 @@
 One task = one tested commit. A box is ticked only when the work is implemented and its check has been run.
 Design details are in [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
-**Current task:** T02
+**Current task:** T03
 **Known errors:** none
-**Next step:** set up the workspaces, Vite, ESLint and Vitest
+**Next step:** add Tailwind, theme tokens and typography
 
 Every task also requires passing lint, build and existing tests. **Key** marks tasks needing credentials.
 
@@ -13,7 +13,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T01** Plan, checklist, README, Git setup. *Check: plan approved.*
 
 ## Phase 2: Frontend foundation
-- [ ] **T02** npm workspaces, Vite and React, ESLint, Vitest, `.gitignore`. *Check: dev server, build, lint and a sample test run.*
+- [x] **T02** npm workspaces, Vite and React, ESLint, Vitest, `.gitignore`. *Check: dev server, build, lint and a sample test run.*
 - [ ] **T03** Tailwind, theme tokens, typography, global styles. *Check: theme renders in the production build.*
 - [ ] **T04** Reusable UI: button, input, modal, skeleton, empty and error states, notifications. *Check: component tests.*
 - [ ] **T05** Router, responsive navigation, footer, 404 page, error boundary. *Check: navigation works at 375, 768 and 1280 px.*

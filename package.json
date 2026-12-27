@@ -1,0 +1,23 @@
+{
+  "name": "movie-ticket-booking",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "client"
+  ],
+  "engines": {
+    "node": ">=22.22.0"
+  },
+  "scripts": {
+    "dev:client": "npm run dev -w client",
+    "build": "npm run build -w client",
+    "lint": "eslint . --max-warnings 0",
+    "test": "npm test --workspaces"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.1"
+  }
+}
