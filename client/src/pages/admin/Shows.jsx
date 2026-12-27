@@ -1,0 +1,108 @@
+import { useState } from 'react';
+import AdminPage from '../../components/admin/AdminPage.jsx';
+import Loaded from '../../components/admin/Loaded.jsx';
+import { EditShowForm, NewShowForm } from '../../components/admin/ShowForm.jsx';
+import Table from '../../components/admin/Table.jsx';
+import Button from '../../components/ui/Button.jsx';
+import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
+import Input from '../../components/ui/Input.jsx';
+import Modal from '../../components/ui/Modal.jsx';
+import Pagination from '../../components/ui/Pagination.jsx';
+import Select from '../../components/ui/Select.jsx';
+import { useToast } from '../../context/toast-context.js';
+import { api } from '../../lib/api.js';
+import { formatPrice, formatShowDay, formatShowTime } from '../../lib/format.js';
+import { useApi } from '../../lib/useApi.js';
+import { useListParams } from '../../lib/useListParams.js';
+
+const nameOf = (show) => `${show.movie.title}, ${formatShowDay(show.startsAt)}, ${formatShowTime(show.startsAt)}`;
+
+export default function Shows() {
+  const { values, page, query, change, goTo } = useListParams(['date', 'cinemaId']);
+  const shows = useApi(`/admin/shows?${query}`);
+  const cinemas = useApi('/admin/cinemas');
+  const notify = useToast();
+  // { type: 'add' | 'edit' | 'delete', show }
+  const [dialog, setDialog] = useState({});
+  const close = () => setDialog({});
+
+  function finish(message) {
+    close();
+    notify(message);
+    shows.reload();
+  }
+
+  return (
+    <AdminPage title="Showtimes" actions={<Button onClick={() => setDialog({ type: 'add' })}>Add showtime</Button>}>
+      <div className="mb-6 flex flex-wrap items-end gap-4">
+        <Input label="Date" type="date" value={values.date} onChange={(event) => change({ date: event.target.value })} />
+        <Select
+          label="Cinema"
+          value={values.cinemaId}
+          onChange={(event) => change({ cinemaId: event.target.value })}
+          options={[['', 'All cinemas'], ...(cinemas.data?.items ?? []).map((cinema) => [cinema.id, `${cinema.name}, ${cinema.city}`])]}
+        />
+        {(values.date || values.cinemaId) && (
+          <Button variant="quiet" onClick={() => change({ date: '', cinemaId: '' })}>
+            Clear filters
+          </Button>
+        )}
+      </div>
+      <Loaded request={shows}>
+        {({ items, pages }) =>
+          items.length === 0 ? (
+            <p className="text-haze">{values.date ? 'There are no showtimes on this date.' : 'There are no upcoming showtimes.'}</p>
+          ) : (
+            <>
+              <Table label="Showtimes" columns={['Time', 'Movie', 'Cinema', 'Sold', 'Prices', 'Change']}>
+                {items.map((show) => (
+                  <tr key={show.id}>
+                    <td className="whitespace-nowrap">
+                      {formatShowDay(show.startsAt)}
+                      <br />
+                      {formatShowTime(show.startsAt)} to {formatShowTime(show.endsAt)}
+                    </td>
+                    <td>{show.movie.title}</td>
+                    <td>
+                      {show.cinema.name}, {show.screen.name}
+                    </td>
+                    <td className="whitespace-nowrap">
+                      {show.soldSeats} of {show.seatCount}
+                    </td>
+                    <td>{['standard', 'premium', 'recliner'].map((category) => formatPrice(show.prices[category])).join(', ')}</td>
+                    <td>
+                      <div className="flex gap-2">
+                        <Button variant="secondary" aria-label={`Edit ${nameOf(show)}`} onClick={() => setDialog({ type: 'edit', show })}>
+                          Edit
+                        </Button>
+                        <Button variant="secondary" aria-label={`Delete ${nameOf(show)}`} onClick={() => setDialog({ type: 'delete', show })}>
+                          Delete
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </Table>
+              <Pagination page={page} pages={pages} onChange={goTo} />
+            </>
+          )
+        }
+      </Loaded>
+      <Modal open={dialog.type === 'add'} title="Add showtime" onClose={close}>
+        <NewShowForm onSaved={() => finish('The showtime was added.')} />
+      </Modal>
+      <Modal open={dialog.type === 'edit'} title="Edit showtime" onClose={close}>
+        {dialog.type === 'edit' && <EditShowForm show={dialog.show} onSaved={() => finish('The showtime was saved.')} />}
+      </Modal>
+      <ConfirmDialog
+        open={dialog.type === 'delete'}
+        title="Delete showtime?"
+        message={dialog.show && `${nameOf(dialog.show)} will be deleted. A showtime with bookings cannot be deleted.`}
+        confirmLabel="Delete showtime"
+        send={() => api.delete(`/admin/shows/${dialog.show.id}`)}
+        onClose={close}
+        onDone={() => finish('The showtime was deleted.')}
+      />
+    </AdminPage>
+  );
+}

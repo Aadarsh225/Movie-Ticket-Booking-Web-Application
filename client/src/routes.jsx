@@ -18,6 +18,7 @@ import AdminMovies from './pages/admin/Movies.jsx';
 import Overview from './pages/admin/Overview.jsx';
 import Revenue from './pages/admin/Revenue.jsx';
 import { EditScreen, NewScreen } from './pages/admin/Screens.jsx';
+import Shows from './pages/admin/Shows.jsx';
 import Users from './pages/admin/Users.jsx';
 
 export const routes = [
@@ -62,6 +63,7 @@ export const routes = [
                       { path: 'cinemas', element: <Cinemas /> },
                       { path: 'cinemas/:cinemaId/screens/new', element: <NewScreen /> },
                       { path: 'screens/:id', element: <EditScreen /> },
+                      { path: 'shows', element: <Shows /> },
                       { path: 'users', element: <Users /> },
                       { path: 'revenue', element: <Revenue /> },
                     ],

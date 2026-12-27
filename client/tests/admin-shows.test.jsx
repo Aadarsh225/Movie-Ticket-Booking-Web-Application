@@ -1,0 +1,87 @@
+import { fireEvent, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { api } from '../src/lib/api.js';
+import { fromTimeField, toTimeField } from '../src/lib/format.js';
+import { clerk } from './clerk-mock.jsx';
+import { adminShow, httpError, mockAdminApi, movie, open, page } from './helpers.jsx';
+
+vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
+beforeEach(() => {
+  clerk.reset();
+  clerk.state.signedIn = true;
+});
+afterEach(() => vi.restoreAllMocks());
+
+const cinemas = [
+  { id: 'k1', name: 'Regal', city: 'Cuttack', isActive: true, screens: [{ id: 'c1', name: 'Screen 1', isActive: true }, { id: 'c2', name: 'Old hall', isActive: false }] },
+  { id: 'k2', name: 'Shut', city: 'Puri', isActive: false, screens: [{ id: 'c3', name: 'Screen 1', isActive: true }] },
+];
+const answer = (url) =>
+  ({
+    '/admin/shows': page([adminShow], 2),
+    '/admin/cinemas': { items: cinemas },
+    '/admin/movies': page([{ ...movie, isActive: true }, { ...movie, id: 'm2', title: 'Hidden Film', isActive: false }]),
+  })[url.pathname];
+const NAME = 'Night Train, Sun, 10 Jan, 6:30 pm';
+
+test('time fields are Indian time, across midnight too', () => {
+  expect(toTimeField('2027-01-10T18:45:00.000Z')).toBe('2027-01-11T00:15');
+  expect(fromTimeField('2027-01-11T00:15')).toBe('2027-01-10T18:45:00.000Z');
+});
+
+test('a showtime is added with prices in paise, offering only usable movies and screens', async () => {
+  mockAdminApi(answer);
+  const post = vi.spyOn(api, 'post').mockRejectedValueOnce(httpError(409, 'SHOW_OVERLAP', 'Another show is using this screen at that time.'));
+  open('/admin/shows');
+  await userEvent.click(await screen.findByRole('button', { name: 'Add showtime' }));
+  const dialog = within(screen.getByRole('dialog', { name: 'Add showtime' }));
+  const movies = await dialog.findByLabelText('Movie');
+  expect(within(movies).getAllByRole('option').map((option) => option.textContent)).toEqual(['Night Train']);
+  expect(within(dialog.getByLabelText('Screen')).getAllByRole('option').map((option) => option.textContent)).toEqual(['Regal, Cuttack: Screen 1']);
+  const fill = (label, value) => fireEvent.change(dialog.getByLabelText(label), { target: { value } });
+  fill('Starts at (Indian time)', '2027-01-11T00:15');
+  fill('Standard', '199.99');
+  fill('Premium', '300');
+  fill('Recliner', '450.5');
+  await userEvent.click(dialog.getByRole('button', { name: 'Save showtime' }));
+  expect(post).toHaveBeenCalledWith('/admin/shows', { movieId: 'm1', screenId: 'c1', startsAt: '2027-01-10T18:45:00.000Z', prices: { standard: 19999, premium: 30000, recliner: 45050 } });
+
+  // An overlap is explained in place, and the form keeps its values for another try.
+  expect(await dialog.findByRole('alert')).toHaveTextContent('Another show is using this screen');
+  expect(dialog.getByLabelText('Standard')).toHaveValue(199.99);
+  post.mockResolvedValue({ data: adminShow });
+  await userEvent.click(dialog.getByRole('button', { name: 'Save showtime' }));
+  expect(await screen.findByText('The showtime was added.')).toBeInTheDocument();
+});
+
+test('changing only a price leaves the time out', async () => {
+  mockAdminApi(answer);
+  const patch = vi.spyOn(api, 'patch').mockResolvedValue({ data: adminShow });
+  open('/admin/shows');
+  await userEvent.click(await screen.findByRole('button', { name: `Edit ${NAME}` }));
+  fireEvent.change(screen.getByLabelText('Standard'), { target: { value: '250' } });
+  await userEvent.click(screen.getByRole('button', { name: 'Save showtime' }));
+  expect(patch).toHaveBeenCalledWith('/admin/shows/s1', { prices: { standard: 25000, premium: 30050, recliner: 45000 } });
+});
+
+test('filters go into the address and the request, and can be cleared', async () => {
+  const get = mockAdminApi(answer);
+  const router = open('/admin/shows?page=2');
+  await screen.findByRole('option', { name: 'Regal, Cuttack' });
+  await userEvent.selectOptions(screen.getByLabelText('Cinema'), 'Regal, Cuttack');
+  fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2027-01-10' } });
+  await screen.findByRole('region', { name: 'Showtimes' });
+  expect(router.state.location.search).toBe('?date=2027-01-10&cinemaId=k1');
+  expect(get.mock.calls.map(([url]) => url)).toContain('/admin/shows?date=2027-01-10&cinemaId=k1&page=1');
+  await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+  expect(router.state.location.search).toBe('');
+});
+
+test('a booked showtime cannot be deleted and the reason is shown', async () => {
+  mockAdminApi(answer);
+  vi.spyOn(api, 'delete').mockRejectedValue(httpError(409, 'SHOW_HAS_BOOKINGS', 'This show has bookings, so it cannot be deleted.'));
+  open('/admin/shows');
+  await userEvent.click(await screen.findByRole('button', { name: `Delete ${NAME}` }));
+  await userEvent.click(screen.getByRole('button', { name: 'Delete showtime' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('This show has bookings');
+});

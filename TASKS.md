@@ -77,7 +77,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T45** Statistics API and overview page. *Check: totals match known data; refunds are excluded from revenue.*
 - [x] **T46** Movie management pages (the TMDB import page is part of T17). *Check: full add, edit and delete flow.*
 - [x] **T47** Cinema and screen pages with seat layout editor. *Check: saved layout matches the customer seat map.*
-- [ ] **T48** Showtime management page. *Check: overlap errors are shown clearly.*
+- [x] **T48** Showtime management page. *Check: overlap errors are shown clearly.*
 - [ ] **T49** Booking management with cancel and refund. *Check: refund updates booking, payment and seats.*
 - [x] **T50** User management. *Check: the last admin cannot be demoted.*
 - [x] **T51** Revenue report by date, movie and cinema. *Check: totals match the overview.*
