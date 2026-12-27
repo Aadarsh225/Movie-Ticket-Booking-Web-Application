@@ -1,4 +1,4 @@
-import { and, arrayContains, asc, count, desc, eq, exists, gt, ilike, sql } from 'drizzle-orm';
+import { and, arrayContains, arrayOverlaps, asc, count, desc, eq, exists, gt, ilike, ne, sql } from 'drizzle-orm';
 import { cinemas, movies, screens, shows } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import { indianDate } from '../time.js';
@@ -79,4 +79,17 @@ export async function getMovie(db, id) {
   });
   if (!movie) throw new HttpError(404, 'MOVIE_NOT_FOUND', 'This movie is not available.');
   return movie;
+}
+
+// Films that share a genre: the most genres in common first, then the same language, then the most popular.
+export async function listSimilar(db, id) {
+  const { genres, language } = await getMovie(db, id);
+  if (!genres.length) return [];
+  const shared = sql`cardinality(array(select unnest(${movies.genres}) intersect select unnest(${sql.param(genres)}::text[])))`;
+  return db
+    .select(movieSummary)
+    .from(movies)
+    .where(and(eq(movies.isActive, true), ne(movies.id, id), arrayOverlaps(movies.genres, genres)))
+    .orderBy(desc(shared), desc(eq(movies.language, language)), desc(movies.popularity), asc(movies.id))
+    .limit(5);
 }

@@ -13,7 +13,7 @@ const answers = (saved, items = []) =>
     if (url.pathname === '/me') return { id: 'u1', role: 'user' };
     if (url.pathname === '/watchlist') return page(items);
     if (url.pathname.startsWith('/watchlist/')) return { saved: saved.now };
-    if (url.pathname.endsWith('/shows')) return { items: [] };
+    if (/\/(shows|similar)$/.test(url.pathname)) return { items: [] };
     if (url.pathname.endsWith('/reviews')) return { items: [], pages: 0, total: 0, average: null };
     return url.pathname.endsWith('/review') ? { review: null, canReview: false } : movie;
   });

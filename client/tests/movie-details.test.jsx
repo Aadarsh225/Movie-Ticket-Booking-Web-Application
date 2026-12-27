@@ -12,9 +12,10 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 const noReviews = { items: [], page: 1, pages: 0, total: 0, average: null };
-const mockMovie = (details, shows = []) =>
+const mockMovie = (details, shows = [], similar = []) =>
   mockApi((url) => {
     if (url.pathname.endsWith('/reviews')) return noReviews;
+    if (url.pathname.endsWith('/similar')) return { items: similar };
     return url.pathname.endsWith('/shows') ? { items: shows } : details;
   });
 
@@ -134,4 +135,19 @@ test('the city filter works when the browser blocks storage', async () => {
   open('/movies/m1');
   await userEvent.selectOptions(await screen.findByLabelText('City'), 'Puri');
   expect(screen.getByLabelText('City')).toHaveValue('Puri');
+});
+
+test('similar movies are offered, and their failure leaves the page intact', async () => {
+  const get = mockMovie(movie, [], [{ ...movie, id: 'm2', title: 'Paper Moons' }]);
+  open('/movies/m1');
+  const section = await screen.findByRole('region', { name: 'Similar movies' });
+  expect(within(section).getByRole('link', { name: 'Paper Moons' })).toHaveAttribute('href', '/movies/m2');
+
+  cleanup();
+  const answer = get.getMockImplementation();
+  get.mockImplementation((url) => (url.endsWith('/similar') ? Promise.reject(httpError(500)) : answer(url)));
+  open('/movies/m1');
+  expect(await screen.findByText('Nobody has reviewed this film yet.')).toBeInTheDocument();
+  expect(screen.queryByRole('region', { name: 'Similar movies' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });

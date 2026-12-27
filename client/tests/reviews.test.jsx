@@ -15,7 +15,7 @@ function setUp({ role, own = { review: null, canReview: true }, items = [review]
   const server = { own, items };
   server.get = mockApi((url) => {
     if (url.pathname === '/me') return { id: 'u1', role };
-    if (url.pathname.endsWith('/shows')) return { items: [] };
+    if (/\/(shows|similar)$/.test(url.pathname)) return { items: [] };
     if (url.pathname.endsWith('/review')) return server.own;
     if (url.pathname.endsWith('/reviews')) return { items: server.items, page: 1, pages: 1, total: server.items.length, average: server.items.length ? 4 : null };
     return movie;

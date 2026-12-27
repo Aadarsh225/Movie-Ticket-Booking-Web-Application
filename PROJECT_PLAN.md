@@ -157,7 +157,7 @@ Payment statuses are `Pending`, `Paid`, `Failed` and `Refunded`. A failed attemp
 
 | Access | Endpoints |
 |---|---|
-| Public | `GET /api/health`, `/api/movies`, `/api/movies/:id`, `/api/movies/:id/shows`, `/api/movies/:id/reviews`, `/api/shows/:id`, `/api/shows/:id/seats` |
+| Public | `GET /api/health`, `/api/movies`, `/api/movies/:id`, `/api/movies/:id/shows`, `/api/movies/:id/similar`, `/api/movies/:id/reviews`, `/api/cinemas`, `/api/cinemas/:id`, `/api/shows/:id`, `/api/shows/:id/seats` |
 | Signed in | `GET /api/me`; `POST /api/bookings`; `GET /api/bookings`, `/api/bookings/:id`; `POST /api/bookings/:id/cancel`, `/api/bookings/:id/payment`, `/api/bookings/:id/promo`; `POST /api/payments/verify`; `GET`, `PUT`, `DELETE /api/movies/:id/review`; `GET /api/watchlist`; `GET`, `PUT`, `DELETE /api/watchlist/:id` |
 | Admin | `/api/admin/` + `stats`, `movies`, `tmdb`, `cinemas`, `screens`, `shows`, `bookings`, `promos`, `reviews`, `users` |
 | Verified by signature | `POST /api/webhooks/payments`, `/api/inngest` |

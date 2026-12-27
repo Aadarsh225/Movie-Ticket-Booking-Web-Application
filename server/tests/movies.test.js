@@ -75,3 +75,19 @@ test.each(['?page=0', '?limit=500', '?sort=price', '?q=a&q=b', '?unknown=1', '/n
   const { body } = await request(app).get(`/api/movies${path}`).expect(400);
   expect(body.error.code).toBe('VALIDATION_FAILED');
 });
+
+test('similar films share a genre: closest match first, then language and popularity', async () => {
+  const film = await make.movie({ genres: ['Drama', 'Thriller'], language: 'hi' });
+  await make.movie({ title: 'Popular', genres: ['Drama'], language: 'en', popularity: 90 });
+  await make.movie({ title: 'Same language', genres: ['Drama'], language: 'hi', popularity: 1 });
+  await make.movie({ title: 'Both genres', genres: ['Comedy', 'Thriller', 'Drama'], language: 'en' });
+  await make.movie({ title: 'Unrelated', genres: ['Comedy'], language: 'hi' });
+  await make.movie({ title: 'Hidden', genres: ['Drama', 'Thriller'], language: 'hi', isActive: false });
+  const similar = async (movie) => (await request(app).get(`/api/movies/${movie.id}/similar`).expect(200)).body.items.map((item) => item.title);
+  expect(await similar(film)).toEqual(['Both genres', 'Same language', 'Popular']);
+
+  for (let number = 1; number <= 4; number += 1) await make.movie({ title: `More ${number}`, genres: ['Thriller'] });
+  expect(await similar(film)).toHaveLength(5);
+  expect(await similar(await make.movie({ genres: [] }))).toEqual([]);
+  await request(app).get('/api/movies/6a8c1f0e-1111-4111-8111-111111111111/similar').expect(404);
+});
