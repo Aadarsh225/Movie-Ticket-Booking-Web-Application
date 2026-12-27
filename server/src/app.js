@@ -3,6 +3,7 @@ import express from 'express';
 import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
 import { readToken } from './auth/clerk.js';
+import { jobsHandler } from './jobs/index.js';
 import { requireAdmin, requireUser } from './middleware/auth.js';
 import { errorHandler, notFound } from './middleware/errors.js';
 import { adminRouter } from './routes/admin/index.js';
@@ -37,6 +38,7 @@ export function createApp({ env, db, gateway, loadProfile }) {
   app.use('/api/webhooks/payments', paymentWebhook({ db, gateway }));
   app.use(express.json({ limit: '100kb' }));
 
+  app.use('/api/inngest', jobsHandler({ env, db, gateway }));
   app.use('/api', readToken(env));
   app.use('/api/movies', moviesRouter({ db }));
   app.use('/api/shows', showsRouter({ db }));

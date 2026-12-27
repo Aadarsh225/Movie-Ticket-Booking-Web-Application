@@ -3,9 +3,9 @@
 One task = one tested commit. A box is ticked only when the work is implemented and its check has been run.
 Design details are in [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
-**Current task:** T36, payment settlement
+**Current task:** T41, email service (waiting for SMTP details)
 **Known errors:** none
-**Next step:** payments use a demo gateway because Razorpay keys are not available. T17 needs a TMDB token and T41 needs SMTP details.
+**Next step:** T17 needs a TMDB token and T41 to T43 need SMTP details. After those: T52 to T54 (reviews), T57 and T58. Payments use a demo gateway because Razorpay keys are not available.
 
 Every task also requires passing lint, build and existing tests. **Key** marks tasks needing credentials.
 
@@ -69,7 +69,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 **Optional later:** connect Razorpay in place of the demo gateway, once test keys are available.
 
 ## Phase 10: Email and jobs
-- [ ] **T40** Inngest setup and booking expiry job. *Check: abandoned booking expires; paid one is settled.*
+- [x] **T40** Inngest setup and booking expiry job. *Check: abandoned booking expires; paid one is settled.*
 - [ ] **T41** Email service and templates. **Key: SMTP.** *Check: a real test email arrives; names are escaped.*
 - [ ] **T42** Booking and payment confirmation emails with retries. *Check: email failure never affects the booking.*
 - [ ] **T43** Movie reminder emails. *Check: sent once, and not for cancelled bookings.*

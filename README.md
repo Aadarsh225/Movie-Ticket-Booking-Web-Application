@@ -32,6 +32,8 @@ You need Node.js 22.22 or later and PostgreSQL. Migrations enable the bundled `b
 5. Optional: add fictional films, two cinemas and a week of showtimes to an empty database: `npm run db:seed -w server`
 6. Start the API with `npm run dev:server`, then the site with `npm run dev:client` in a second terminal.
 
+Optional: `npm run dev:jobs` starts the Inngest development server, which runs the background jobs. Its dashboard is at http://localhost:8288.
+
 The site runs at http://localhost:5173 and the API at http://localhost:4000.
 
 To make someone an administrator, let them sign in once, then run

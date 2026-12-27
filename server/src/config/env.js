@@ -14,6 +14,8 @@ const schema = z
     // How many proxies stand in front of the API. Needed to tell visitors apart for rate limits.
     TRUST_PROXY: z.coerce.number().int().min(0).max(10).default(0),
     CLIENT_URL: z.url().transform((url) => new URL(url).origin),
+    // Inngest dashboard. Without it, a production server refuses to run background jobs.
+    INNGEST_SIGNING_KEY: z.string().startsWith('signkey-').optional(),
     DEMO_PAYMENTS: z.enum(['true', 'false']).optional(),
   })
   .refine((env) => env.NODE_ENV !== 'production' || env.DEMO_PAYMENTS === 'true', {

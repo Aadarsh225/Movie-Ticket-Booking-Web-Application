@@ -1,5 +1,5 @@
 import { randomInt } from 'node:crypto';
-import { and, asc, count, desc, eq, gt, inArray, not, or } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, inArray, lte, not, or } from 'drizzle-orm';
 import { bookings, bookingSeats, seats, shows, users } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import { holdSeats, releaseSeats, seatLabel } from './seats.js';
@@ -11,14 +11,24 @@ export const HOLD_MINUTES = 10;
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const createReference = () => Array.from({ length: 8 }, () => ALPHABET[randomInt(ALPHABET.length)]).join('');
 
-async function cancelPending(tx, condition) {
-  const cancelled = await tx
+async function closePending(tx, status, condition) {
+  const closed = await tx
     .update(bookings)
-    .set({ status: 'cancelled' })
+    .set({ status })
     .where(and(eq(bookings.status, 'pending'), condition))
     .returning({ id: bookings.id });
-  for (const { id } of cancelled) await releaseSeats(tx, id);
-  return cancelled.length > 0;
+  for (const { id } of closed) await releaseSeats(tx, id);
+  return closed.length;
+}
+
+// Marks unpaid bookings whose time is up. Returns how many. A payment that still arrives later is handled by settlePayment.
+export async function expireBookings(db) {
+  const overdue = lte(bookings.expiresAt, new Date());
+  const due = await db.select({ id: bookings.id }).from(bookings).where(and(eq(bookings.status, 'pending'), overdue));
+  let expired = 0;
+  // One at a time, so that a customer who is paying never waits for the whole list.
+  for (const { id } of due) expired += await db.transaction((tx) => closePending(tx, 'expired', and(eq(bookings.id, id), overdue)));
+  return expired;
 }
 
 // Prices come only from the show, never from the request.
@@ -36,7 +46,7 @@ export async function createBooking(db, user, { showId, seatIds }) {
       .where(and(inArray(seats.id, seatIds), eq(seats.screenId, show.screen.id)));
     if (chosen.length !== seatIds.length) throw new HttpError(400, 'INVALID_SEATS', 'Some of these seats do not belong to this showtime.');
 
-    await cancelPending(tx, and(eq(bookings.userId, user.id), eq(bookings.showId, showId)));
+    await closePending(tx, 'cancelled', and(eq(bookings.userId, user.id), eq(bookings.showId, showId)));
 
     const items = chosen.map((seat) => ({ seatId: seat.id, label: seatLabel(seat), category: seat.category, price: show.prices[seat.category] }));
     const expiresAt = new Date(Date.now() + HOLD_MINUTES * 60_000);
@@ -93,7 +103,7 @@ export async function listBookings(db, user, { when, page, limit }) {
 }
 
 export async function cancelBooking(db, user, id) {
-  await db.transaction((tx) => cancelPending(tx, and(eq(bookings.id, id), eq(bookings.userId, user.id))));
+  await db.transaction((tx) => closePending(tx, 'cancelled', and(eq(bookings.id, id), eq(bookings.userId, user.id))));
   const booking = await getBooking(db, user, id);
   if (booking.status !== 'cancelled') throw new HttpError(409, 'NOT_CANCELLABLE', 'Only an unpaid booking can be cancelled here.');
   return booking;

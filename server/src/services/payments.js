@@ -60,9 +60,10 @@ export async function cancelAndRelease(tx, bookingId) {
   await releaseSeats(tx, bookingId);
 }
 
-// Pays back what is due. The request is stored first, so a refund that fails here can be tried again later.
+// Pays back what is due and returns how many refunds are still open. The request is stored first, so a refund that fails here can be tried again later.
 export async function issueRefunds(db, gateway, only) {
   const due = and(eq(payments.status, 'paid'), isNotNull(payments.refundRequestedAt), only);
+  let failed = 0;
   for (const { id } of await db.select({ id: payments.id }).from(payments).where(due)) {
     try {
       await db.transaction(async (tx) => {
@@ -73,9 +74,11 @@ export async function issueRefunds(db, gateway, only) {
         await tx.update(payments).set({ status: 'refunded', refundId: refund.id }).where(eq(payments.id, id));
       });
     } catch (error) {
+      failed += 1;
       console.error(`Refund of payment ${id} failed and stays due:`, error.message);
     }
   }
+  return failed;
 }
 
 // Makes the seats permanent. After the time ran out this still works, unless someone else took a seat or the show began.
