@@ -69,3 +69,10 @@ export const booking = {
     { label: 'A2', category: 'standard', price: 20000 },
   ],
 };
+
+export const page = (items, pages = 1) => ({ items, page: 1, pages, total: items.length });
+
+// Answers /me as an administrator and everything else with `answer`.
+export const mockAdminApi = (answer) => mockApi((url) => (url.pathname === '/me' ? { id: 'u1', role: 'admin' } : answer(url)));
+
+export const adminShow = { ...show, seatCount: 126, soldSeats: 23 };

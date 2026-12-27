@@ -1,3 +1,4 @@
+import AdminLayout from './components/admin/AdminLayout.jsx';
 import AuthProvider from './components/auth/AuthProvider.jsx';
 import RequireUser from './components/auth/RequireUser.jsx';
 import Layout from './components/layout/Layout.jsx';
@@ -11,6 +12,7 @@ import Movies from './pages/Movies.jsx';
 import NotFound from './pages/NotFound.jsx';
 import Profile from './pages/Profile.jsx';
 import SeatSelection from './pages/SeatSelection.jsx';
+import Overview from './pages/admin/Overview.jsx';
 
 export const routes = [
   {
@@ -38,6 +40,16 @@ export const routes = [
                   { path: 'profile/*', element: <Profile /> },
                   { path: 'bookings', element: <Bookings /> },
                   { path: 'bookings/:id', element: <BookingDetails /> },
+                ],
+              },
+              {
+                element: <RequireUser admin />,
+                children: [
+                  {
+                    path: 'admin',
+                    element: <AdminLayout />,
+                    children: [{ index: true, element: <Overview /> }],
+                  },
                 ],
               },
               { path: '*', element: <NotFound /> },

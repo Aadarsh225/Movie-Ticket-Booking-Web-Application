@@ -2,16 +2,16 @@ import { useState } from 'react';
 import { Link, NavLink } from 'react-router';
 import { useUser } from '../../context/user-context.js';
 import AccountMenu from '../auth/AccountMenu.jsx';
-import { accountNavigation, navigation } from './navigation.js';
+import { accountNavigation, adminNavigation, navigation } from './navigation.js';
 
 const linkClass = ({ isActive }) =>
   `flex min-h-11 items-center rounded-md px-3 font-medium hover:text-screen ${isActive ? 'text-screen underline decoration-curtain decoration-3 underline-offset-8' : 'text-haze'}`;
 
 export default function Header() {
   const [open, setOpen] = useState(false);
-  const { status } = useUser();
+  const { user } = useUser();
   const close = () => setOpen(false);
-  const links = status === 'ready' ? [...navigation, ...accountNavigation] : navigation;
+  const links = [...navigation, ...(user ? accountNavigation : []), ...(user?.role === 'admin' ? adminNavigation : [])];
 
   return (
     <header className="sticky top-0 z-40 bg-ink">

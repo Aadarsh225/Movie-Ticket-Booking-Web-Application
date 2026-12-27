@@ -73,7 +73,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [ ] **T43** Movie reminder emails. *Check: sent once, and not for cancelled bookings.*
 
 ## Phase 11: Admin dashboard
-- [ ] **T44** Admin layout and navigation. *Check: responsive and admin-only.*
+- [x] **T44** Admin layout and navigation. *Check: responsive and admin-only.*
 - [ ] **T45** Statistics API and overview page. *Check: totals match known data; refunds are excluded from revenue.*
 - [ ] **T46** Movie management pages, including TMDB import. *Check: full add, edit and delete flow.*
 - [ ] **T47** Cinema and screen pages with seat layout editor. *Check: saved layout matches the customer seat map.*

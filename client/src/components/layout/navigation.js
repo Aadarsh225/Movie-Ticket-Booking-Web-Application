@@ -8,3 +8,5 @@ export const accountNavigation = [
   { to: '/bookings', label: 'My bookings' },
   { to: '/profile', label: 'Profile' },
 ];
+
+export const adminNavigation = [{ to: '/admin', label: 'Admin' }];

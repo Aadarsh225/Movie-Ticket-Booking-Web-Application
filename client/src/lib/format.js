@@ -26,3 +26,7 @@ export const formatPrice = (paise) => rupees.format(paise / 100);
 // Showtimes are always in cinema time, wherever the visitor is.
 export const formatShowDay = (instant) => showDay.format(new Date(instant));
 export const formatShowTime = (instant) => showTime.format(new Date(instant));
+
+const isoDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' });
+// The calendar day in India, as YYYY-MM-DD.
+export const indianDate = (instant) => isoDay.format(new Date(instant));
