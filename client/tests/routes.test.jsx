@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { clerk } from './clerk-mock.jsx';
+import { mockApi } from './helpers.jsx';
 import ErrorPage from '../src/pages/ErrorPage.jsx';
 import { routes } from '../src/routes.jsx';
 
@@ -13,8 +14,11 @@ vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
 
 beforeEach(() => {
   clerk.reset();
+  mockApi(() => ({ items: [], page: 1, pages: 0, total: 0 }));
   window.scrollTo = vi.fn();
 });
+
+afterEach(() => vi.restoreAllMocks());
 
 test('the home page renders inside the site layout', async () => {
   open('/');

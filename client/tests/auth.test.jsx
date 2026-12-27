@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { routes } from '../src/routes.jsx';
 import { clerk } from './clerk-mock.jsx';
+import { mockApi } from './helpers.jsx';
 
 vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
 
@@ -14,8 +15,11 @@ function open(path) {
 
 beforeEach(() => {
   clerk.reset();
+  mockApi(() => ({ items: [], page: 1, pages: 0, total: 0 }));
   window.scrollTo = vi.fn();
 });
+
+afterEach(() => vi.restoreAllMocks());
 
 test('a visitor can reach the sign-in form from the header', async () => {
   open('/');
