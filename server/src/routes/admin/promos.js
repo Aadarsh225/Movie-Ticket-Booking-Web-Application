@@ -13,6 +13,7 @@ const createBody = z.strictObject({
   maxUses: z.number().int().min(1).max(1_000_000).nullable(),
   // Whole paise, from 1 rupee to 1 lakh rupees.
   minSpend: z.number().int().min(100).max(10_000_000).nullable().default(null),
+  firstBooking: z.boolean().default(false),
   isPublic: z.boolean().default(false),
 });
 

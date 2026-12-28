@@ -131,8 +131,8 @@ test('visitors see only public codes that still work', async () => {
   const { body: off } = await promo({ code: 'OFF', isPublic: true });
   await send('patch', `/promos/${off.id}`, { isActive: false }).expect(200);
   expect(await offers()).toEqual([
-    { code: 'BEST', percentOff: 30, lastDay: indianDate(), minSpend: null },
-    { code: 'ONCE', percentOff: 10, lastDay: null, minSpend: null },
+    { code: 'BEST', percentOff: 30, lastDay: indianDate(), minSpend: null, firstBooking: false },
+    { code: 'ONCE', percentOff: 10, lastDay: null, minSpend: null, firstBooking: false },
   ]);
 
   const id = await book();
@@ -150,7 +150,7 @@ test('visitors see only public codes that still work', async () => {
 
 test('a minimum price is needed for the code, and losing it later drops the code', async () => {
   await promo({ minSpend: 30000, isPublic: true }).expect(201);
-  expect((await request(app).get('/api/offers')).body.items).toEqual([{ code: 'SAVE20', percentOff: 20, lastDay: null, minSpend: 30000 }]);
+  expect((await request(app).get('/api/offers')).body.items).toEqual([{ code: 'SAVE20', percentOff: 20, lastDay: null, minSpend: 30000, firstBooking: false }]);
   const snack = (await send('post', '/snacks', { name: 'Popcorn', price: 10001, isActive: true }).expect(201)).body;
   const id = await book();
   const refused = await apply(id, 'SAVE20').expect(409);
@@ -171,4 +171,37 @@ test('changing to fewer seats drops a code whose minimum is no longer reached', 
   const one = await book();
   expect((await request(app).get(`/api/bookings/${one}`).set(as('asha')).expect(200)).body).toMatchObject({ total: 19999, discount: 0, promoCode: null });
   for (const minSpend of [0, 99.5, '300']) await promo({ code: 'OTHER', minSpend }).expect(400);
+});
+
+test('a code for a first booking works once per customer, also with several unpaid bookings', async () => {
+  await promo({ firstBooking: true, isPublic: true }).expect(201);
+  expect((await request(app).get('/api/offers')).body.items).toMatchObject([{ code: 'SAVE20', firstBooking: true }]);
+  const other = await make.show(await make.movie({ title: 'Paper Moons' }), await make.screen(await make.cinema({ name: 'Galaxy' })), inHours(8));
+  const [seat] = await make.seats({ id: other.screenId }, [{ row: 'A', number: 1 }]);
+
+  const first = await book();
+  const second = (await post('/bookings', { showId: other.id, seatIds: [seat.id] }).expect(201)).body.id;
+  const answers = await Promise.all([apply(first, 'SAVE20'), apply(second, 'SAVE20')]);
+  expect(answers.map(({ status }) => status).sort()).toEqual([200, 409]);
+  expect(codeOf(answers.find(({ status }) => status === 409))).toBe('PROMO_FIRST_BOOKING');
+
+  // Changing seats keeps the code, and somebody else can use it as well.
+  await post(`/bookings/${second}/cancel`, {}).expect(200);
+  await apply(first, 'SAVE20').expect(200);
+  const changed = await book('asha', seats[1]);
+  expect((await request(app).get(`/api/bookings/${changed}`).set(as('asha'))).body).toMatchObject({ promoCode: 'SAVE20', total: 16000 });
+  await apply(await book('ravi', seats[2]), 'SAVE20', 'ravi').expect(200);
+
+  await verify((await order(changed)).orderId).expect(200);
+  expect(codeOf(await apply(await book('asha', seats[3]), 'SAVE20').expect(409))).toBe('PROMO_FIRST_BOOKING');
+});
+
+test('a customer who paid without the code is no longer new, until that booking is cancelled', async () => {
+  await promo({ firstBooking: true }).expect(201);
+  const paid = await book();
+  await verify((await order(paid)).orderId).expect(200);
+  const next = await book('asha', seats[1]);
+  expect(codeOf(await apply(next, 'SAVE20').expect(409))).toBe('PROMO_FIRST_BOOKING');
+  await post(`/bookings/${paid}/cancel`, {}).expect(200);
+  await apply(next, 'SAVE20').expect(200);
 });

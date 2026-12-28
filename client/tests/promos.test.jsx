@@ -42,9 +42,10 @@ test('administrators add codes and turn them off', async () => {
   fireEvent.change(screen.getByLabelText('Code'), { target: { value: 'SAVE20' } });
   fireEvent.change(screen.getByLabelText('Percent off'), { target: { value: '20' } });
   fireEvent.change(screen.getByLabelText('Minimum price in rupees'), { target: { value: '499.5' } });
+  await userEvent.click(screen.getByLabelText("Only for a customer's first booking"));
   await userEvent.click(screen.getByLabelText('Show it to every visitor as an offer'));
   await userEvent.click(screen.getByRole('button', { name: 'Save code' }));
-  expect(post).toHaveBeenCalledWith('/admin/promos', { code: 'SAVE20', percentOff: 20, lastDay: null, maxUses: null, minSpend: 49950, isPublic: true });
+  expect(post).toHaveBeenCalledWith('/admin/promos', { code: 'SAVE20', percentOff: 20, lastDay: null, maxUses: null, minSpend: 49950, firstBooking: true, isPublic: true });
 
   await userEvent.click(await screen.findByRole('button', { name: 'Turn off SAVE20' }));
   await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Turn off' }));
@@ -58,7 +59,7 @@ test('administrators add codes and turn them off', async () => {
 
 const offers = [
   { code: 'DIWALI25', percentOff: 25, lastDay: '2027-01-05', minSpend: 50000 },
-  { code: 'TEN', percentOff: 10, lastDay: null },
+  { code: 'TEN', percentOff: 10, lastDay: null, firstBooking: true },
 ];
 
 test('an offer is used with one click, and the one in use is not offered again', async () => {
@@ -79,5 +80,6 @@ test('the home page lists the offers', async () => {
   const section = await screen.findByRole('region', { name: 'Offers' });
   expect(within(section).getByText('Until 5 January 2027')).toBeInTheDocument();
   expect(within(section).getAllByText(/^On bookings of/).map((note) => note.textContent)).toEqual(['On bookings of ₹500 or more']);
+  expect(within(section).getAllByText('On your first booking')).toHaveLength(1);
   expect(within(section).queryByRole('button')).not.toBeInTheDocument();
 });

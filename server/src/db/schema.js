@@ -163,6 +163,8 @@ export const promoCodes = pgTable(
     maxUses: integer(),
     // The booking must cost at least this much before the discount; null means any price.
     minSpend: integer(),
+    // Works once per customer, and only while they have no other paid booking.
+    firstBooking: boolean().notNull().default(false),
     isActive: boolean().notNull().default(true),
     // Shown to every visitor as an offer; other codes work only for people who were told about them.
     isPublic: boolean().notNull().default(false),

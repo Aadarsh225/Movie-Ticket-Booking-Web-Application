@@ -1,0 +1,1 @@
+ALTER TABLE "promo_codes" ADD COLUMN "first_booking" boolean DEFAULT false NOT NULL;

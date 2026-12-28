@@ -37,9 +37,13 @@ export async function usablePromo(tx, booking, which) {
   // Customers using one code at the same moment take turns here, so the limit holds.
   const [promo] = await tx.select().from(promoCodes).where(which).for('update');
   if (!promo?.isActive || (promo.lastDay && promo.lastDay < indianDate())) throw new HttpError(400, 'PROMO_INVALID', 'This promo code is not valid.');
+  // Includes every booking that can still be paid.
+  const inUse = or(eq(bookings.status, 'confirmed'), and(inArray(bookings.status, ['pending', 'expired']), gt(bookings.expiresAt, new Date(Date.now() - LATE_GRACE))));
+  if (promo.firstBooking) {
+    const others = and(eq(bookings.userId, booking.userId), ne(bookings.id, booking.id), or(eq(bookings.status, 'confirmed'), and(eq(bookings.promoCodeId, promo.id), inUse)));
+    if (await tx.$count(bookings, others)) throw new HttpError(409, 'PROMO_FIRST_BOOKING', 'This promo code works once, on your first booking.');
+  }
   if (promo.maxUses) {
-    // Includes every booking that can still be paid.
-    const inUse = or(eq(bookings.status, 'confirmed'), and(inArray(bookings.status, ['pending', 'expired']), gt(bookings.expiresAt, new Date(Date.now() - LATE_GRACE))));
     const uses = await tx.$count(bookings, and(eq(bookings.promoCodeId, promo.id), ne(bookings.id, booking.id), inUse));
     if (uses >= promo.maxUses) throw new HttpError(409, 'PROMO_USED_UP', 'This promo code has been used up.');
   }

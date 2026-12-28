@@ -239,6 +239,13 @@
       "when": 1798469568543,
       "tag": "0033_review-replies",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798471119545,
+      "tag": "0034_first-booking-codes",
+      "breakpoints": true
     }
   ]
 }

@@ -24,7 +24,7 @@ export async function applyPromo(db, user, bookingId, code) {
 export async function listOffers(db) {
   const uses = sql`(select count(*) from ${bookings} where ${bookings.promoCodeId} = ${promoCodes.id} and ${bookings.status} = 'confirmed')`;
   return db
-    .select({ code: promoCodes.code, percentOff: promoCodes.percentOff, lastDay: promoCodes.lastDay, minSpend: promoCodes.minSpend })
+    .select({ code: promoCodes.code, percentOff: promoCodes.percentOff, lastDay: promoCodes.lastDay, minSpend: promoCodes.minSpend, firstBooking: promoCodes.firstBooking })
     .from(promoCodes)
     .where(and(promoCodes.isPublic, promoCodes.isActive, or(isNull(promoCodes.lastDay), gte(promoCodes.lastDay, indianDate())), or(isNull(promoCodes.maxUses), sql`${uses} < ${promoCodes.maxUses}`)))
     .orderBy(desc(promoCodes.percentOff), promoCodes.code);
@@ -32,7 +32,7 @@ export async function listOffers(db) {
 
 export async function listPromos(db) {
   return db
-    .select({ id: promoCodes.id, code: promoCodes.code, percentOff: promoCodes.percentOff, lastDay: promoCodes.lastDay, maxUses: promoCodes.maxUses, minSpend: promoCodes.minSpend, isActive: promoCodes.isActive, isPublic: promoCodes.isPublic, uses: count(bookings.id) })
+    .select({ id: promoCodes.id, code: promoCodes.code, percentOff: promoCodes.percentOff, lastDay: promoCodes.lastDay, maxUses: promoCodes.maxUses, minSpend: promoCodes.minSpend, firstBooking: promoCodes.firstBooking, isActive: promoCodes.isActive, isPublic: promoCodes.isPublic, uses: count(bookings.id) })
     .from(promoCodes)
     .leftJoin(bookings, and(eq(bookings.promoCodeId, promoCodes.id), eq(bookings.status, 'confirmed')))
     .groupBy(promoCodes.id)

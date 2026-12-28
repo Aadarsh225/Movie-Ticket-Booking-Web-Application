@@ -20,7 +20,7 @@ function PromoForm({ onSaved }) {
   async function save(event) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const values = { code: data.get('code'), percentOff: Number(data.get('percentOff')), lastDay: data.get('lastDay') || null, maxUses: Number(data.get('maxUses')) || null, minSpend: Math.round(Number(data.get('minSpend')) * 100) || null, isPublic: data.has('isPublic') };
+    const values = { code: data.get('code'), percentOff: Number(data.get('percentOff')), lastDay: data.get('lastDay') || null, maxUses: Number(data.get('maxUses')) || null, minSpend: Math.round(Number(data.get('minSpend')) * 100) || null, firstBooking: data.has('firstBooking'), isPublic: data.has('isPublic') };
     const promo = await submit(() => api.post('/admin/promos', values));
     if (promo) onSaved(`${promo.code} was added.`);
   }
@@ -32,6 +32,7 @@ function PromoForm({ onSaved }) {
       <Input label="Last day" type="date" min={indianDate(new Date())} hint="Leave empty for no end" {...field('lastDay')} />
       <Input label="Number of bookings" type="number" min={1} hint="Leave empty for no limit" {...field('maxUses')} />
       <Input label="Minimum price in rupees" type="number" min={1} max={100000} step="0.01" hint="What the booking must cost before the discount. Leave empty for any price" {...field('minSpend')} />
+      <Checkbox label="Only for a customer's first booking" name="firstBooking" />
       <Checkbox label="Show it to every visitor as an offer" name="isPublic" />
       {error && (
         <p role="alert" className="text-blush">
@@ -90,6 +91,7 @@ export default function Promos() {
                   <td className="tracking-wider">{promo.code}</td>
                   <td className="whitespace-nowrap">
                     {promo.percentOff}%{promo.minSpend && <span className="block text-sm text-haze">from {formatPrice(promo.minSpend)}</span>}
+                    {promo.firstBooking && <span className="block text-sm text-haze">first booking</span>}
                   </td>
                   <td className="whitespace-nowrap">{promo.lastDay ? formatReleaseDate(promo.lastDay) : 'No end'}</td>
                   <td>{promo.maxUses ? `${promo.uses} of ${promo.maxUses}` : promo.uses}</td>

@@ -122,7 +122,7 @@ Schema changes are made only through committed migrations.
 | activity | user, action, subject | index on created_at |
 | snacks | name, price, is_active | unique name |
 | booking_snacks | booking, snack, name, price, quantity | primary key booking + snack; 1 to 10 of each |
-| promo_codes | code, percent_off, last_day, max_uses, min_spend, is_active, is_public | unique code; 1 to 90 percent |
+| promo_codes | code, percent_off, last_day, max_uses, min_spend, first_booking, is_active, is_public | unique code; 1 to 90 percent |
 | reviews | movie, user, rating, text, reply | unique movie + user; rating 1 to 5 |
 | review_reports | review, user, reason | primary key review + user |
 | review_votes | review, user | primary key review + user |
@@ -157,7 +157,7 @@ Schema changes are made only through committed migrations.
 | Cancelled | Customer cancels before paying or up to 2 hours before the show, admin cancels, or a late payment is refunded |
 | Expired | Hold ran out without payment |
 
-A promo code can be added while the booking is `Pending`; orders opened at the old price are closed. A code with a minimum price is dropped when snacks or seats are removed and the minimum is no longer reached. The server alone calculates the discount.
+A promo code can be added while the booking is `Pending`; orders opened at the old price are closed. A code with a minimum price is dropped when snacks or seats are removed and the minimum is no longer reached. A code for a first booking works once per customer, and only while they have no other paid booking. The server alone calculates the discount.
 Staff check a confirmed booking in once, by its reference or QR code.
 
 Payment statuses are `Pending`, `Paid`, `Failed` and `Refunded`. A failed attempt can be retried until the hold expires.
