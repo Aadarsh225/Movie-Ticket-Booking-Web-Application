@@ -141,3 +141,16 @@ test('customers see which snacks are vegetarian, and nothing is claimed about th
   expect((await marks())[2]).toEqual(['Popcorn', null]);
   await send('patch', `/snacks/${popcorn.id}`, { vegetarian: 'yes' }).expect(400);
 });
+
+test('staff see how much of each snack was sold, at the price it was sold for', async () => {
+  const sales = async () => (await send('get', '/snacks').expect(200)).body.items.map(({ name, sold, income }) => [name, sold, income]);
+  await choose([of(popcorn, 2)]).expect(200);
+  // Not paid yet.
+  expect(await sales()).toEqual([['Cola', 0, 0], ['Popcorn', 0, 0]]);
+  const { orderId } = (await post(`/bookings/${id}/payment`).expect(200)).body;
+  await post('/payments/verify', demoGateway.approve(orderId)).expect(200);
+  await send('patch', `/snacks/${popcorn.id}`, { price: 99900 }).expect(200);
+  expect(await sales()).toEqual([['Cola', 0, 0], ['Popcorn', 2, 30000]]);
+  await post(`/bookings/${id}/cancel`).expect(200);
+  expect(await sales()).toEqual([['Cola', 0, 0], ['Popcorn', 0, 0]]);
+});

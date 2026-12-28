@@ -11,7 +11,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-const popcorn = { id: 'n1', name: 'Popcorn', price: 15000 };
+const popcorn = { id: 'n1', name: 'Popcorn', price: 15000, sold: 3, income: 42000 };
 const answer = (menu, stored) =>
   mockApi((url) => {
     if (url.pathname === '/me') return { id: 'u1', role: 'user' };
@@ -46,7 +46,8 @@ test('administrators add snacks and take them off the menu', async () => {
   const post = vi.spyOn(api, 'post').mockResolvedValue({ data: { ...popcorn, id: 'n2', name: 'Cola' } });
   const patch = vi.spyOn(api, 'patch').mockResolvedValue({ data: popcorn });
   open('/admin/snacks');
-  await userEvent.click(await screen.findByRole('button', { name: 'Add snack' }));
+  expect(await screen.findByRole('row', { name: /^Popcorn/ })).toHaveTextContent('Yes3₹420');
+  await userEvent.click(screen.getByRole('button', { name: 'Add snack' }));
   fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Cola' } });
   fireEvent.change(screen.getByLabelText('Price in rupees'), { target: { value: '90.5' } });
   await userEvent.selectOptions(screen.getByLabelText('Food mark'), 'Vegetarian');

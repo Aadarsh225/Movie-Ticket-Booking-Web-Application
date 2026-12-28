@@ -155,7 +155,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T126** Films picked for the customer. *Check: from films seen or saved; never one already seen, nor one that cannot be booked.*
 - [x] **T127** What each promo code brought in. *Check: only bookings that were paid and not cancelled.*
 - [x] **T128** Reviews that give away the story stay closed. *Check: the reply of the cinema too; the keyboard opens them.*
-- [ ] **T129** How much of each snack was sold. *Check: only bookings that were paid and not cancelled.*
+- [x] **T129** How much of each snack was sold. *Check: only bookings that were paid and not cancelled.*
 - [ ] **T130** Find films by length. *Check: exactly 90 and 120 minutes; works with the other filters.*
 - [ ] **T131** Topics for help messages. *Check: staff can narrow the list; older messages keep working.*
 - [ ] **T132** Message about one cinema. *Check: seen before choosing seats there, and nowhere else.*

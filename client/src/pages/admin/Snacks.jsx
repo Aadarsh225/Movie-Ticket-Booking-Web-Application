@@ -64,19 +64,21 @@ export default function Snacks() {
 
   return (
     <AdminPage title="Snacks" actions={<Button onClick={() => setChosen({})}>Add snack</Button>}>
-      <p className="mb-6 max-w-prose text-haze">Customers can add these to a booking before they pay. Changes do not affect bookings that already include them.</p>
+      <p className="mb-6 max-w-prose text-haze">Customers can add these to a booking before they pay. Changes do not affect bookings that already include them. Sold counts paid bookings, without cancelled ones; the income is before promo codes.</p>
       <Loaded request={snacks}>
         {({ items }) =>
           items.length === 0 ? (
             <p className="text-haze">There are no snacks yet, so customers are not offered any.</p>
           ) : (
-            <Table label="Snacks" columns={['Name', 'Price', 'Food mark', 'On the menu', 'Change']}>
+            <Table label="Snacks" columns={['Name', 'Price', 'Food mark', 'On the menu', 'Sold', 'Income', 'Change']}>
               {items.map((snack) => (
                 <tr key={snack.id}>
                   <td>{snack.name}</td>
                   <td>{formatPrice(snack.price)}</td>
                   <td>{snack.vegetarian == null ? 'Not stated' : <Diet vegetarian={snack.vegetarian} />}</td>
                   <td>{snack.isActive ? 'Yes' : 'No'}</td>
+                  <td>{snack.sold}</td>
+                  <td>{formatPrice(snack.income)}</td>
                   <td>
                     <Button variant="secondary" aria-label={`Edit ${snack.name}`} onClick={() => setChosen(snack)}>
                       Edit

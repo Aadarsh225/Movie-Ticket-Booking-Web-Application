@@ -1,6 +1,6 @@
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { refuse, UNIQUE_VIOLATION } from '../db/errors.js';
-import { bookingSeats, promoCodes, snacks } from '../db/schema.js';
+import { bookings, bookingSeats, bookingSnacks, promoCodes, snacks } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import { getBooking } from './bookings.js';
 import { lockUnpaid, setPrice, storeSnacks } from './pricing.js';
@@ -38,7 +38,17 @@ export async function chooseSnacks(db, user, bookingId, items) {
 
 const nameTaken = (query) => refuse(UNIQUE_VIOLATION, query, 409, 'SNACK_EXISTS', 'There is already a snack with this name.');
 
-export const listAllSnacks = (db) => db.select({ ...details, isActive: snacks.isActive }).from(snacks).orderBy(asc(snacks.name));
+const paidSum = (value) => sql`coalesce(sum(${value}) filter (where ${bookings.status} = 'confirmed'), 0)`.mapWith(Number);
+
+// With what was sold of each and the income from it, before any promo code.
+export const listAllSnacks = (db) =>
+  db
+    .select({ ...details, isActive: snacks.isActive, sold: paidSum(bookingSnacks.quantity), income: paidSum(sql`${bookingSnacks.price} * ${bookingSnacks.quantity}`) })
+    .from(snacks)
+    .leftJoin(bookingSnacks, eq(bookingSnacks.snackId, snacks.id))
+    .leftJoin(bookings, eq(bookings.id, bookingSnacks.bookingId))
+    .groupBy(snacks.id)
+    .orderBy(asc(snacks.name));
 
 export async function createSnack(db, values) {
   const [snack] = await nameTaken(db.insert(snacks).values(values).returning());
