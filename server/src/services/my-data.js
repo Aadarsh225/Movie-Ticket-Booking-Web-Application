@@ -29,7 +29,7 @@ const readableBooking = ({ total, discount, promo, show, seats, snacks, payments
 
 // Everything our database has about one person. A new table about customers belongs here too.
 export async function collectData(db, user) {
-  const { name, email, imageUrl, role, wantsReminders, wantsReviewRequests, createdAt } = user;
+  const { name, email, imageUrl, role, wantsReminders, wantsReviewRequests, blockedAt, createdAt } = user;
   const [ownBookings, ownReviews, helpfulVotes, reports, ownMessages, saved, alerts, changes] = await Promise.all([
     db.query.bookings.findMany({ where: eq(bookings.userId, user.id), ...bookingParts, orderBy: asc(bookings.createdAt) }),
     db.select({ movie: movies.title, rating: reviews.rating, text: reviews.text, reply: reviews.reply, createdAt: reviews.createdAt, updatedAt: reviews.updatedAt }).from(reviews).innerJoin(movies, eq(movies.id, reviews.movieId)).where(eq(reviews.userId, user.id)).orderBy(asc(reviews.createdAt)),
@@ -41,7 +41,7 @@ export async function collectData(db, user) {
     db.select({ action: activity.action, subject: activity.subject, createdAt: activity.createdAt }).from(activity).where(eq(activity.userId, user.id)).orderBy(asc(activity.createdAt)),
   ]);
   return {
-    profile: { name, email, imageUrl, role, wantsReminders, wantsReviewRequests, createdAt },
+    profile: { name, email, imageUrl, role, wantsReminders, wantsReviewRequests, blockedAt, createdAt },
     bookings: ownBookings.map(readableBooking),
     reviews: ownReviews,
     helpfulVotes,

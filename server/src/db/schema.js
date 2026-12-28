@@ -28,6 +28,8 @@ export const users = pgTable('users', {
   // Emails the customer can do without. Those about a payment, a ticket or something they asked for are always sent.
   wantsReminders: boolean().notNull().default(true),
   wantsReviewRequests: boolean().notNull().default(true),
+  // Set while the customer may not book, review or vote. Never for an administrator.
+  blockedAt: instant(),
   ...timestamps,
 });
 

@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { userRole } from '../../db/schema.js';
 import { validate } from '../../middleware/validate.js';
-import { getUser, listUsers, setRole } from '../../services/admin/users.js';
+import { getUser, listUsers, setBlocked, setRole } from '../../services/admin/users.js';
 import { idParams } from '../movies.js';
 import { pageQuery } from './schemas.js';
 
@@ -21,6 +21,10 @@ export function adminUsersRouter({ db }) {
 
   router.patch('/:id', validate({ params: idParams, body: z.strictObject({ role: z.enum(userRole.enumValues) }) }), async (req, res) => {
     res.json(await setRole(db, req.valid.params.id, req.valid.body.role));
+  });
+
+  router.put('/:id/blocked', validate({ params: idParams, body: z.strictObject({ blocked: z.boolean() }) }), async (req, res) => {
+    res.json(await setBlocked(db, req.valid.params.id, req.valid.body.blocked));
   });
 
   return router;

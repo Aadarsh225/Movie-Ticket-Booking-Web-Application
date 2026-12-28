@@ -1,9 +1,14 @@
+import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import AdminPage from '../../components/admin/AdminPage.jsx';
 import Loaded from '../../components/admin/Loaded.jsx';
 import Table from '../../components/admin/Table.jsx';
 import { statuses } from '../../components/bookings/status.js';
 import { seatName } from '../../components/seats/categories.js';
+import Button from '../../components/ui/Button.jsx';
+import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
+import { useToast } from '../../context/toast-context.js';
+import { api } from '../../lib/api.js';
 import { formatPrice, formatReleaseDate, formatShowDay, formatShowTime, indianDate } from '../../lib/format.js';
 import { useApi } from '../../lib/useApi.js';
 
@@ -73,6 +78,36 @@ function CustomerMessages({ items, total }) {
   );
 }
 
+function BlockCustomer({ user, onChanged }) {
+  const [asking, setAsking] = useState(false);
+  const notify = useToast();
+  const blocked = Boolean(user.blockedAt);
+  const label = blocked ? 'Unblock customer' : 'Block customer';
+
+  function finish(saved) {
+    notify(saved.blockedAt ? `${saved.name} is blocked.` : `${saved.name} is no longer blocked.`);
+    onChanged();
+  }
+
+  return (
+    <div className="mt-4">
+      {blocked && <p className="mb-3 font-semibold text-blush">Blocked since {formatReleaseDate(indianDate(user.blockedAt))}</p>}
+      <Button variant="secondary" onClick={() => setAsking(true)}>
+        {label}
+      </Button>
+      <ConfirmDialog
+        open={asking}
+        title={`${label}?`}
+        message={blocked ? `${user.name} will be able to book and write reviews again.` : `${user.name} will not be able to book, or to write, report or rate reviews. Paid tickets stay valid, and messages to you still arrive.`}
+        confirmLabel={blocked ? 'Unblock' : 'Block'}
+        send={() => api.put(`/admin/users/${user.id}/blocked`, { blocked: !blocked })}
+        onClose={() => setAsking(false)}
+        onDone={finish}
+      />
+    </div>
+  );
+}
+
 export default function Customer() {
   const { id } = useParams();
   const request = useApi(`/admin/users/${id}`);
@@ -90,6 +125,7 @@ export default function Customer() {
             <p className="text-haze">
               {user.role === 'admin' ? 'Administrator' : 'Customer'} since {formatReleaseDate(indianDate(user.createdAt))}
             </p>
+            {user.role === 'user' && <BlockCustomer user={user} onChanged={request.reload} />}
             <dl className="mt-6 grid grid-cols-2 gap-4 rounded-xl bg-midnight p-6 sm:max-w-md">
               {[
                 ['Paid in total', formatPrice(user.spent)],

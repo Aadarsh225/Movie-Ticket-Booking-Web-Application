@@ -146,7 +146,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T117** Announcements that end by themselves. *Check: gone after their last Indian day.*
 - [x] **T118** Vegetarian marks on snacks. *Check: nothing is claimed about snacks without a mark.*
 - [x] **T119** Send the ticket email again. *Check: only for one's own paid, upcoming booking; a failure is reported.*
-- [ ] **T120** Block a customer. *Check: no new bookings or reviews; existing tickets and help keep working; never an administrator.*
+- [x] **T120** Block a customer. *Check: no new bookings or reviews; existing tickets and help keep working; never an administrator.*
 - [ ] **T121** Search in My bookings. *Check: film, cinema or reference; only one's own bookings.*
 - [ ] **T122** Sales of the last 7 days compared with the 7 days before. *Check: borders of both weeks; an empty week breaks nothing.*
 

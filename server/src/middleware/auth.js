@@ -26,3 +26,9 @@ export function requireAdmin(req, res, next) {
   if (req.user.role !== 'admin') throw new HttpError(403, 'ADMIN_ONLY', 'Only administrators can do this.');
   next();
 }
+
+// Use after requireUser, for what a blocked customer may no longer do. Their tickets, refunds and messages stay open to them.
+export function notBlocked(req, res, next) {
+  if (req.user.blockedAt) throw new HttpError(403, 'ACCOUNT_BLOCKED', 'Your account cannot do this any more. Write to us on the Help page if you think this is a mistake.');
+  next();
+}

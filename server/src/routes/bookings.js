@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { HttpError } from '../errors.js';
+import { notBlocked } from '../middleware/auth.js';
 import { limitPerUser } from '../middleware/limits.js';
 import { validate } from '../middleware/validate.js';
 import { createBooking, getBooking, listBookings } from '../services/bookings.js';
@@ -40,7 +41,7 @@ export function bookingsRouter({ db, gateway, emails }) {
   const createLimit = limitPerUser(10, 'Too many booking attempts. Wait a minute and try again.');
   const paymentLimit = limitPerUser(20, 'Too many payment attempts. Wait a minute and try again.');
 
-  router.post('/', createLimit, validate({ body: createBody }), async (req, res) => {
+  router.post('/', notBlocked, createLimit, validate({ body: createBody }), async (req, res) => {
     const id = await createBooking(db, req.user, req.valid.body);
     res.status(201).json({ id });
   });

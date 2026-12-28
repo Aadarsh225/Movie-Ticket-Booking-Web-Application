@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { notBlocked } from '../middleware/auth.js';
 import { limitPerUser } from '../middleware/limits.js';
 import { validate } from '../middleware/validate.js';
 import { deleteOwnReview, listReviews, ownReview, saveReview } from '../services/reviews.js';
@@ -56,7 +57,7 @@ export function moviesRouter({ db, signedIn }) {
     res.json(await ownReview(db, req.user, req.valid.params.id));
   });
 
-  router.put('/:id/review', signedIn, limitPerUser(10, 'Too many changes. Wait a minute and try again.'), validate({ params: idParams, body: reviewBody }), async (req, res) => {
+  router.put('/:id/review', signedIn, notBlocked, limitPerUser(10, 'Too many changes. Wait a minute and try again.'), validate({ params: idParams, body: reviewBody }), async (req, res) => {
     res.json(await saveReview(db, req.user, req.valid.params.id, req.valid.body));
   });
 

@@ -71,3 +71,26 @@ test('a customer without bookings, and one who does not exist, are explained', a
   await act(() => router.navigate('/admin/users/u9'));
   expect(await screen.findByText('This user does not exist.')).toBeInTheDocument();
 });
+
+test('a customer is blocked after confirming, and can be unblocked', async () => {
+  let stored = { ...ravi, blockedAt: null, spent: 0, paidBookings: 0, bookings: { items: [], total: 0 }, messages: { items: [], total: 0 } };
+  mockAdminApi(() => stored);
+  const put = vi.spyOn(api, 'put').mockImplementation(async (url, { blocked }) => ({ data: (stored = { ...stored, blockedAt: blocked ? '2027-01-10T20:00:00Z' : null }) }));
+  open('/admin/users/u2');
+  await userEvent.click(await screen.findByRole('button', { name: 'Block customer' }));
+  expect(put).not.toHaveBeenCalled();
+  await userEvent.click(within(screen.getByRole('dialog', { name: 'Block customer?' })).getByRole('button', { name: 'Block' }));
+  expect(put).toHaveBeenCalledWith('/admin/users/u2/blocked', { blocked: true });
+  expect(await screen.findByText('Blocked since 11 January 2027')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Unblock customer' }));
+  await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Unblock' }));
+  expect(await screen.findByRole('button', { name: 'Block customer' })).toBeInTheDocument();
+  expect(screen.getByText('Ravi is no longer blocked.')).toBeInTheDocument();
+});
+
+test('an administrator is not offered to be blocked', async () => {
+  mockAdminApi(() => ({ ...boss, spent: 0, paidBookings: 0, bookings: { items: [], total: 0 }, messages: { items: [], total: 0 } }));
+  open('/admin/users/u1');
+  expect(await screen.findByText(/^Administrator since/)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /block/i })).not.toBeInTheDocument();
+});

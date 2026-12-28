@@ -47,7 +47,7 @@ export default function Users() {
                       </Link>
                     </td>
                     <td>{user.email}</td>
-                    <td className={user.role === 'admin' ? 'text-marquee' : ''}>{user.role === 'admin' ? 'Administrator' : 'Customer'}</td>
+                    <td className={user.role === 'admin' ? 'text-marquee' : ''}>{user.role === 'admin' ? 'Administrator' : user.blockedAt ? 'Blocked customer' : 'Customer'}</td>
                     <td className="whitespace-nowrap">{formatReleaseDate(indianDate(user.createdAt))}</td>
                     <td>
                       <Button variant="secondary" className="whitespace-nowrap" aria-label={`${user.role === 'admin' ? 'Remove admin access' : 'Make admin'}: ${user.name}`} onClick={() => setChosen(user)}>

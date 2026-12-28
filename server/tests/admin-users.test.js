@@ -1,6 +1,6 @@
 import request from 'supertest';
 import { afterAll, beforeEach, expect, test } from 'vitest';
-import { messages } from '../src/db/schema.js';
+import { messages, reviews } from '../src/db/schema.js';
 import { factories } from './factories.js';
 import { adminClient, as, testApp } from './test-app.js';
 import { connectTestDb } from './test-db.js';
@@ -87,4 +87,42 @@ test('one customer is shown with what they paid, their bookings and their messag
   await send('get', '/users/00000000-0000-4000-8000-000000000000').expect(404);
   await send('get', '/users/x').expect(400);
   await request(app).get(`/api/admin/users/${asha.id}`).set(as('asha')).expect(403);
+});
+
+test('a blocked customer keeps tickets and help, but cannot book, review or vote', async () => {
+  const ravi = await make.user({ clerkId: 'ravi', name: 'Ravi' });
+  const film = await make.movie();
+  const screen = await make.screen(await make.cinema());
+  const [first, second] = await make.seats(screen, [{ row: 'A', number: 1 }, { row: 'A', number: 2 }]);
+  const show = await make.show(film, screen);
+  const [review] = await db.insert(reviews).values({ movieId: film.id, userId: (await make.user()).id, rating: 4 }).returning();
+  const by = (method, path, body) => request(app)[method](`/api${path}`).set(as('ravi')).send(body);
+  const block = (user, blocked) => send('put', `/users/${user.id}/blocked`, { blocked });
+  const ticket = (await by('post', '/bookings', { showId: show.id, seatIds: [first.id] }).expect(201)).body.id;
+
+  expect((await block(ravi, true).expect(200)).body).toMatchObject({ name: 'Ravi', blockedAt: expect.any(String) });
+  for (const [method, path, body] of [
+    ['post', '/bookings', { showId: show.id, seatIds: [second.id] }],
+    ['put', `/movies/${film.id}/review`, { rating: 1, text: 'Spam' }],
+    ['put', `/reviews/${review.id}/helpful`],
+    ['post', `/reviews/${review.id}/report`, { reason: 'spam' }],
+  ]) expect((await by(method, path, body).expect(403)).body.error.code).toBe('ACCOUNT_BLOCKED');
+  await by('get', `/bookings/${ticket}`).expect(200);
+  await by('post', `/bookings/${ticket}/payment`).expect(200);
+  await by('post', '/messages', { text: 'Why?' }).expect(201);
+
+  await block(ravi, false).expect(200);
+  await by('post', '/bookings', { showId: show.id, seatIds: [second.id] }).expect(201);
+  expect((await send('get', '/activity')).body.items.map(({ action, subject }) => [action, subject])).toEqual([['Unblocked a customer', 'Ravi'], ['Blocked a customer', 'Ravi']]);
+});
+
+test('administrators cannot be blocked, and becoming one ends a block', async () => {
+  const block = (id) => send('put', `/users/${id}/blocked`, { blocked: true });
+  expect((await block(boss.id).expect(409)).body.error.code).toBe('IS_ADMIN');
+  await block('00000000-0000-4000-8000-000000000000').expect(404);
+  const ravi = await make.user({ clerkId: 'ravi' });
+  await block(ravi.id).expect(200);
+  expect((await setRole(ravi, 'admin').expect(200)).body.blockedAt).toBeNull();
+  await setRole(ravi, 'user').expect(200);
+  await request(app).put(`/api/admin/users/${ravi.id}/blocked`).set(as('ravi')).send({ blocked: false }).expect(403);
 });

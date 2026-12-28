@@ -6,7 +6,7 @@ import { listOwnMessages } from '../messages.js';
 import { containsPattern } from '../search.js';
 
 const userNotFound = () => new HttpError(404, 'USER_NOT_FOUND', 'This user does not exist.');
-const view = { id: users.id, name: users.name, email: users.email, imageUrl: users.imageUrl, role: users.role, createdAt: users.createdAt };
+const view = { id: users.id, name: users.name, email: users.email, imageUrl: users.imageUrl, role: users.role, blockedAt: users.blockedAt, createdAt: users.createdAt };
 
 export async function listUsers(db, { q, page, limit }) {
   const where = q ? or(ilike(users.name, containsPattern(q)), ilike(users.email, containsPattern(q))) : undefined;
@@ -41,8 +41,21 @@ export async function setRole(db, id, role) {
     if (role === 'user' && admins.length === 1 && admins[0].id === id) {
       throw new HttpError(409, 'LAST_ADMIN', 'This is the only administrator. Make someone else an administrator first.');
     }
-    const [user] = await tx.update(users).set({ role }).where(eq(users.id, id)).returning(view);
+    // An administrator is never blocked.
+    const [user] = await tx.update(users).set(role === 'admin' ? { role, blockedAt: null } : { role }).where(eq(users.id, id)).returning(view);
     if (!user) throw userNotFound();
     return user;
   });
+}
+
+export async function setBlocked(db, id, blocked) {
+  // The role is checked by the change itself, so nobody can be promoted in between.
+  const [user] = await db
+    .update(users)
+    .set({ blockedAt: blocked ? new Date() : null })
+    .where(and(eq(users.id, id), eq(users.role, 'user')))
+    .returning(view);
+  if (user) return user;
+  if (await db.$count(users, eq(users.id, id))) throw new HttpError(409, 'IS_ADMIN', 'Administrators cannot be blocked. Take away their admin access first.');
+  throw userNotFound();
 }
