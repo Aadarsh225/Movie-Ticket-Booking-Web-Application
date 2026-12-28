@@ -136,3 +136,17 @@ test('there is nothing to tell friends about an unpaid or past booking', async (
   await screen.findByRole('button', { name: 'Print ticket' });
   expect(screen.queryByRole('button', { name: 'Tell friends' })).not.toBeInTheDocument();
 });
+
+test('the ticket is emailed again, and a failure is explained', async () => {
+  mockBooking(() => ({ ...booking, status: 'confirmed' }));
+  const post = vi.spyOn(api, 'post').mockResolvedValueOnce({ data: { sentTo: 'asha@example.com' } });
+  open('/bookings/b1');
+  const button = await screen.findByRole('button', { name: 'Email my ticket' });
+  await userEvent.click(button);
+  expect(post).toHaveBeenCalledExactlyOnceWith('/bookings/b1/email');
+  expect(await screen.findByText('Your ticket was sent to asha@example.com.')).toBeInTheDocument();
+  post.mockRejectedValueOnce(httpError(502, 'EMAIL_NOT_SENT', 'The email could not be sent.'));
+  await userEvent.click(button);
+  expect(await screen.findByText('The email could not be sent.')).toBeInTheDocument();
+  expect(button).toBeEnabled();
+});

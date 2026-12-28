@@ -2,6 +2,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import Countdown from '../components/bookings/Countdown.jsx';
+import EmailTicket from '../components/bookings/EmailTicket.jsx';
 import PaymentDialog from '../components/bookings/PaymentDialog.jsx';
 import PromoForm from '../components/bookings/PromoForm.jsx';
 import SnackPicker from '../components/bookings/SnackPicker.jsx';
@@ -214,6 +215,7 @@ export default function BookingDetails() {
             Add to calendar
           </Button>
         )}
+        {booking.status === 'confirmed' && new Date(booking.startsAt) > new Date() && <EmailTicket booking={booking} />}
         {booking.status === 'confirmed' && new Date(booking.startsAt) > new Date() && <ShareButton label="Tell friends" title={booking.movieTitle} text={describePlan(booking)} url={`${window.location.origin}${showPath}`} />}
         {booking.status === 'pending' && (
           <>

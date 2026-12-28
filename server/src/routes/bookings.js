@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { HttpError } from '../errors.js';
 import { limitPerUser } from '../middleware/limits.js';
 import { validate } from '../middleware/validate.js';
 import { createBooking, getBooking, listBookings } from '../services/bookings.js';
@@ -56,6 +57,12 @@ export function bookingsRouter({ db, gateway, emails }) {
     const booking = await cancelOwnBooking(db, gateway, req.user, req.valid.params.id);
     emails.sendSoon();
     res.json(booking);
+  });
+
+  router.post('/:id/email', limitPerUser(2, 'The email was sent a moment ago. Look in your spam folder, or try again in a minute.'), validate({ params: idParams }), async (req, res) => {
+    const booking = await getBooking(db, req.user, req.valid.params.id);
+    if (booking.status !== 'confirmed' || booking.startsAt <= new Date()) throw new HttpError(409, 'NO_TICKET', 'Only the ticket of a paid, upcoming booking can be sent.');
+    res.json({ sentTo: await emails.sendTicket(booking.id) });
   });
 
   router.post('/:id/payment', paymentLimit, validate({ params: idParams }), async (req, res) => {

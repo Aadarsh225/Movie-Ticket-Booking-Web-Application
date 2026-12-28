@@ -230,3 +230,31 @@ test('customers who turned reminders and review requests off get neither, but st
     expect(mail.html).toContain('href="https://site.example/profile"');
   }
 });
+
+test('a customer has the ticket sent again, as often as the limit allows', async () => {
+  const { id } = await paid({ confirmationSentAt: new Date() });
+  const again = (app, booking = id, customer = 'asha') => request(app).post(`/api/bookings/${booking}/email`).set(as(customer));
+  const app = testApp({ db, mailer });
+  expect((await again(app).expect(200)).body).toEqual({ sentTo: 'asha@example.com' });
+  expect(mailer.send).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ to: 'asha@example.com', subject: 'Your tickets for Night Train' }));
+  await again(app, id, 'ravi').expect(404);
+  await again(app).expect(200);
+  expect((await again(app).expect(429)).body.error.message).toMatch(/spam folder/);
+  expect(mailer.send).toHaveBeenCalledTimes(2);
+});
+
+test('there is no ticket to send without a paid, upcoming booking, and a failure is reported', async () => {
+  const send = async (values, options = { mailer }) => {
+    const { id } = await paid(values);
+    const { status, body } = await request(testApp({ db, ...options })).post(`/api/bookings/${id}/email`).set(as('asha'));
+    return [status, body.error.code];
+  };
+  expect(await send({ status: 'pending', confirmedAt: null })).toEqual([409, 'NO_TICKET']);
+  expect(await send({ status: 'cancelled' })).toEqual([409, 'NO_TICKET']);
+  expect(await send({ startsAt: inHours(-1) })).toEqual([409, 'NO_TICKET']);
+  expect(await send({}, {})).toEqual([503, 'EMAIL_NOT_SENT']);
+  const log = quiet();
+  mailer.send.mockRejectedValueOnce(new Error('mail server is down'));
+  expect(await send({})).toEqual([502, 'EMAIL_NOT_SENT']);
+  log.mockRestore();
+});

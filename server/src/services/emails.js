@@ -2,6 +2,7 @@ import { and, asc, eq, exists, gt, isNotNull, isNull, lt, lte, notExists, sql } 
 import { alias } from 'drizzle-orm/pg-core';
 import { bookings, messages, movies, payments, reviews, seatAlerts, shows, users, watchlist } from '../db/schema.js';
 import { answerEmail, cancellationEmail, confirmationEmail, openingEmail, reminderEmail, reviewRequestEmail, seatsFreeEmail } from '../email/templates.js';
+import { HttpError } from '../errors.js';
 import { alertOf, listAlertsDue } from './alerts.js';
 import { hasUpcomingShow } from './movies.js';
 import { listMovieShows } from './shows.js';
@@ -83,7 +84,12 @@ export function createEmails({ db, mailer, siteUrl }) {
     }
   }
 
-  async function sendOne({ sentAt, write, path = () => `/bookings/${id}` }, id, due) {
+  async function compose({ write, path = () => `/bookings/${id}` }, id) {
+    const booking = await db.query.bookings.findFirst({ where: eq(bookings.id, id), with: { user: { columns: { name: true, email: true } }, show: { columns: { cancelledAt: true, format: true, language: true, subtitles: true, movieId: true } }, seats: { columns: { label: true }, with: { seat: { columns: { wheelchair: true } } } }, snacks: { columns: { name: true, quantity: true } }, payments: { columns: { amount: true, refundRequestedAt: true } } } });
+    return { to: booking.user.email, ...write(booking, `${siteUrl}${path(booking)}`, `${siteUrl}/profile`) };
+  }
+
+  async function sendOne({ sentAt, write, path }, id, due) {
     // Marking first means two runs at the same moment cannot both send it.
     // shortcut: an email is lost if the server stops during this second; use a mail queue if that ever matters.
     const [claimed] = await db
@@ -92,14 +98,9 @@ export function createEmails({ db, mailer, siteUrl }) {
       .where(and(eq(bookings.id, id), due))
       .returning({ id: bookings.id });
     if (!claimed) return true;
-    const load = () =>
-      db.query.bookings.findFirst({ where: eq(bookings.id, id), with: { user: { columns: { name: true, email: true } }, show: { columns: { cancelledAt: true, format: true, language: true, subtitles: true, movieId: true } }, seats: { columns: { label: true }, with: { seat: { columns: { wheelchair: true } } } }, snacks: { columns: { name: true, quantity: true } }, payments: { columns: { amount: true, refundRequestedAt: true } } } });
     return deliver(
       `booking ${id}`,
-      async () => {
-        const booking = await load();
-        return { to: booking.user.email, ...write(booking, `${siteUrl}${path(booking)}`, `${siteUrl}/profile`) };
-      },
+      () => compose({ write, path }, id),
       () => db.update(bookings).set({ [sentAt]: null }).where(eq(bookings.id, id)),
     );
   }
@@ -173,8 +174,23 @@ export function createEmails({ db, mailer, siteUrl }) {
     return failed + (await announceOpenings()) + (await announceFreeSeats()) + (await sendAnswers());
   }
 
+  // The customer asked for it and waits, so unlike the other emails this one reports a failure. Returns the address.
+  async function sendTicket(id) {
+    const failed = (status) => new HttpError(status, 'EMAIL_NOT_SENT', 'The email could not be sent. Your ticket is on this page, and you can print it.');
+    if (!mailer) throw failed(503);
+    const message = await compose({ write: confirmationEmail }, id);
+    try {
+      await mailer.send(message);
+    } catch (error) {
+      console.error(`Ticket email for booking ${id} failed:`, error.message);
+      throw failed(502);
+    }
+    return message.to;
+  }
+
   return {
     sendDue,
+    sendTicket,
     // For requests: answers at once and never fails. The background job repeats what did not work.
     sendSoon() {
       sendDue().catch((error) => console.error('Sending emails failed:', error.message));
