@@ -39,17 +39,18 @@ test('a viewer can write a review, and a failure keeps the text', async () => {
   const put = vi.spyOn(api, 'put').mockRejectedValueOnce(httpError(500, 'X', 'Broken'));
   await userEvent.click(await screen.findByRole('radio', { name: '5 stars' }));
   await userEvent.type(screen.getByLabelText('Your review'), 'Great');
+  await userEvent.click(screen.getByLabelText('My review gives away the story'));
   await userEvent.click(screen.getByRole('button', { name: 'Save review' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('Broken');
   expect(screen.getByLabelText('Your review')).toHaveValue('Great');
 
   put.mockImplementation(async () => {
     server.items = [{ ...review, text: 'Great' }];
-    server.own = { canReview: true, voted: [], review: { id: 'r1', rating: 5, text: 'Great' } };
+    server.own = { canReview: true, voted: [], review: { id: 'r1', rating: 5, text: 'Great', spoiler: true } };
     return { data: server.own };
   });
   await userEvent.click(screen.getByRole('button', { name: 'Save review' }));
-  expect(put).toHaveBeenLastCalledWith('/movies/m1/review', { rating: 5, text: 'Great' });
+  expect(put).toHaveBeenLastCalledWith('/movies/m1/review', { rating: 5, text: 'Great', spoiler: true });
   expect(await screen.findByText('Your review was saved.')).toBeInTheDocument();
   expect(await screen.findByRole('button', { name: 'Delete review' })).toBeInTheDocument();
 });
@@ -204,4 +205,14 @@ test('customers cannot reply', async () => {
   setUp({ role: 'user', items: [{ ...review, reply: 'Thank you' }] });
   expect(await screen.findByText('Thank you')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /reply/i })).not.toBeInTheDocument();
+});
+
+test('a review that gives away the story stays closed, with its reply, until the reader opens it', async () => {
+  setUp({ items: [{ ...review, spoiler: true, reply: 'It does stop' }, { ...review, id: 'r2', author: 'Ravi', text: '', spoiler: true }] });
+  const text = await screen.findByText('Lovely <b>film</b>');
+  expect(text).not.toBeVisible();
+  expect(screen.getByText('It does stop')).not.toBeVisible();
+  // Stars without a text give nothing away.
+  await userEvent.click(screen.getByText(/^Gives away the story/));
+  expect(text).toBeVisible();
 });

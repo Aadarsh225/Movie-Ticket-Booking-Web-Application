@@ -274,6 +274,13 @@
       "when": 1798474104694,
       "tag": "0038_showtime-notes",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1798475516967,
+      "tag": "0039_review-spoilers",
+      "breakpoints": true
     }
   ]
 }

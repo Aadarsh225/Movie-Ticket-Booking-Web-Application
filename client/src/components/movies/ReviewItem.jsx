@@ -31,6 +31,20 @@ function HelpfulButton({ review, voted, onVoted }) {
   );
 }
 
+function ReviewText({ text, reply }) {
+  return (
+    <>
+      {text && <p className="mt-2 break-words whitespace-pre-line">{text}</p>}
+      {reply && (
+        <div className="mt-3 border-l-4 border-marquee pl-4">
+          <p className="text-sm text-haze">Reply from the cinema</p>
+          <p className="mt-1 break-words whitespace-pre-line">{reply}</p>
+        </div>
+      )}
+    </>
+  );
+}
+
 // `role` is that of the reader, or undefined for a visitor. `own` has their review and votes, once these are loaded.
 export default function ReviewItem({ review, role, own, onVoted, onReport, onReply, onRemove }) {
   const isOwn = review.id === own?.review?.id;
@@ -42,12 +56,15 @@ export default function ReviewItem({ review, role, own, onVoted, onReport, onRep
         <span className="font-semibold">{review.author}</span>
         <span className="text-sm text-haze">{formatReleaseDate(indianDate(review.createdAt))}</span>
       </p>
-      {review.text && <p className="mt-2 break-words whitespace-pre-line">{review.text}</p>}
-      {review.reply && (
-        <div className="mt-3 border-l-4 border-marquee pl-4">
-          <p className="text-sm text-haze">Reply from the cinema</p>
-          <p className="mt-1 break-words whitespace-pre-line">{review.reply}</p>
-        </div>
+      {review.spoiler && review.text ? (
+        <details className="mt-1">
+          <summary className="cursor-pointer py-2.5 text-marquee">
+            Gives away the story <span className="sr-only">: review by {review.author}</span>
+          </summary>
+          <ReviewText {...review} />
+        </details>
+      ) : (
+        <ReviewText {...review} />
       )}
       {!canVote && review.helpful > 0 && (
         <p className="mt-2 text-sm text-haze">

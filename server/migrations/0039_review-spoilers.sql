@@ -1,0 +1,1 @@
+ALTER TABLE "reviews" ADD COLUMN "spoiler" boolean DEFAULT false NOT NULL;

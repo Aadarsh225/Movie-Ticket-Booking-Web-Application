@@ -6,6 +6,7 @@ import { api } from '../../lib/api.js';
 import { useApi } from '../../lib/useApi.js';
 import { useSubmit } from '../../lib/useSubmit.js';
 import Button from '../ui/Button.jsx';
+import Checkbox from '../ui/Checkbox.jsx';
 import ConfirmDialog from '../ui/ConfirmDialog.jsx';
 import Input from '../ui/Input.jsx';
 import Pagination from '../ui/Pagination.jsx';
@@ -69,14 +70,16 @@ function ReviewForm({ movieId, review, onChanged }) {
 
   async function save(event) {
     event.preventDefault();
-    const text = new FormData(event.currentTarget).get('text');
-    if (await submit(() => api.put(`/movies/${movieId}/review`, { rating, text }))) onChanged('Your review was saved.');
+    const data = new FormData(event.currentTarget);
+    const values = { rating, text: data.get('text'), spoiler: data.has('spoiler') };
+    if (await submit(() => api.put(`/movies/${movieId}/review`, values))) onChanged('Your review was saved.');
   }
 
   return (
     <form onSubmit={save} className="mt-6 max-w-2xl space-y-4 rounded-xl bg-midnight p-5">
       <StarPicker value={rating} onChange={setRating} />
       <Input label="Your review" name="text" multiline rows={4} maxLength={1000} hint="Optional. Your first name is shown with it." defaultValue={review?.text} />
+      <Checkbox label="My review gives away the story" name="spoiler" defaultChecked={review?.spoiler} />
       {error && (
         <p role="alert" className="text-blush">
           {error.message}

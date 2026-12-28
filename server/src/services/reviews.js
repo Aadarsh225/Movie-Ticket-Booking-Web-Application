@@ -15,7 +15,7 @@ export async function listReviews(db, movieId, { page, sort }) {
   const where = eq(reviews.movieId, movieId);
   const [rows, ratings] = await Promise.all([
     db
-      .select({ id: reviews.id, rating: reviews.rating, text: reviews.text, reply: reviews.reply, createdAt: reviews.createdAt, helpful, name: users.name })
+      .select({ id: reviews.id, rating: reviews.rating, text: reviews.text, spoiler: reviews.spoiler, reply: reviews.reply, createdAt: reviews.createdAt, helpful, name: users.name })
       .from(reviews)
       .innerJoin(users, eq(users.id, reviews.userId))
       .where(where)
@@ -49,7 +49,7 @@ const own = (user, movieId) => and(eq(reviews.userId, user.id), eq(reviews.movie
 // What the list of reviews, which is the same for everyone, cannot tell this customer. `voted` has the ids of the reviews they found helpful.
 export async function ownReview(db, user, movieId) {
   const [review, canReview, votes] = await Promise.all([
-    db.query.reviews.findFirst({ where: own(user, movieId), columns: { id: true, rating: true, text: true } }),
+    db.query.reviews.findFirst({ where: own(user, movieId), columns: { id: true, rating: true, text: true, spoiler: true } }),
     hasSeen(db, user, movieId),
     db
       .select({ id: reviewVotes.reviewId })
@@ -60,7 +60,7 @@ export async function ownReview(db, user, movieId) {
   return { review: review ?? null, canReview, voted: votes.map(({ id }) => id) };
 }
 
-export async function saveReview(db, user, movieId, { rating, text }) {
+export async function saveReview(db, user, movieId, { rating, text, spoiler }) {
   const movie = await db.query.movies.findFirst({ where: and(eq(movies.id, movieId), eq(movies.isActive, true)), columns: { id: true } });
   if (!movie) throw new HttpError(404, 'MOVIE_NOT_FOUND', 'This movie is not available.');
   if (!(await hasSeen(db, user, movieId))) throw new HttpError(403, 'NOT_SEEN', 'You can review a film after watching it with a ticket from this site.');
@@ -68,8 +68,8 @@ export async function saveReview(db, user, movieId, { rating, text }) {
   const reply = sql`case when ${reviews.text} = excluded.text then ${reviews.reply} end`;
   await db
     .insert(reviews)
-    .values({ movieId, userId: user.id, rating, text })
-    .onConflictDoUpdate({ target: [reviews.movieId, reviews.userId], set: { rating, text, reply, updatedAt: new Date() } });
+    .values({ movieId, userId: user.id, rating, text, spoiler })
+    .onConflictDoUpdate({ target: [reviews.movieId, reviews.userId], set: { rating, text, spoiler, reply, updatedAt: new Date() } });
   return ownReview(db, user, movieId);
 }
 

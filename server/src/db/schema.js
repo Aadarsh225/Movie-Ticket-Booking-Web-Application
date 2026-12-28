@@ -334,6 +334,8 @@ export const reviews = pgTable(
       .references(() => users.id, { onDelete: 'cascade' }),
     rating: integer().notNull(),
     text: text().notNull().default(''),
+    // The writer says that the text gives away the story, so readers open it themselves.
+    spoiler: boolean().notNull().default(false),
     // An answer from the cinema that everyone can read under the review.
     reply: text(),
     ...timestamps,

@@ -38,7 +38,7 @@ test('someone who has seen the film can review it, change the review and delete 
   const { items, total, average } = await list();
   expect([total, average]).toEqual([1, 5]);
   // No surname, email or account id is published.
-  expect(items).toEqual([{ id: expect.any(String), rating: 5, text: 'Even better the second time', author: 'Asha', createdAt: expect.any(String), helpful: 0, reply: null }]);
+  expect(items).toEqual([{ id: expect.any(String), rating: 5, text: 'Even better the second time', spoiler: false, author: 'Asha', createdAt: expect.any(String), helpful: 0, reply: null }]);
   await request(app).delete(`/api/movies/${movie.id}/review`).set(as('asha')).expect(200);
   expect(await list()).toMatchObject({ items: [], total: 0, average: null });
 });
@@ -204,4 +204,14 @@ test('the cinema replies in public, and a rewritten review loses the reply', asy
   await request(app).put(`/api/admin/reviews/${id}/reply`).set(as('asha')).send({ text: 'Me' }).expect(403);
   await reply('x'.repeat(1001)).expect(400);
   await send('put', '/reviews/00000000-0000-4000-8000-000000000000/reply', { text: 'Hello' }).expect(404);
+});
+
+test('a review can say that it gives away the story, until its writer changes that', async () => {
+  await viewer('asha');
+  await review('asha', { rating: 4, text: 'The train never stops', spoiler: true }).expect(200);
+  expect((await list()).items[0].spoiler).toBe(true);
+  expect((await mine('asha')).review.spoiler).toBe(true);
+  await review('asha', { rating: 4, text: 'Lovely', spoiler: false }).expect(200);
+  expect((await list()).items[0].spoiler).toBe(false);
+  await review('asha', { rating: 4, text: 'Lovely', spoiler: 'yes' }).expect(400);
 });
