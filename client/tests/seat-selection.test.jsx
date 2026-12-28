@@ -213,7 +213,8 @@ test('a wheelchair space is named, explained when chosen and never suggested', a
   expect(screen.getByText('Wheelchair space')).toBeInTheDocument();
   expect(screen.queryByText(/Choose it only if/)).not.toBeInTheDocument();
   await userEvent.click(space);
-  expect(screen.getByText(/Choose it only if someone in your group uses a wheelchair/)).toBeInTheDocument();
+  // Beside the price, where it cannot be covered.
+  expect(screen.getByRole('region', { name: 'Your seats' })).toHaveTextContent('Choose it only if someone in your group uses a wheelchair');
   expect(bestSeats([seat('A1', { wheelchair: true }), seat('A2')], 'standard', 2)).toBeNull();
   expect(bestSeats([seat('A1', { wheelchair: true }), seat('A2')], 'standard', 1)).toMatchObject([{ id: 'A2' }]);
 });
