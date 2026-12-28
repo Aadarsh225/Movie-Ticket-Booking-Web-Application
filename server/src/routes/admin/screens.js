@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { seatCategory } from '../../db/schema.js';
 import { validate } from '../../middleware/validate.js';
-import { createScreen, getScreen, removeScreen, replaceLayout, setOutOfOrder, updateScreen } from '../../services/admin/screens.js';
+import { createScreen, getScreen, markSeats, removeScreen, replaceLayout, updateScreen } from '../../services/admin/screens.js';
 import { idParams } from '../movies.js';
 import { patchOf } from './schemas.js';
 
@@ -23,6 +23,7 @@ const rows = z
 
 const name = z.string().trim().min(1).max(50);
 const createBody = z.strictObject({ cinemaId: z.uuid(), name, rows });
+const seatsBody = z.strictObject({ seatIds: z.array(z.uuid()).max(1600).refine(isUnique, 'A seat appears twice') });
 const updateBody = patchOf(z.strictObject({ name, isActive: z.boolean() }));
 
 export function adminScreensRouter({ db }) {
@@ -44,8 +45,12 @@ export function adminScreensRouter({ db }) {
     res.json(await replaceLayout(db, req.valid.params.id, req.valid.body.rows));
   });
 
-  router.put('/:id/out-of-order', validate({ params: idParams, body: z.strictObject({ seatIds: z.array(z.uuid()).max(1600).refine(isUnique, 'A seat appears twice') }) }), async (req, res) => {
-    res.json(await setOutOfOrder(db, req.valid.params.id, req.valid.body.seatIds));
+  router.put('/:id/out-of-order', validate({ params: idParams, body: seatsBody }), async (req, res) => {
+    res.json(await markSeats(db, req.valid.params.id, 'outOfOrder', req.valid.body.seatIds));
+  });
+
+  router.put('/:id/wheelchair', validate({ params: idParams, body: seatsBody }), async (req, res) => {
+    res.json(await markSeats(db, req.valid.params.id, 'wheelchair', req.valid.body.seatIds));
   });
 
   router.delete('/:id', validate({ params: idParams }), async (req, res) => {

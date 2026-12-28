@@ -1,5 +1,6 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { bestSeats } from '../src/components/seats/best-seats.js';
 import { api } from '../src/lib/api.js';
 import { formatPrice } from '../src/lib/format.js';
 import { clerk } from './clerk-mock.jsx';
@@ -203,4 +204,16 @@ test('a sold-out show offers an email, but only while no seat is free', async ()
   await act(() => router.navigate('/shows/s2'));
   await screen.findByRole('button', { name: /^A1, Standard, ₹/ });
   expect(screen.queryByText('Every seat is taken.')).not.toBeInTheDocument();
+});
+
+test('a wheelchair space is named, explained when chosen and never suggested', async () => {
+  mockShow([seat('A1', { wheelchair: true }), seat('A2')]);
+  open('/shows/s1');
+  const space = await screen.findByRole('button', { name: 'A1, Standard, wheelchair space, ₹200' });
+  expect(screen.getByText('Wheelchair space')).toBeInTheDocument();
+  expect(screen.queryByText(/Choose it only if/)).not.toBeInTheDocument();
+  await userEvent.click(space);
+  expect(screen.getByText(/Choose it only if someone in your group uses a wheelchair/)).toBeInTheDocument();
+  expect(bestSeats([seat('A1', { wheelchair: true }), seat('A2')], 'standard', 2)).toBeNull();
+  expect(bestSeats([seat('A1', { wheelchair: true }), seat('A2')], 'standard', 1)).toMatchObject([{ id: 'A2' }]);
 });

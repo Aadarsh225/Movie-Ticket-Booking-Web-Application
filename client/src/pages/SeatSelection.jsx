@@ -145,6 +145,9 @@ function SeatSelectionForShow({ showId, path }) {
         <div className="mt-6">
           <SeatLegend seats={seats.data.items} prices={prices} />
         </div>
+        <p role="status" className="mt-4 text-center text-marquee">
+          {selected.some((seat) => seat.wheelchair) && 'A wheelchair space has no fixed seat. Choose it only if someone in your group uses a wheelchair.'}
+        </p>
       </section>
       <PriceSummary seats={selected} prices={prices}>
         <Button className="w-full" loading={saving || status === 'loading'} onClick={() => book(selected)}>

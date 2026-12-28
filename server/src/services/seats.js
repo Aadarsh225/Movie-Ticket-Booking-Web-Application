@@ -37,6 +37,7 @@ export async function listSeats(db, show, clerkId = null) {
       row: seats.row,
       number: seats.number,
       category: seats.category,
+      wheelchair: seats.wheelchair,
       available: sql`not ${seats.outOfOrder} and (${seatHolds.seatId} is null or (${seatHolds.heldUntil} is not null and coalesce(${seatHolds.heldUntil} <= now() or ${users.clerkId} = ${clerkId}, false)))`.mapWith(Boolean),
     })
     .from(seats)

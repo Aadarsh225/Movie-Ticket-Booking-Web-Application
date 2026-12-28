@@ -133,52 +133,82 @@ function ScreenLayout({ screen, onLocked }) {
   );
 }
 
-function BrokenSeats({ screen }) {
+// The two things staff can mark on a screen whose layout is fixed.
+const marks = {
+  broken: {
+    field: 'outOfOrder',
+    path: 'out-of-order',
+    title: 'Seats out of order',
+    help: 'Choose broken seats. Nobody can book them until you make them available again.',
+    list: 'Out of order',
+    none: 'Every seat can be used.',
+    save: 'Save seats',
+    saved: 'The seats were saved.',
+  },
+  wheelchair: {
+    field: 'wheelchair',
+    path: 'wheelchair',
+    title: 'Wheelchair spaces',
+    help: 'Choose the places with room for a wheelchair instead of a fixed seat. Customers see them on the seat map and can book them.',
+    list: 'Wheelchair spaces',
+    none: 'This screen has no wheelchair spaces.',
+    save: 'Save wheelchair spaces',
+    saved: 'The wheelchair spaces were saved.',
+  },
+};
+
+function MarkSeats({ screen, kind, children }) {
+  const mark = marks[kind];
   const [saved, setSaved] = useState(screen);
-  const [chosen, setChosen] = useState(() => screen.seats.filter((seat) => seat.outOfOrder).map((seat) => seat.id));
+  const [chosen, setChosen] = useState(() => screen.seats.filter((seat) => seat[mark.field]).map((seat) => seat.id));
   const { busy, error, submit } = useSubmit();
   const notify = useToast();
   const toggle = ({ id }) => setChosen(chosen.includes(id) ? chosen.filter((other) => other !== id) : [...chosen, id]);
   const labels = screen.seats.filter((seat) => chosen.includes(seat.id)).map(seatLabel);
 
   async function save() {
-    const answer = await submit(() => api.put(`/admin/screens/${screen.id}/out-of-order`, { seatIds: chosen }));
+    const answer = await submit(() => api.put(`/admin/screens/${screen.id}/${mark.path}`, { seatIds: chosen }));
     if (!answer) return;
     setSaved(answer);
-    notify('The seats were saved.');
+    notify(mark.saved);
   }
 
   return (
-    <section aria-labelledby="broken" className="mt-12">
-      <h2 id="broken" className="mb-4 text-3xl">
-        Seats out of order
+    <section aria-labelledby={kind} className="mt-12">
+      <h2 id={kind} className="mb-4 text-3xl">
+        {mark.title}
       </h2>
-      <p className="mb-6 text-haze">Choose broken seats. Nobody can book them until you make them available again.</p>
-      <SeatMap seats={screen.seats.map((seat) => ({ ...seat, available: true }))} selectedIds={chosen} onToggle={toggle} />
+      <p className="mb-6 max-w-prose text-haze">{mark.help}</p>
+      <SeatMap seats={screen.seats.map((seat) => ({ ...seat, available: true, wheelchair: false }))} selectedIds={chosen} onToggle={toggle} />
       <p role="status" className="mt-4">
-        {labels.length ? `Out of order: ${labels.join(', ')}` : 'Every seat can be used.'}
+        {labels.length ? `${mark.list}: ${labels.join(', ')}` : mark.none}
       </p>
       {error && <Problem>{error.message}</Problem>}
       <Button loading={busy} onClick={save} className="mt-4">
-        Save seats
+        {mark.save}
       </Button>
-      {saved.affected.length > 0 && (
-        <>
-          <h3 className="mt-8 mb-2 text-2xl">Tickets already sold for these seats</h3>
-          <p className="mb-4 text-haze">These tickets stay valid. Give the customers another seat, or cancel the booking with a refund.</p>
-          <ul className="space-y-2">
-            {saved.affected.map(({ seat, reference, movieTitle, startsAt }) => (
-              <li key={`${reference} ${seat}`}>
-                {seat}, {movieTitle}, {formatShowDay(startsAt)}, {formatShowTime(startsAt)}:{' '}
-                <Link to={`/admin/bookings?q=${reference}`} className="font-semibold text-marquee underline underline-offset-4">
-                  booking {reference}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+      {children?.(saved)}
     </section>
+  );
+}
+
+function SoldBrokenSeats({ affected }) {
+  if (affected.length === 0) return null;
+  return (
+    <>
+      <h3 className="mt-8 mb-2 text-2xl">Tickets already sold for these seats</h3>
+      <p className="mb-4 text-haze">These tickets stay valid. Give the customers another seat, or cancel the booking with a refund.</p>
+      <ul className="space-y-2">
+        {affected.map(({ seat, reference, movieTitle, startsAt }) => (
+          <li key={`${reference} ${seat}`}>
+            {seat}, {movieTitle}, {formatShowDay(startsAt)}, {formatShowTime(startsAt)}:{' '}
+            <Link to={`/admin/bookings?q=${reference}`} className="font-semibold text-marquee underline underline-offset-4">
+              booking {reference}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 
@@ -215,10 +245,16 @@ export function EditScreen() {
               <>
                 <p className="mb-4 text-haze">This screen already has showtimes, so its seats cannot change. For a different layout, add a new screen.</p>
                 <SeatPlan layout={layoutOf(screen.seats)} />
-                <BrokenSeats screen={screen} />
+                <MarkSeats screen={screen} kind="broken">
+                  {({ affected }) => <SoldBrokenSeats affected={affected} />}
+                </MarkSeats>
+                <MarkSeats screen={screen} kind="wheelchair" />
               </>
             ) : (
-              <ScreenLayout screen={screen} onLocked={request.reload} />
+              <>
+                <p className="mb-4 max-w-prose text-haze">Wheelchair spaces and broken seats can be marked here once the screen has its first showtime.</p>
+                <ScreenLayout screen={screen} onLocked={request.reload} />
+              </>
             )}
           </>
         )}

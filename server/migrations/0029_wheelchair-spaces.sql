@@ -1,0 +1,1 @@
+ALTER TABLE "seats" ADD COLUMN "wheelchair" boolean DEFAULT false NOT NULL;

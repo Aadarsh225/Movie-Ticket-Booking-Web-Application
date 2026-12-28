@@ -1,4 +1,5 @@
 // The free seats next to each other that are closest to the middle of the row and two thirds back, or null.
+// Wheelchair spaces are left for people who need them.
 // Numbers that follow each other are neighbours; a missing number is an aisle.
 export function bestSeats(seats, category, count) {
   const rows = [...new Set(seats.map((seat) => seat.row))];
@@ -8,7 +9,7 @@ export function bestSeats(seats, category, count) {
 
   let best = null;
   for (const [index, row] of rows.entries()) {
-    const free = seats.filter((seat) => seat.row === row && seat.available && seat.category === category).toSorted((a, b) => a.number - b.number);
+    const free = seats.filter((seat) => seat.row === row && seat.available && !seat.wheelchair && seat.category === category).toSorted((a, b) => a.number - b.number);
     for (let start = 0; start + count <= free.length; start += 1) {
       const block = free.slice(start, start + count);
       const [first, last] = [block[0].number, block.at(-1).number];

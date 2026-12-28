@@ -139,10 +139,23 @@ test('broken seats are taken out of order, and tickets already sold for them are
   const put = vi.spyOn(api, 'put').mockResolvedValue({ data: { ...saved, affected } });
   open('/admin/screens/c1');
   expect(await screen.findByText('Out of order: A1')).toBeInTheDocument();
-  await userEvent.click(screen.getByRole('button', { name: 'A1, Standard' }));
+  const part = within(screen.getByRole('region', { name: 'Seats out of order' }));
+  await userEvent.click(part.getByRole('button', { name: 'A1, Standard' }));
   expect(screen.getByText('Every seat can be used.')).toBeInTheDocument();
-  await userEvent.click(screen.getByRole('button', { name: 'A4, Standard' }));
+  await userEvent.click(part.getByRole('button', { name: 'A4, Standard' }));
   await userEvent.click(screen.getByRole('button', { name: 'Save seats' }));
   expect(put).toHaveBeenCalledWith('/admin/screens/c1/out-of-order', { seatIds: ['s4'] });
   expect(await screen.findByRole('link', { name: 'booking ABCD2345' })).toHaveAttribute('href', '/admin/bookings?q=ABCD2345');
+});
+
+test('wheelchair spaces are marked apart from broken seats', async () => {
+  mockCinemas({ ...saved, layoutLocked: true, seats: saved.seats.map((seat) => ({ ...seat, wheelchair: seat.number === 1, outOfOrder: seat.number === 2 })) });
+  const put = vi.spyOn(api, 'put').mockResolvedValue({ data: saved });
+  open('/admin/screens/c1');
+  const part = within(await screen.findByRole('region', { name: 'Wheelchair spaces' }));
+  expect(part.getByText('Wheelchair spaces: A1')).toBeInTheDocument();
+  await userEvent.click(part.getByRole('button', { name: 'A4, Standard' }));
+  await userEvent.click(part.getByRole('button', { name: 'Save wheelchair spaces' }));
+  expect(put).toHaveBeenCalledWith('/admin/screens/c1/wheelchair', { seatIds: ['s1', 's4'] });
+  expect(screen.getByText('Out of order: A2')).toBeInTheDocument();
 });

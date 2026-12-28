@@ -40,7 +40,7 @@ test('seats are in cinema order and show live availability without customer data
     ['B1', false],
     ['AA1', true],
   ]);
-  expect(Object.keys(response.body.items[0]).sort()).toEqual(['available', 'category', 'id', 'number', 'row']);
+  expect(Object.keys(response.body.items[0]).sort()).toEqual(['available', 'category', 'id', 'number', 'row', 'wheelchair']);
   expect(response.headers['cache-control']).toBe('no-store');
 });
 

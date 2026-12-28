@@ -109,3 +109,21 @@ test('seats of another screen, repeated seats and customers are refused', async 
   await request(app).put(`/api/admin/screens/${other.id}/out-of-order`).set(as('asha')).send({ seatIds: [seat.id] }).expect(403);
   expect((await send('get', `/screens/${other.id}`)).body.seats.some((item) => item.outOfOrder)).toBe(false);
 });
+
+test('wheelchair spaces are set by staff only, shown to customers and still bookable', async () => {
+  const { body: screen } = await create();
+  const show = await make.show(await make.movie(), screen);
+  const [a1, a2] = screen.seats;
+  const setSpaces = (...list) => send('put', `/screens/${screen.id}/wheelchair`, { seatIds: list.map((seat) => seat.id) });
+  const spaces = async () => (await request(app).get(`/api/shows/${show.id}/seats`)).body.items.filter((seat) => seat.wheelchair).map((seat) => [seat.id, seat.available]);
+
+  await send('put', `/screens/${screen.id}/out-of-order`, { seatIds: [a2.id] }).expect(200);
+  const { body } = await setSpaces(a1).expect(200);
+  // One list does not change the other.
+  expect(body.seats.map((seat) => [seat.wheelchair, seat.outOfOrder]).slice(0, 2)).toEqual([[true, false], [false, true]]);
+  expect(await spaces()).toEqual([[a1.id, true]]);
+  await request(app).put(`/api/admin/screens/${screen.id}/wheelchair`).set(as('asha')).send({ seatIds: [] }).expect(403);
+  await request(app).post('/api/bookings').set(as('asha')).send({ showId: show.id, seatIds: [a1.id] }).expect(201);
+  await setSpaces().expect(200);
+  expect(await spaces()).toEqual([]);
+});

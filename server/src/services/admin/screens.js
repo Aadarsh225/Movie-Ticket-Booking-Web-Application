@@ -11,7 +11,7 @@ const toSeats = (screenId, rows) => rows.flatMap(({ row, category, numbers }) =>
 export async function getScreen(db, id) {
   const screen = await db.query.screens.findFirst({
     where: eq(screens.id, id),
-    with: { cinema: true, seats: { columns: { id: true, row: true, number: true, category: true, outOfOrder: true }, orderBy: [sql`length(${seats.row})`, asc(seats.row), asc(seats.number)] } },
+    with: { cinema: true, seats: { columns: { id: true, row: true, number: true, category: true, outOfOrder: true, wheelchair: true }, orderBy: [sql`length(${seats.row})`, asc(seats.row), asc(seats.number)] } },
   });
   if (!screen) throw notFound();
   const show = await db.query.shows.findFirst({ where: eq(shows.screenId, id), columns: { id: true } });
@@ -29,15 +29,15 @@ const soldOutOfOrder = (db, screenId) =>
     .where(and(eq(seats.screenId, screenId), seats.outOfOrder, gt(bookings.startsAt, new Date()), or(isNull(seatHolds.heldUntil), gt(seatHolds.heldUntil, new Date()))))
     .orderBy(asc(bookings.startsAt), asc(bookingSeats.label));
 
-// The list replaces the earlier one. Tickets already sold stay valid.
-export async function setOutOfOrder(db, id, seatIds) {
+// Sets one yes or no column of the seats, 'outOfOrder' or 'wheelchair'. The list replaces the earlier one. Tickets already sold stay valid.
+export async function markSeats(db, id, column, seatIds) {
   await db.transaction(async (tx) => {
     const chosen = inArray(seats.id, seatIds);
     if ((await tx.$count(seats, and(eq(seats.screenId, id), chosen))) !== seatIds.length) throw new HttpError(400, 'INVALID_SEATS', 'Some of these seats do not belong to this screen.');
     await tx
       .update(seats)
-      .set({ outOfOrder: chosen })
-      .where(and(eq(seats.screenId, id), sql`${seats.outOfOrder} <> (${chosen})`));
+      .set({ [column]: chosen })
+      .where(and(eq(seats.screenId, id), sql`${seats[column]} <> (${chosen})`));
   });
   return getScreen(db, id);
 }

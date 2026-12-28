@@ -16,6 +16,7 @@ export const actions = {
   'PATCH /screens/:id': 'Changed a screen',
   'PUT /screens/:id/layout': 'Changed the seats of a screen',
   'PUT /screens/:id/out-of-order': 'Changed which seats are out of order',
+  'PUT /screens/:id/wheelchair': 'Changed the wheelchair spaces of a screen',
   'DELETE /screens/:id': removal('screen', 'Closed'),
   'POST /shows': 'Added a showtime',
   'POST /shows/repeat': 'Repeated a day of showtimes',

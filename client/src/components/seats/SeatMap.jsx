@@ -17,6 +17,16 @@ function neighbour(rows, seat, [down, across]) {
   return rows[rowIndex + down]?.toSorted((a, b) => Math.abs(a.number - seat.number) - Math.abs(b.number - seat.number))[0];
 }
 
+// The seat keeps its number in the spoken name and in the list of chosen seats.
+function WheelchairIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-5">
+      <circle cx="10" cy="3.5" r="1.5" fill="currentColor" />
+      <path d="M10 8v6h5.5l2.5 5.5M10 10.5h4.5M7 11.5a5.3 5.3 0 1 0 7.5 6.5" />
+    </svg>
+  );
+}
+
 function Seat({ seat, price, selected, ...props }) {
   const { label, seat: border } = categories[seat.category];
   const look = !seat.available
@@ -28,15 +38,15 @@ function Seat({ seat, price, selected, ...props }) {
   return (
     <button
       type="button"
-      id={`seat-${seat.id}`}
+      data-seat={seat.id}
       style={{ gridColumn: seat.number }}
-      aria-label={[seatLabel(seat), label, seat.available ? price && formatPrice(price) : 'taken'].filter(Boolean).join(', ')}
+      aria-label={[seatLabel(seat), label, seat.wheelchair && 'wheelchair space', seat.available ? price && formatPrice(price) : 'taken'].filter(Boolean).join(', ')}
       aria-pressed={selected}
       aria-disabled={!seat.available}
-      className={`size-9 rounded-t-lg rounded-b-sm border-2 text-sm ${look}`}
+      className={`flex size-9 items-center justify-center rounded-t-lg rounded-b-sm border-2 text-sm ${look}`}
       {...props}
     >
-      {seat.available ? seat.number : '×'}
+      {!seat.available ? '×' : seat.wheelchair ? <WheelchairIcon /> : seat.number}
     </button>
   );
 }
@@ -53,7 +63,7 @@ export default function SeatMap({ seats, prices = {}, selectedIds, onToggle }) {
     if (!moves[event.key]) return;
     event.preventDefault();
     const next = neighbour(rows, seat, moves[event.key]);
-    if (next) map.current.querySelector(`#seat-${CSS.escape(next.id)}`).focus();
+    if (next) map.current.querySelector(`[data-seat="${CSS.escape(next.id)}"]`).focus();
   }
 
   return (
@@ -98,6 +108,14 @@ export function SeatLegend({ seats, prices }) {
           {categories[category].label} {formatPrice(prices[category])}
         </li>
       ))}
+      {seats.some((seat) => seat.wheelchair) && (
+        <li className="flex items-center gap-2">
+          <span aria-hidden="true">
+            <WheelchairIcon />
+          </span>
+          Wheelchair space
+        </li>
+      )}
       <li className="flex items-center gap-2">
         <span aria-hidden="true" className="size-5 rounded-t-md rounded-b-sm border-2 border-screen bg-curtain" />
         Your choice

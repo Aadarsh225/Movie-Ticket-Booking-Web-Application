@@ -102,6 +102,8 @@ export const seats = pgTable(
     category: seatCategory().notNull().default('standard'),
     // A broken seat stays in the plan, but nobody can book it.
     outOfOrder: boolean().notNull().default(false),
+    // Room for a wheelchair instead of a fixed seat. Anyone can book it, but the site never suggests it.
+    wheelchair: boolean().notNull().default(false),
     ...timestamps,
   },
   (table) => [
