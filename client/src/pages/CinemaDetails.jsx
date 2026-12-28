@@ -10,6 +10,7 @@ import { facilities } from '../lib/facilities.js';
 import { formatLanguage, formatRuntime } from '../lib/format.js';
 import { groupBy } from '../lib/groupBy.js';
 import { useApi } from '../lib/useApi.js';
+import { useFavourites } from '../lib/useFavourites.js';
 
 function Films({ shows }) {
   return (
@@ -34,6 +35,15 @@ function Films({ shows }) {
         );
       })}
     </ul>
+  );
+}
+
+function FavouriteButton({ id }) {
+  const [favourites, toggle] = useFavourites();
+  return (
+    <Button variant="secondary" onClick={() => toggle(id)}>
+      {favourites.includes(id) ? 'Remove from favourites' : 'Add to favourites'}
+    </Button>
   );
 }
 
@@ -76,6 +86,9 @@ export default function CinemaDetails() {
           ))}
         </ul>
       )}
+      <div className="mt-5">
+        <FavouriteButton id={cinema.id} />
+      </div>
       <div className="mt-8">
         {cinema.shows.length === 0 ? (
           <p className="rounded-lg bg-midnight px-5 py-8 text-haze">No showtimes are open for booking here yet. Check back soon.</p>

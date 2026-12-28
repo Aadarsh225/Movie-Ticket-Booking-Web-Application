@@ -5,10 +5,12 @@ import { EmptyState, ErrorState } from '../components/ui/StateMessage.jsx';
 import { facilities } from '../lib/facilities.js';
 import { useApi } from '../lib/useApi.js';
 import { cityOptions, useCity } from '../lib/useCity.js';
+import { favouritesFirst, useFavourites } from '../lib/useFavourites.js';
 
 function CinemaList({ cinemas }) {
   const [city, chooseCity] = useCity();
-  const nearby = city ? cinemas.filter((cinema) => cinema.city === city) : cinemas;
+  const [favourites] = useFavourites();
+  const nearby = favouritesFirst(city ? cinemas.filter((cinema) => cinema.city === city) : cinemas, favourites);
 
   return (
     <>
@@ -22,6 +24,7 @@ function CinemaList({ cinemas }) {
                 {cinema.name}
               </Link>
             </h2>
+            {favourites.includes(cinema.id) && <p className="font-semibold text-marquee">Favourite</p>}
             <p className="mt-1 text-haze">
               {cinema.address}, {cinema.city}
             </p>

@@ -1,7 +1,7 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { clerk } from './clerk-mock.jsx';
-import { httpError, mockApi, open, show } from './helpers.jsx';
+import { httpError, mockApi, movie, open, show } from './helpers.jsx';
 
 vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
 beforeEach(() => {
@@ -65,4 +65,39 @@ test('showtimes that are nearly or completely full say so', async () => {
   open('/cinemas/k1');
   const links = await screen.findAllByRole('link', { name: /from ₹200/ });
   expect(links.map((link) => link.textContent.match(/₹200(.*)/)[1])).toEqual(['', 'Filling fast, 20 left', 'Sold out']);
+});
+
+test('favourite cinemas come first in the list and in the showtimes of a film', async () => {
+  const at = (id, cinema) => ({ ...show, id, cinema });
+  mockApi((url) => {
+    if (url.pathname === '/cinemas') return { items: [regal, palace] };
+    if (url.pathname === '/cinemas/k2') return { ...palace, shows: [] };
+    if (url.pathname === '/movies/m1/shows') return { items: [at('s1', regal), at('s2', palace)] };
+    if (url.pathname === '/movies/m1') return movie;
+    return { items: [], total: 0, pages: 0 };
+  });
+  const router = open('/cinemas/k2');
+  await userEvent.click(await screen.findByRole('button', { name: 'Add to favourites' }));
+  expect(screen.getByRole('button', { name: 'Remove from favourites' })).toBeInTheDocument();
+  const names = (level) => screen.getAllByRole('heading', { level, name: /Regal|Palace/ }).map((heading) => heading.textContent);
+
+  await act(() => router.navigate('/cinemas'));
+  await screen.findByRole('link', { name: 'Regal' });
+  expect(names(2)).toEqual(['Palace', 'Regal']);
+  expect(screen.getAllByText('Favourite')).toHaveLength(1);
+  await act(() => router.navigate('/movies/m1'));
+  await screen.findByRole('link', { name: 'Regal' });
+  expect(names(3)).toEqual(['Palace', 'Regal']);
+
+  await act(() => router.navigate('/cinemas/k2'));
+  await userEvent.click(await screen.findByRole('button', { name: 'Remove from favourites' }));
+  expect(JSON.parse(localStorage.getItem('favourite-cinemas'))).toEqual([]);
+});
+
+test('a damaged list of favourites does not break the page', async () => {
+  localStorage.setItem('favourite-cinemas', '{broken');
+  mockApi(() => ({ items: [regal] }));
+  open('/cinemas');
+  expect(await screen.findByRole('link', { name: 'Regal' })).toBeInTheDocument();
+  expect(screen.queryByText('Favourite')).not.toBeInTheDocument();
 });

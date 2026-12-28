@@ -4,6 +4,7 @@ import { formatLanguage, timeOfDay } from '../../lib/format.js';
 import { groupBy } from '../../lib/groupBy.js';
 import { useApi } from '../../lib/useApi.js';
 import { cityOptions, useCity } from '../../lib/useCity.js';
+import { favouritesFirst, useFavourites } from '../../lib/useFavourites.js';
 import Select from '../ui/Select.jsx';
 import Skeleton from '../ui/Skeleton.jsx';
 import { ErrorState } from '../ui/StateMessage.jsx';
@@ -11,28 +12,31 @@ import ShowsByDay from './ShowsByDay.jsx';
 import ShowtimeLinks from './ShowtimeLinks.jsx';
 
 function CinemaShowtimes({ shows }) {
+  const [favourites] = useFavourites();
   return (
     <ShowsByDay shows={shows}>
-      {(dayShows) => (
-        <ul className="mt-6 space-y-4">
-          {[...groupBy(dayShows, (show) => show.cinema.id).values()].map((cinemaShows) => {
-            const { cinema } = cinemaShows[0];
-            return (
+      {(dayShows) => {
+        const byCinema = groupBy(dayShows, (show) => show.cinema.id);
+        const cinemas = [...byCinema.values()].map(([show]) => show.cinema);
+        return (
+          <ul className="mt-6 space-y-4">
+            {favouritesFirst(cinemas, favourites).map((cinema) => (
               <li key={cinema.id} className="rounded-lg bg-midnight p-5">
                 <h3 className="text-3xl">
                   <Link to={`/cinemas/${cinema.id}`} className="hover:underline">
                     {cinema.name}
                   </Link>
                 </h3>
+                {favourites.includes(cinema.id) && <p className="font-semibold text-marquee">Favourite</p>}
                 <p className="mt-1 text-haze">
                   {cinema.address}, {cinema.city}
                 </p>
-                <ShowtimeLinks shows={cinemaShows} />
+                <ShowtimeLinks shows={byCinema.get(cinema.id)} />
               </li>
-            );
-          })}
-        </ul>
-      )}
+            ))}
+          </ul>
+        );
+      }}
     </ShowsByDay>
   );
 }
