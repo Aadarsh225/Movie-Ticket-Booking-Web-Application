@@ -11,7 +11,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-const message = { id: 'q1', text: 'Is there <b>parking</b>?', answer: null, answeredAt: null, createdAt: '2027-01-10T20:00:00Z' };
+const message = { id: 'q1', topic: 'cinema', text: 'Is there <b>parking</b>?', answer: null, answeredAt: null, createdAt: '2027-01-10T20:00:00Z' };
 
 test('a customer writes about a booking, and a failure keeps the text', async () => {
   let sent = [];
@@ -20,6 +20,8 @@ test('a customer writes about a booking, and a failure keeps the text', async ()
   open('/help?booking=ABCD2345');
   expect(await screen.findByText('You have not sent any messages yet.')).toBeInTheDocument();
   const field = screen.getByLabelText('Your message');
+  expect(screen.getByLabelText('What is it about?')).toHaveDisplayValue('A booking');
+  await userEvent.selectOptions(screen.getByLabelText('What is it about?'), 'A cinema or showtime');
   await userEvent.type(field, 'Where do I park?');
   await userEvent.click(screen.getByRole('button', { name: 'Send message' }));
   expect(await screen.findByText('Please wait for a reply first.')).toBeInTheDocument();
@@ -30,7 +32,7 @@ test('a customer writes about a booking, and a failure keeps the text', async ()
     return { data: message };
   });
   await userEvent.click(screen.getByRole('button', { name: 'Send message' }));
-  expect(post).toHaveBeenLastCalledWith('/messages', { text: 'Booking ABCD2345: Where do I park?' });
+  expect(post).toHaveBeenLastCalledWith('/messages', { topic: 'cinema', text: 'Booking ABCD2345: Where do I park?' });
   expect(await screen.findByText('Is there <b>parking</b>?')).toBeInTheDocument();
   expect(field).toHaveValue('');
   expect(screen.getByText('Answered on 12 January 2027')).toBeInTheDocument();
@@ -54,4 +56,15 @@ test('staff see what is waiting and answer it', async () => {
   expect(put).toHaveBeenCalledWith('/admin/messages/q1/answer', { text: 'Yes, behind the cinema.' });
   expect(await screen.findByText('Every message is answered.')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Answer Asha Rao' })).not.toBeInTheDocument();
+});
+
+test('staff narrow the messages to a topic', async () => {
+  const get = mockAdminApi((url) => (url.searchParams.get('topic') === 'payment' ? { ...page([]), waiting: 1 } : { ...page([{ ...message, user: { name: 'Asha Rao', email: 'asha@example.com' } }]), waiting: 1 }));
+  open('/admin/messages');
+  // Once as a choice in the field and once on the message.
+  await screen.findByText('Is there <b>parking</b>?');
+  expect(screen.getAllByText('A cinema or showtime')).toHaveLength(2);
+  await userEvent.selectOptions(screen.getByLabelText('About'), 'A payment or refund');
+  expect(await screen.findByText('No message is about this.')).toBeInTheDocument();
+  expect(get.mock.calls.map(([url]) => url)).toContain('/admin/messages?topic=payment&page=1');
 });

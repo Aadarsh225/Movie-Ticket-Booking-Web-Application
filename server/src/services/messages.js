@@ -6,7 +6,7 @@ const PER_PAGE = 20;
 // Unanswered messages per customer, so that one account cannot flood the staff.
 const MAX_OPEN = 5;
 
-const view = { id: messages.id, text: messages.text, answer: messages.answer, answeredAt: messages.answeredAt, createdAt: messages.createdAt };
+const view = { id: messages.id, topic: messages.topic, text: messages.text, answer: messages.answer, answeredAt: messages.answeredAt, createdAt: messages.createdAt };
 
 export async function listOwnMessages(db, user, page) {
   const where = eq(messages.userId, user.id);
@@ -17,28 +17,31 @@ export async function listOwnMessages(db, user, page) {
   return { items, page, pages: Math.ceil(total / PER_PAGE), total };
 }
 
-export function sendMessage(db, user, text) {
+export function sendMessage(db, user, { topic, text }) {
   return db.transaction(async (tx) => {
     // Messages by one customer are counted one at a time.
     await tx.select({ id: users.id }).from(users).where(eq(users.id, user.id)).for('update');
     const open = await tx.$count(messages, and(eq(messages.userId, user.id), isNull(messages.answeredAt)));
     if (open >= MAX_OPEN) throw new HttpError(409, 'TOO_MANY_MESSAGES', `You have ${MAX_OPEN} messages without an answer. Please wait for a reply first.`);
-    const [message] = await tx.insert(messages).values({ userId: user.id, text }).returning(view);
+    const [message] = await tx.insert(messages).values({ userId: user.id, topic, text }).returning(view);
     return message;
   });
 }
 
 // Messages that wait for an answer come first, the oldest at the top; then the latest answers.
-export async function listMessages(db, page) {
+// `waiting` counts every topic.
+export async function listMessages(db, { page, topic }) {
+  const where = topic && eq(messages.topic, topic);
   const [items, [{ total }], waiting] = await Promise.all([
     db
       .select({ ...view, user: { name: users.name, email: users.email } })
       .from(messages)
       .innerJoin(users, eq(users.id, messages.userId))
+      .where(where)
       .orderBy(desc(isNull(messages.answeredAt)), desc(messages.answeredAt), asc(messages.createdAt), messages.id)
       .limit(PER_PAGE)
       .offset((page - 1) * PER_PAGE),
-    db.select({ total: count() }).from(messages),
+    db.select({ total: count() }).from(messages).where(where),
     db.$count(messages, isNull(messages.answeredAt)),
   ]);
   return { items, page, pages: Math.ceil(total / PER_PAGE), total, waiting };

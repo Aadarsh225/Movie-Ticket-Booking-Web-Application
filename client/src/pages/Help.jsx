@@ -3,22 +3,24 @@ import { Link, useLocation, useSearchParams } from 'react-router';
 import Button from '../components/ui/Button.jsx';
 import Input from '../components/ui/Input.jsx';
 import Pagination from '../components/ui/Pagination.jsx';
+import Select from '../components/ui/Select.jsx';
 import Skeleton from '../components/ui/Skeleton.jsx';
 import { ErrorState } from '../components/ui/StateMessage.jsx';
 import { useToast } from '../context/toast-context.js';
 import { useUser } from '../context/user-context.js';
 import { api, fieldError } from '../lib/api.js';
 import { formatReleaseDate, indianDate } from '../lib/format.js';
+import { topics } from '../lib/topics.js';
 import { useApi } from '../lib/useApi.js';
 import { useSubmit } from '../lib/useSubmit.js';
 
-function MessageForm({ start, onSent }) {
+function MessageForm({ topic, start, onSent }) {
   const { busy, error, submit } = useSubmit();
 
   async function send(event) {
     event.preventDefault();
     const form = event.currentTarget;
-    const sent = await submit(() => api.post('/messages', { text: new FormData(form).get('text') }));
+    const sent = await submit(() => api.post('/messages', Object.fromEntries(new FormData(form))));
     if (!sent) return;
     form.elements.text.value = '';
     onSent();
@@ -26,6 +28,7 @@ function MessageForm({ start, onSent }) {
 
   return (
     <form onSubmit={send} className="mt-8 space-y-4">
+      <Select label="What is it about?" name="topic" options={Object.entries(topics)} defaultValue={topic} className="max-w-xs" />
       <Input label="Your message" name="text" multiline rows={5} required maxLength={2000} defaultValue={start} hint="Say which cinema, film or booking it is about." error={fieldError(error, 'text') ?? error?.message} />
       <Button type="submit" loading={busy}>
         Send message
@@ -76,7 +79,7 @@ function Contact() {
 
   return (
     <>
-      <MessageForm start={booking ? `Booking ${booking}: ` : ''} onSent={finish} />
+      <MessageForm topic={booking ? 'booking' : 'other'} start={booking ? `Booking ${booking}: ` : ''} onSent={finish} />
       <h2 className="mt-14 mb-4 text-3xl">Your messages</h2>
       {loading && <Skeleton className="h-32" />}
       {error && <ErrorState message={error.message} onRetry={reload} />}

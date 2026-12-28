@@ -48,7 +48,7 @@ test('messages are private, and open ones come first for staff', async () => {
   await write('Third').expect(201);
   expect((await own('ravi')).map((message) => message.text)).toEqual(['Second']);
   expect((await own('asha')).map((message) => message.text)).toEqual(['Third', 'First']);
-  expect(Object.keys((await own('ravi'))[0]).sort()).toEqual(['answer', 'answeredAt', 'createdAt', 'id', 'text']);
+  expect(Object.keys((await own('ravi'))[0]).sort()).toEqual(['answer', 'answeredAt', 'createdAt', 'id', 'text', 'topic']);
   expect((await admin('get', '/messages')).body.items.map((message) => message.text)).toEqual(['Second', 'Third', 'First']);
   await request(app).get('/api/admin/messages').set(as('asha')).expect(403);
   await request(app).put(`/api/admin/messages/${first.id}/answer`).set(as('asha')).send({ text: 'Hi' }).expect(403);
@@ -74,4 +74,14 @@ test('an answer that could not be sent is tried again', async () => {
   expect(await emails.sendDue()).toBe(0);
   expect(mailer.send).toHaveBeenCalledTimes(2);
   log.mockRestore();
+});
+
+test('staff can narrow the messages to a topic, and one without a topic is about something else', async () => {
+  await write('Hello').expect(201);
+  await request(app).post('/api/messages').set(as('ravi')).send({ text: 'Where is my money?', topic: 'payment' }).expect(201);
+  await request(app).post('/api/messages').set(as('ravi')).send({ text: 'Hi', topic: 'weather' }).expect(400);
+  const { body } = await admin('get', '/messages?topic=payment').expect(200);
+  expect(body).toMatchObject({ total: 1, waiting: 2, items: [{ text: 'Where is my money?', topic: 'payment' }] });
+  expect((await admin('get', '/messages?topic=other')).body.items.map((message) => message.text)).toEqual(['Hello']);
+  await admin('get', '/messages?topic=weather').expect(400);
 });

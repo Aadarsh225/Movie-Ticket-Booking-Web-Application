@@ -157,7 +157,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T128** Reviews that give away the story stay closed. *Check: the reply of the cinema too; the keyboard opens them.*
 - [x] **T129** How much of each snack was sold. *Check: only bookings that were paid and not cancelled.*
 - [x] **T130** Find films by length. *Check: exactly 90 and 120 minutes; works with the other filters.*
-- [ ] **T131** Topics for help messages. *Check: staff can narrow the list; older messages keep working.*
+- [x] **T131** Topics for help messages. *Check: staff can narrow the list; older messages keep working.*
 - [ ] **T132** Message about one cinema. *Check: seen before choosing seats there, and nowhere else.*
 
 ## Phase 12: Testing and security

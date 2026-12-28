@@ -407,6 +407,8 @@ export const seatAlerts = pgTable(
   (table) => [primaryKey({ columns: [table.userId, table.showId] }), index().on(table.showId)],
 );
 
+export const messageTopic = pgEnum('message_topic', ['booking', 'payment', 'cinema', 'other']);
+
 // Questions from customers, each with at most one answer from staff.
 export const messages = pgTable(
   'messages',
@@ -415,6 +417,7 @@ export const messages = pgTable(
     userId: uuid()
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
+    topic: messageTopic().notNull().default('other'),
     text: text().notNull(),
     answer: text(),
     answeredAt: instant(),

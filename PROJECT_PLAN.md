@@ -116,7 +116,7 @@ Schema changes are made only through committed migrations.
 | bookings | reference, user, show, total, discount, promo_code, status, expires_at, checked_in_at, times of emails sent, movie and cinema snapshot | unique reference; indexes on user + created_at, status + expires_at |
 | booking_seats | booking, seat, label, category, price | primary key booking + seat |
 | payments | booking, order_id, payment_id, amount, status, refund_id | unique order_id and payment_id |
-| messages | user, text, answer, answered_at, answer_sent_at | index on user + created_at |
+| messages | user, topic, text, answer, answered_at, answer_sent_at | index on user + created_at |
 | notice | text, last_day | at most one row |
 | questions | question, answer | |
 | activity | user, action, subject | index on created_at |

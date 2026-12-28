@@ -5,9 +5,11 @@ import Button from '../../components/ui/Button.jsx';
 import Input from '../../components/ui/Input.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import Pagination from '../../components/ui/Pagination.jsx';
+import Select from '../../components/ui/Select.jsx';
 import { useToast } from '../../context/toast-context.js';
 import { api, fieldError } from '../../lib/api.js';
 import { formatShowDay, formatShowTime } from '../../lib/format.js';
+import { topics } from '../../lib/topics.js';
 import { useApi } from '../../lib/useApi.js';
 import { useListParams } from '../../lib/useListParams.js';
 import { useSubmit } from '../../lib/useSubmit.js';
@@ -33,7 +35,7 @@ function AnswerForm({ message, onSaved }) {
 }
 
 export default function Messages() {
-  const { page, query, goTo } = useListParams([]);
+  const { values, page, query, change, goTo } = useListParams(['topic']);
   const messages = useApi(`/admin/messages?${query}`);
   const notify = useToast();
   const [chosen, setChosen] = useState(null);
@@ -46,10 +48,11 @@ export default function Messages() {
 
   return (
     <AdminPage title="Messages">
+      <Select label="About" options={[['', 'Anything'], ...Object.entries(topics)]} value={values.topic} onChange={(event) => change({ topic: event.target.value })} className="mb-6 max-w-xs" />
       <Loaded request={messages}>
         {({ items, pages, waiting }) =>
           items.length === 0 ? (
-            <p className="text-haze">No customer has written yet.</p>
+            <p className="text-haze">{values.topic ? 'No message is about this.' : 'No customer has written yet.'}</p>
           ) : (
             <>
               <p className="mb-4">{waiting === 0 ? 'Every message is answered.' : `${waiting} waiting for an answer`}</p>
@@ -59,7 +62,8 @@ export default function Messages() {
                     <p className="text-sm break-words text-haze">
                       {message.user.name}, {message.user.email}, {formatShowDay(message.createdAt)}, {formatShowTime(message.createdAt)}
                     </p>
-                    <p className="mt-2 break-words whitespace-pre-line">{message.text}</p>
+                    <p className="mt-2 font-semibold">{topics[message.topic]}</p>
+                    <p className="mt-1 break-words whitespace-pre-line">{message.text}</p>
                     {message.answer ? (
                       <p className="mt-4 border-l-4 border-marquee pl-4 break-words whitespace-pre-line">{message.answer}</p>
                     ) : (
