@@ -8,11 +8,11 @@ vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
 beforeEach(() => clerk.reset());
 afterEach(() => vi.restoreAllMocks());
 
-const review = { id: 'r1', rating: 4, text: 'Lovely <b>film</b>', author: 'Asha', createdAt: '2027-01-10T20:00:00Z' };
+const review = { id: 'r1', rating: 4, text: 'Lovely <b>film</b>', author: 'Asha', createdAt: '2027-01-10T20:00:00Z', helpful: 0 };
 
-function setUp({ role, own = { review: null, canReview: true }, items = [review], path = '/movies/m1' } = {}) {
+function setUp({ role, own, items = [review], path = '/movies/m1' } = {}) {
   clerk.state.signedIn = Boolean(role);
-  const server = { own, items };
+  const server = { own: { review: null, canReview: true, voted: [], ...own }, items };
   server.get = mockApi((url) => {
     if (url.pathname === '/me') return { id: 'u1', role };
     if (/\/(shows|similar)$/.test(url.pathname)) return { items: [] };
@@ -45,7 +45,7 @@ test('a viewer can write a review, and a failure keeps the text', async () => {
 
   put.mockImplementation(async () => {
     server.items = [{ ...review, text: 'Great' }];
-    server.own = { canReview: true, review: { rating: 5, text: 'Great' } };
+    server.own = { canReview: true, voted: [], review: { id: 'r1', rating: 5, text: 'Great' } };
     return { data: server.own };
   });
   await userEvent.click(screen.getByRole('button', { name: 'Save review' }));
@@ -145,4 +145,37 @@ test('staff see why a review was reported, and keep or remove it', async () => {
   await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove review' }));
   expect(remove).toHaveBeenCalledWith('/admin/reviews/r2');
   expect(await screen.findByText('There are no reported reviews.')).toBeInTheDocument();
+});
+
+test('a customer marks a review as helpful and takes it back', async () => {
+  setUp({ role: 'user', own: { review: { id: 'r2', rating: 4, text: '' } }, items: [{ ...review, helpful: 2 }, { ...review, id: 'r2', author: 'Ravi', helpful: 1 }] });
+  const put = vi.spyOn(api, 'put').mockResolvedValue({ data: { helpful: 3, voted: true } });
+  const remove = vi.spyOn(api, 'delete').mockRejectedValueOnce(httpError(500, 'X', 'Broken')).mockResolvedValue({ data: { helpful: 2, voted: false } });
+  const button = await screen.findByRole('button', { name: 'Helpful (2) for the review by Asha' });
+  expect(button).toHaveAttribute('aria-pressed', 'false');
+  await userEvent.click(button);
+  expect(put).toHaveBeenCalledWith('/reviews/r1/helpful');
+  expect(button).toHaveAccessibleName('Helpful (3) for the review by Asha');
+  expect(button).toHaveAttribute('aria-pressed', 'true');
+  await userEvent.click(button);
+  expect(await screen.findByRole('alert')).toHaveTextContent('Broken');
+  expect(button).toHaveAttribute('aria-pressed', 'true');
+  await userEvent.click(button);
+  expect(remove).toHaveBeenCalledWith('/reviews/r1/helpful');
+  expect(button).toHaveAttribute('aria-pressed', 'false');
+
+  // Nobody judges their own review.
+  expect(screen.queryByRole('button', { name: /by Ravi/ })).not.toBeInTheDocument();
+  expect(screen.getByText('1 person found this helpful')).toBeInTheDocument();
+});
+
+test('visitors see how many people found a review helpful, but cannot vote', async () => {
+  setUp({ items: [{ ...review, helpful: 2 }] });
+  expect(await screen.findByText('2 people found this helpful')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /Helpful/ })).not.toBeInTheDocument();
+});
+
+test('earlier votes are shown as given', async () => {
+  setUp({ role: 'admin', own: { voted: ['r1'] }, items: [{ ...review, helpful: 1 }] });
+  expect(await screen.findByRole('button', { name: 'Helpful (1) for the review by Asha' })).toHaveAttribute('aria-pressed', 'true');
 });

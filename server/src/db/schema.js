@@ -349,6 +349,21 @@ export const reviewReports = pgTable(
   (table) => [primaryKey({ columns: [table.reviewId, table.userId] })],
 );
 
+// Customers who found a review helpful.
+export const reviewVotes = pgTable(
+  'review_votes',
+  {
+    reviewId: uuid()
+      .notNull()
+      .references(() => reviews.id, { onDelete: 'cascade' }),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: timestamps.createdAt,
+  },
+  (table) => [primaryKey({ columns: [table.reviewId, table.userId] })],
+);
+
 export const watchlist = pgTable(
   'watchlist',
   {

@@ -125,6 +125,7 @@ Schema changes are made only through committed migrations.
 | promo_codes | code, percent_off, last_day, max_uses, min_spend, is_active, is_public | unique code; 1 to 90 percent |
 | reviews | movie, user, rating, text | unique movie + user; rating 1 to 5 |
 | review_reports | review, user, reason | primary key review + user |
+| review_votes | review, user | primary key review + user |
 | watchlist | user, movie, awaits_opening | primary key user + movie |
 | seat_alerts | user, show | primary key user + show |
 
@@ -166,7 +167,7 @@ Payment statuses are `Pending`, `Paid`, `Failed` and `Refunded`. A failed attemp
 | Access | Endpoints |
 |---|---|
 | Public | `GET /api/health`, `/api/movies`, `/api/movies/:id`, `/api/movies/:id/shows`, `/api/movies/:id/similar`, `/api/movies/:id/reviews`, `/api/cinemas`, `/api/cinemas/:id`, `/api/snacks`, `/api/offers`, `/api/notice`, `/api/questions`, `/api/shows/:id`, `/api/shows/:id/seats` |
-| Signed in | `GET`, `PATCH /api/me`; `GET /api/me/films`; `POST /api/bookings`; `GET /api/bookings`, `/api/bookings/:id`; `POST /api/bookings/:id/cancel`, `/api/bookings/:id/payment`, `/api/bookings/:id/promo`; `PUT /api/bookings/:id/snacks`; `POST /api/payments/verify`; `GET`, `PUT`, `DELETE /api/movies/:id/review`; `POST /api/reviews/:id/report`; `GET`, `PUT`, `DELETE /api/shows/:id/alert`; `GET`, `POST /api/messages`; `GET /api/watchlist`; `GET`, `PUT`, `DELETE /api/watchlist/:id` |
+| Signed in | `GET`, `PATCH /api/me`; `GET /api/me/films`; `POST /api/bookings`; `GET /api/bookings`, `/api/bookings/:id`; `POST /api/bookings/:id/cancel`, `/api/bookings/:id/payment`, `/api/bookings/:id/promo`; `PUT /api/bookings/:id/snacks`; `POST /api/payments/verify`; `GET`, `PUT`, `DELETE /api/movies/:id/review`; `POST /api/reviews/:id/report`; `PUT`, `DELETE /api/reviews/:id/helpful`; `GET`, `PUT`, `DELETE /api/shows/:id/alert`; `GET`, `POST /api/messages`; `GET /api/watchlist`; `GET`, `PUT`, `DELETE /api/watchlist/:id` |
 | Admin | `/api/admin/` + `activity`, `stats`, `movies`, `tmdb`, `cinemas`, `screens`, `shows`, `bookings`, `snacks`, `messages`, `notice`, `questions`, `promos`, `reviews`, `users` |
 | Verified by signature | `POST /api/webhooks/payments`, `/api/inngest` |
 

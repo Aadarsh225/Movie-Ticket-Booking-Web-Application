@@ -32,13 +32,13 @@ const mine = async (clerkId) => (await request(app).get(`/api/movies/${movie.id}
 
 test('someone who has seen the film can review it, change the review and delete it', async () => {
   await viewer('asha');
-  expect(await mine('asha')).toEqual({ review: null, canReview: true });
+  expect(await mine('asha')).toEqual({ review: null, canReview: true, voted: [] });
   await review('asha', { rating: 4, text: ' Lovely <b>film</b> ' }).expect(200);
   await review('asha', { rating: 5, text: 'Even better the second time' }).expect(200);
   const { items, total, average } = await list();
   expect([total, average]).toEqual([1, 5]);
   // No surname, email or account id is published.
-  expect(items).toEqual([{ id: expect.any(String), rating: 5, text: 'Even better the second time', author: 'Asha', createdAt: expect.any(String) }]);
+  expect(items).toEqual([{ id: expect.any(String), rating: 5, text: 'Even better the second time', author: 'Asha', createdAt: expect.any(String), helpful: 0 }]);
   await request(app).delete(`/api/movies/${movie.id}/review`).set(as('asha')).expect(200);
   expect(await list()).toMatchObject({ items: [], total: 0, average: null });
 });
@@ -149,4 +149,31 @@ test('own and unknown reviews cannot be reported, and customers do not see the r
   await request(app).get('/api/admin/reviews').set(as('ravi')).expect(403);
   await request(app).post(`/api/admin/reviews/${id}/keep`).set(as('ravi')).expect(403);
   await send('post', '/reviews/00000000-0000-4000-8000-000000000000/keep').expect(404);
+});
+
+test('a review is helpful once per customer, and the most helpful can come first', async () => {
+  for (const [index, name] of ['asha', 'meera', 'ravi'].entries()) {
+    await viewer(name, name);
+    await review(name, { rating: 3, text: String(index) }).expect(200);
+  }
+  const [ravis, meeras, ashas] = (await list()).items;
+  const vote = (clerkId, { id }, method = 'put') => request(app)[method](`/api/reviews/${id}/helpful`).set(as(clerkId));
+
+  expect((await vote('kiran', ashas).expect(200)).body).toEqual({ helpful: 1, voted: true });
+  // Pressing twice is still one vote.
+  await Promise.all([1, 2, 3].map(() => vote('ravi', ashas).expect(200)));
+  await vote('kiran', meeras).expect(200);
+  expect((await list('?sort=helpful')).items.map(({ text, helpful }) => [text, helpful])).toEqual([
+    ['0', 2],
+    ['1', 1],
+    ['2', 0],
+  ]);
+  expect(await mine('ravi')).toMatchObject({ review: { id: ravis.id }, voted: [ashas.id] });
+  expect(await mine('asha')).toMatchObject({ review: { id: ashas.id }, voted: [] });
+
+  expect((await vote('kiran', ashas, 'delete').expect(200)).body).toEqual({ helpful: 1, voted: false });
+  expect((await vote('ravi', ravis).expect(409)).body.error.code).toBe('OWN_REVIEW');
+  await vote('ravi', { id: '00000000-0000-4000-8000-000000000000' }).expect(404);
+  await request(app).put(`/api/reviews/${ashas.id}/helpful`).expect(401);
+  await send('delete', `/reviews/${ashas.id}`).expect(200);
 });

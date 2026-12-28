@@ -1,19 +1,21 @@
 import { and, asc, count, countDistinct, desc, eq, lte, sql } from 'drizzle-orm';
 import { FOREIGN_KEY_VIOLATIONS, refuse } from '../db/errors.js';
-import { bookings, movies, reviewReports, reviews, shows, users } from '../db/schema.js';
+import { bookings, movies, reviewReports, reviews, reviewVotes, shows, users } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 
 const PER_PAGE = 10;
 
 const notFound = () => new HttpError(404, 'REVIEW_NOT_FOUND', 'This review does not exist.');
 
-const orders = { newest: [], highest: [desc(reviews.rating)], lowest: [asc(reviews.rating)] };
+const helpful = sql`(select count(*) from ${reviewVotes} where ${reviewVotes.reviewId} = ${reviews.id})`.mapWith(Number);
+
+const orders = { newest: [], helpful: [desc(helpful)], highest: [desc(reviews.rating)], lowest: [asc(reviews.rating)] };
 
 export async function listReviews(db, movieId, { page, sort }) {
   const where = eq(reviews.movieId, movieId);
   const [rows, ratings] = await Promise.all([
     db
-      .select({ id: reviews.id, rating: reviews.rating, text: reviews.text, createdAt: reviews.createdAt, name: users.name })
+      .select({ id: reviews.id, rating: reviews.rating, text: reviews.text, createdAt: reviews.createdAt, helpful, name: users.name })
       .from(reviews)
       .innerJoin(users, eq(users.id, reviews.userId))
       .where(where)
@@ -44,9 +46,18 @@ async function hasSeen(db, user, movieId) {
 
 const own = (user, movieId) => and(eq(reviews.userId, user.id), eq(reviews.movieId, movieId));
 
+// What the list of reviews, which is the same for everyone, cannot tell this customer. `voted` has the ids of the reviews they found helpful.
 export async function ownReview(db, user, movieId) {
-  const review = await db.query.reviews.findFirst({ where: own(user, movieId), columns: { rating: true, text: true } });
-  return { review: review ?? null, canReview: await hasSeen(db, user, movieId) };
+  const [review, canReview, votes] = await Promise.all([
+    db.query.reviews.findFirst({ where: own(user, movieId), columns: { id: true, rating: true, text: true } }),
+    hasSeen(db, user, movieId),
+    db
+      .select({ id: reviewVotes.reviewId })
+      .from(reviewVotes)
+      .innerJoin(reviews, eq(reviews.id, reviewVotes.reviewId))
+      .where(and(eq(reviewVotes.userId, user.id), eq(reviews.movieId, movieId))),
+  ]);
+  return { review: review ?? null, canReview, voted: votes.map(({ id }) => id) };
 }
 
 export async function saveReview(db, user, movieId, { rating, text }) {
@@ -67,17 +78,34 @@ export async function removeReview(db, id) {
   if (!review) throw notFound();
 }
 
-// One report for each customer; a second one replaces the reason.
-export async function reportReview(db, user, id, reason) {
+// Saves what a customer thinks of the review of someone else.
+async function judge(db, user, id, save) {
   const review = await db.query.reviews.findFirst({ where: eq(reviews.id, id), columns: { userId: true } });
   if (!review) throw notFound();
   if (review.userId === user.id) throw new HttpError(409, 'OWN_REVIEW', 'This is your own review. You can change or delete it above.');
+  // The review may be removed at this very moment.
+  await refuse(FOREIGN_KEY_VIOLATIONS, save, 404, 'REVIEW_NOT_FOUND', 'This review does not exist.');
+}
+
+const countVotes = (db, id) => db.$count(reviewVotes, eq(reviewVotes.reviewId, id));
+
+export async function voteHelpful(db, user, id) {
+  await judge(db, user, id, db.insert(reviewVotes).values({ reviewId: id, userId: user.id }).onConflictDoNothing());
+  return { helpful: await countVotes(db, id), voted: true };
+}
+
+export async function withdrawVote(db, user, id) {
+  await db.delete(reviewVotes).where(and(eq(reviewVotes.reviewId, id), eq(reviewVotes.userId, user.id)));
+  return { helpful: await countVotes(db, id), voted: false };
+}
+
+// One report for each customer; a second one replaces the reason.
+export async function reportReview(db, user, id, reason) {
   const save = db
     .insert(reviewReports)
     .values({ reviewId: id, userId: user.id, reason })
     .onConflictDoUpdate({ target: [reviewReports.reviewId, reviewReports.userId], set: { reason, updatedAt: new Date() } });
-  // The review may be removed at this very moment.
-  await refuse(FOREIGN_KEY_VIOLATIONS, save, 404, 'REVIEW_NOT_FOUND', 'This review does not exist.');
+  await judge(db, user, id, save);
 }
 
 // Reviews that customers reported, the most reported first.

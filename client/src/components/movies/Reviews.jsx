@@ -3,7 +3,6 @@ import { Link, useLocation } from 'react-router';
 import { useToast } from '../../context/toast-context.js';
 import { useUser } from '../../context/user-context.js';
 import { api } from '../../lib/api.js';
-import { formatReleaseDate, indianDate } from '../../lib/format.js';
 import { useApi } from '../../lib/useApi.js';
 import { useSubmit } from '../../lib/useSubmit.js';
 import Button from '../ui/Button.jsx';
@@ -14,7 +13,7 @@ import Select from '../ui/Select.jsx';
 import Skeleton from '../ui/Skeleton.jsx';
 import { ErrorState } from '../ui/StateMessage.jsx';
 import ReportReview from './ReportReview.jsx';
-import Stars from './Stars.jsx';
+import ReviewItem from './ReviewItem.jsx';
 
 // Five stars first, as people expect. The bars only repeat the numbers beside them.
 function StarCounts({ stars, total }) {
@@ -37,6 +36,7 @@ function StarCounts({ stars, total }) {
 
 const orders = [
   ['newest', 'Newest first'],
+  ['helpful', 'Most helpful first'],
   ['highest', 'Highest rating first'],
   ['lowest', 'Lowest rating first'],
 ];
@@ -105,8 +105,8 @@ function ReviewForm({ movieId, review, onChanged }) {
 }
 
 // Only for signed-in customers; shows nothing when it cannot be loaded, because the reviews matter more.
-function OwnReview({ movieId, onChanged }) {
-  const { data, reload } = useApi(`/movies/${movieId}/review`);
+function OwnReview({ movieId, onLoaded, onChanged }) {
+  const { data, reload } = useApi(`/movies/${movieId}/review`, { onData: onLoaded });
   if (!data) return null;
   if (!data.canReview) return <p className="mt-3 text-haze">You can review this film after watching it with a ticket from this site.</p>;
 
@@ -124,6 +124,7 @@ export default function Reviews({ movieId }) {
   const [totals, setTotals] = useState(null);
   const { data, error, reload } = useApi(`/movies/${movieId}/reviews?${new URLSearchParams({ sort, page })}`, { onData: setTotals });
   const { status, user } = useUser();
+  const [own, setOwn] = useState(null);
   const notify = useToast();
   const [removing, setRemoving] = useState(null);
   const [reporting, setReporting] = useState(null);
@@ -134,6 +135,8 @@ export default function Reviews({ movieId }) {
   useEffect(() => {
     if (isWanted) document.getElementById('reviews').scrollIntoView();
   }, [isWanted, data]);
+
+  const rememberVote = (id, isHelpful) => setOwn((latest) => ({ ...latest, voted: isHelpful ? [...latest.voted, id] : latest.voted.filter((other) => other !== id) }));
 
   function refresh(message) {
     notify(message);
@@ -155,7 +158,7 @@ export default function Reviews({ movieId }) {
           <StarCounts stars={totals.stars} total={totals.total} />
         </>
       )}
-      {user && <OwnReview movieId={movieId} onChanged={refresh} />}
+      {user && <OwnReview movieId={movieId} onLoaded={setOwn} onChanged={refresh} />}
       {status === 'signed-out' && (
         <p className="mt-3">
           Have you seen it?{' '}
@@ -182,24 +185,7 @@ export default function Reviews({ movieId }) {
       {data?.items.length > 0 && (
         <ul className="mt-6 max-w-2xl divide-y divide-velvet">
           {data.items.map((review) => (
-            <li key={review.id} className="py-5">
-              <p className="flex flex-wrap items-center gap-x-3">
-                <Stars rating={review.rating} />
-                <span className="font-semibold">{review.author}</span>
-                <span className="text-sm text-haze">{formatReleaseDate(indianDate(review.createdAt))}</span>
-              </p>
-              {review.text && <p className="mt-2 break-words whitespace-pre-line">{review.text}</p>}
-              {user?.role === 'user' && (
-                <Button variant="quiet" className="mt-1 -ml-5" aria-label={`Report the review by ${review.author}`} onClick={() => setReporting(review)}>
-                  Report
-                </Button>
-              )}
-              {user?.role === 'admin' && (
-                <Button variant="quiet" className="mt-1 -ml-5" aria-label={`Remove the review by ${review.author}`} onClick={() => setRemoving(review)}>
-                  Remove
-                </Button>
-              )}
-            </li>
+            <ReviewItem key={review.id} review={review} role={user?.role} own={own} onVoted={(isHelpful) => rememberVote(review.id, isHelpful)} onReport={() => setReporting(review)} onRemove={() => setRemoving(review)} />
           ))}
         </ul>
       )}
