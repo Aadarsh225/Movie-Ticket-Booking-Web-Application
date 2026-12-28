@@ -137,7 +137,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T108** Favourite cinemas. *Check: first in the cinema list and in showtimes; a damaged list breaks nothing.*
 - [x] **T109** Helpful votes on reviews. *Check: one vote per customer, never for one's own; sorted over pages.*
 - [x] **T110** Tell friends about a booking. *Check: the message never contains the booking reference.*
-- [ ] **T111** Download everything the site keeps about the customer. *Check: complete, and nothing about anyone else.*
+- [x] **T111** Download everything the site keeps about the customer. *Check: complete, and nothing about anyone else.*
 - [ ] **T112** Replies from the cinema under reviews. *Check: administrators only; gone when the review is rewritten.*
 
 ## Phase 12: Testing and security
