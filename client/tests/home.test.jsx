@@ -1,7 +1,7 @@
-import { cleanup, screen, within } from '@testing-library/react';
+import { cleanup, screen, waitForElementToBeRemoved, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { clerk } from './clerk-mock.jsx';
-import { httpError, mockApi, movie, open } from './helpers.jsx';
+import { booking, httpError, mockApi, movie, open } from './helpers.jsx';
 
 vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
 beforeEach(() => clerk.reset());
@@ -62,4 +62,26 @@ test('best sellers appear only when tickets were sold this week', async () => {
   open('/');
   await screen.findByText('No movies have been added yet.');
   expect(screen.queryByRole('region', { name: 'Best sellers this week' })).not.toBeInTheDocument();
+});
+
+test('an unpaid booking whose time runs out first is offered, and goes when the time is up', async () => {
+  clerk.state.signedIn = true;
+  let bookings = [{ ...booking, status: 'confirmed' }, { ...booking, id: 'b2', movieTitle: 'Later', secondsLeft: 300 }, { ...booking, id: 'b3', movieTitle: 'First', secondsLeft: 1 }];
+  mockApi((url) => {
+    if (url.pathname === '/me') return { id: 'u1', role: 'user' };
+    return url.pathname === '/bookings' ? list(bookings) : list([]);
+  });
+  open('/');
+  const section = await screen.findByRole('region', { name: 'Unfinished booking' });
+  expect(section).toHaveTextContent(/First, .*2 seats/);
+  expect(within(section).getByRole('link', { name: 'Finish booking' })).toHaveAttribute('href', '/bookings/b3');
+  bookings = [bookings[0]];
+  await waitForElementToBeRemoved(section);
+});
+
+test('a visitor who is not signed in is asked nothing about bookings', async () => {
+  const get = mockHome({});
+  open('/');
+  await screen.findByText('No movies have been added yet.');
+  expect(get.mock.calls.filter(([url]) => /^\/(bookings|me)/.test(url))).toEqual([]);
 });

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import Offers from '../components/bookings/Offers.jsx';
+import UnfinishedBooking from '../components/bookings/UnfinishedBooking.jsx';
 import MovieCard, { movieGrid, MovieCardsLoading } from '../components/movies/MovieCard.jsx';
 import RecentMovies from '../components/movies/RecentMovies.jsx';
 import Rating from '../components/movies/Rating.jsx';
@@ -8,6 +9,7 @@ import Button from '../components/ui/Button.jsx';
 import Input from '../components/ui/Input.jsx';
 import Skeleton from '../components/ui/Skeleton.jsx';
 import { ErrorState } from '../components/ui/StateMessage.jsx';
+import { useUser } from '../context/user-context.js';
 import { formatRuntime } from '../lib/format.js';
 import { useApi } from '../lib/useApi.js';
 
@@ -116,10 +118,12 @@ function MovieSection({ title, query, empty }) {
 }
 
 export default function Home() {
+  const { status } = useUser();
   return (
     <>
       <title>Movie Ticket Booking</title>
       <Hero />
+      {status === 'ready' && <UnfinishedBooking />}
       <Search />
       <Offers title="Offers" className="mx-auto max-w-7xl px-4 pt-14 sm:px-6" />
       <MovieSection title="Now showing" query="section=now-showing" empty="No showtimes are open for booking yet. Check back soon." />
