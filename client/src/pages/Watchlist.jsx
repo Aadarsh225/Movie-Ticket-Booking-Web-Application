@@ -1,24 +1,28 @@
-import { useSearchParams } from 'react-router';
 import MovieCard, { movieGrid, MovieCardsLoading } from '../components/movies/MovieCard.jsx';
 import Button from '../components/ui/Button.jsx';
+import Checkbox from '../components/ui/Checkbox.jsx';
 import Pagination from '../components/ui/Pagination.jsx';
 import { EmptyState, ErrorState } from '../components/ui/StateMessage.jsx';
 import { useApi } from '../lib/useApi.js';
+import { useListParams } from '../lib/useListParams.js';
 
 export default function Watchlist() {
-  const [params, setParams] = useSearchParams();
-  const page = Math.max(1, Number.parseInt(params.get('page'), 10) || 1);
-  const { data, error, loading, reload } = useApi(`/watchlist?page=${page}`);
+  const { values, page, query, change, goTo } = useListParams(['bookable']);
+  const { data, error, loading, reload } = useApi(`/watchlist?${query}`);
 
   return (
     <div className="mx-auto max-w-7xl px-4 pt-10 sm:px-6">
       <title>Watchlist | Movie Ticket Booking</title>
       <h1 className="text-5xl font-extrabold sm:text-6xl">Watchlist</h1>
       <p className="mt-3 max-w-prose text-haze">Save a film before its showtimes are out, and you get an email when booking opens.</p>
-      <div className="mt-10">
+      <div className="mt-5">
+        <Checkbox label="Only films I can book now" checked={values.bookable === 'true'} onChange={(event) => change({ bookable: event.target.checked ? 'true' : '' })} />
+      </div>
+      <div className="mt-6">
         {loading && <MovieCardsLoading count={5} />}
         {error && <ErrorState message={error.message} onRetry={reload} />}
-        {data?.items.length === 0 && (
+        {data?.items.length === 0 && values.bookable && <p className="text-haze">None of your saved films can be booked right now.</p>}
+        {data?.items.length === 0 && !values.bookable && (
           <EmptyState title="Nothing saved yet" message="Open a movie and choose “Add to watchlist” to find it here later.">
             <Button to="/movies">Browse movies</Button>
           </EmptyState>
@@ -31,7 +35,7 @@ export default function Watchlist() {
                 <MovieCard key={movie.id} movie={movie} />
               ))}
             </div>
-            <Pagination page={page} pages={data.pages} onChange={(next) => setParams({ page: next })} />
+            <Pagination page={page} pages={data.pages} onChange={goTo} />
           </>
         )}
       </div>

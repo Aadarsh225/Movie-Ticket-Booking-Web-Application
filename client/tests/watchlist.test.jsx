@@ -52,3 +52,15 @@ test('the watchlist page lists saved films or explains how to save one', async (
   await userEvent.click(screen.getByRole('link', { name: 'Watchlist' }));
   expect(await screen.findByText('Nothing saved yet')).toBeInTheDocument();
 });
+
+test('the watchlist can be narrowed to films that can be booked', async () => {
+  clerk.state.signedIn = true;
+  const get = answers({});
+  const router = open('/watchlist?page=2');
+  await userEvent.click(await screen.findByLabelText('Only films I can book now'));
+  expect(await screen.findByText('None of your saved films can be booked right now.')).toBeInTheDocument();
+  expect(router.state.location.search).toBe('?bookable=true');
+  expect(get.mock.calls.map(([url]) => url)).toContain('/watchlist?bookable=true&page=1');
+  await userEvent.click(screen.getByLabelText('Only films I can book now'));
+  expect(await screen.findByText('Nothing saved yet')).toBeInTheDocument();
+});

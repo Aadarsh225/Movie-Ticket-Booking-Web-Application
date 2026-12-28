@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeEach, expect, test } from 'vitest';
 import { movies } from '../src/db/schema.js';
-import { factories } from './factories.js';
+import { factories, inHours } from './factories.js';
 import { as, testApp } from './test-app.js';
 import { connectTestDb } from './test-db.js';
 
@@ -42,4 +42,21 @@ test('hidden films disappear until they are shown again, and cannot be added', a
   expect(await titles()).toEqual(['Now and then']);
   await call('put', `/${randomUUID()}`).expect(404);
   await request(app).get('/api/watchlist').expect(401);
+});
+
+test('the list can be narrowed to films that can be booked now', async () => {
+  const screen = await make.screen(await make.cinema());
+  const add = async (title, hours, values) => {
+    const movie = await make.movie({ title });
+    if (hours) await make.show(movie, screen, inHours(hours), values);
+    await call('put', `/${movie.id}`).expect(200);
+  };
+  await add('Open', 5);
+  await add('Begun', -1);
+  await add('Withdrawn', 10, { cancelledAt: new Date() });
+  await add('Without showtimes');
+  const { body } = await call('get', '?bookable=true').expect(200);
+  expect(body).toMatchObject({ total: 1, items: [{ title: 'Open' }] });
+  expect(await titles()).toHaveLength(4);
+  await call('get', '?bookable=yes').expect(400);
 });

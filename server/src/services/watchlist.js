@@ -7,8 +7,8 @@ const PER_PAGE = 20;
 const entry = (user, movieId) => and(eq(watchlist.userId, user.id), eq(watchlist.movieId, movieId));
 
 // Hidden films stay saved, and return if the film does.
-export async function listWatchlist(db, user, page) {
-  const where = and(eq(watchlist.userId, user.id), eq(movies.isActive, true));
+export async function listWatchlist(db, user, { page, bookable }) {
+  const where = and(eq(watchlist.userId, user.id), eq(movies.isActive, true), bookable ? hasUpcomingShow(db) : undefined);
   const [items, [{ total }]] = await Promise.all([
     db
       .select(movieSummary)
