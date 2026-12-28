@@ -1,7 +1,7 @@
-import { act, screen, within } from '@testing-library/react';
+import { act, cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { clerk } from './clerk-mock.jsx';
-import { httpError, mockApi, movie, open, show } from './helpers.jsx';
+import { httpError, mockApi, movie, open, seat, show } from './helpers.jsx';
 
 vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
 beforeEach(() => {
@@ -100,4 +100,14 @@ test('a damaged list of favourites does not break the page', async () => {
   open('/cinemas');
   expect(await screen.findByRole('link', { name: 'Regal' })).toBeInTheDocument();
   expect(screen.queryByText('Favourite')).not.toBeInTheDocument();
+});
+
+test('a message about the cinema is shown on its page and before choosing seats', async () => {
+  const cinema = { ...regal, notice: 'The lift is broken' };
+  mockApi((url) => (url.pathname.startsWith('/cinemas') ? { ...cinema, shows: [] } : url.pathname.endsWith('/seats') ? { items: [seat('A1')] } : { ...show, cinema }));
+  open('/cinemas/k1');
+  expect(await screen.findByText('The lift is broken')).toBeInTheDocument();
+  cleanup();
+  open('/shows/s1');
+  expect(await screen.findByText('The lift is broken')).toBeInTheDocument();
 });

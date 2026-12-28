@@ -74,11 +74,12 @@ test('cinemas are listed with their screens, and one can be edited', async () =>
   await userEvent.click(screen.getByRole('button', { name: 'Edit Regal' }));
   const dialog = within(screen.getByRole('dialog', { name: 'Edit cinema' }));
   fireEvent.change(dialog.getByLabelText('Name'), { target: { value: 'Regal East' } });
+  fireEvent.change(dialog.getByLabelText('Message for visitors'), { target: { value: 'The lift is broken' } });
   await userEvent.click(dialog.getByLabelText('Open for booking'));
   await userEvent.click(dialog.getByLabelText('Parking'));
   await userEvent.click(dialog.getByLabelText('Hearing loop'));
   await userEvent.click(dialog.getByRole('button', { name: 'Save cinema' }));
-  expect(patch).toHaveBeenCalledWith('/admin/cinemas/k1', { name: 'Regal East', city: 'Cuttack', address: '2 River Road', facilities: ['lift', 'hearing_loop'], isActive: false });
+  expect(patch).toHaveBeenCalledWith('/admin/cinemas/k1', { name: 'Regal East', city: 'Cuttack', address: '2 River Road', facilities: ['lift', 'hearing_loop'], notice: 'The lift is broken', isActive: false });
   expect(await screen.findByText('Regal East was saved.')).toBeInTheDocument();
 });
 

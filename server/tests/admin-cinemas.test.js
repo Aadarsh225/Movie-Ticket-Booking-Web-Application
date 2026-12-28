@@ -54,3 +54,15 @@ test('facilities are saved, seen by customers and kept when something else chang
   expect((await send('post', '/cinemas', input).expect(201)).body.facilities).toEqual([]);
   for (const facilities of [['pool'], ['lift', 'lift'], 'lift']) await send('patch', `/cinemas/${cinema.id}`, { facilities }).expect(400);
 });
+
+test('a message about a cinema is seen there and before booking, until it is removed', async () => {
+  const { body: cinema } = await send('post', '/cinemas', { ...input, notice: ' The car park is closed ' }).expect(201);
+  const show = await make.show(await make.movie(), await make.screen(cinema));
+  const seen = async () => [(await request(app).get(`/api/cinemas/${cinema.id}`)).body.notice, (await request(app).get(`/api/shows/${show.id}`)).body.cinema.notice];
+  expect(await seen()).toEqual(['The car park is closed', 'The car park is closed']);
+  await send('patch', `/cinemas/${cinema.id}`, { city: 'Puri' }).expect(200);
+  expect(await seen()).toEqual(['The car park is closed', 'The car park is closed']);
+  await send('patch', `/cinemas/${cinema.id}`, { notice: ' ' }).expect(200);
+  expect(await seen()).toEqual([null, null]);
+  await send('patch', `/cinemas/${cinema.id}`, { notice: 'x'.repeat(201) }).expect(400);
+});

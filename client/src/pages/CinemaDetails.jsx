@@ -76,6 +76,7 @@ export default function CinemaDetails() {
       <p className="mt-3 text-lg text-haze">
         {cinema.address}, {cinema.city}
       </p>
+      {cinema.notice && <p className="mt-3 max-w-prose text-lg font-semibold break-words text-marquee">{cinema.notice}</p>}
       <MapLink place={`${cinema.name}, ${cinema.address}, ${cinema.city}`} />
       {cinema.facilities.length > 0 && (
         <ul aria-label="Facilities" className="mt-3 flex flex-wrap gap-2">

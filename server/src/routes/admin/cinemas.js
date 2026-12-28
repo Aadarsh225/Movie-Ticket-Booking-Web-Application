@@ -4,7 +4,7 @@ import { facility } from '../../db/schema.js';
 import { validate } from '../../middleware/validate.js';
 import { createCinema, getCinema, listCinemas, removeCinema, updateCinema } from '../../services/admin/cinemas.js';
 import { idParams } from '../movies.js';
-import { patchOf } from './schemas.js';
+import { optionalText, patchOf } from './schemas.js';
 
 const cinemaFields = z.strictObject({
   name: z.string().trim().min(1).max(100),
@@ -14,6 +14,7 @@ const cinemaFields = z.strictObject({
     .array(z.enum(facility.enumValues))
     .refine((list) => new Set(list).size === list.length, 'A facility appears twice')
     .optional(),
+  notice: optionalText(200).optional(),
   isActive: z.boolean().optional(),
 });
 

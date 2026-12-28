@@ -72,6 +72,8 @@ export const cinemas = pgTable(
     city: text().notNull(),
     address: text().notNull(),
     facilities: facility().array().notNull().default([]),
+    // Something visitors should know now, such as a closed car park.
+    notice: text(),
     isActive: boolean().notNull().default(true),
     ...timestamps,
   },

@@ -18,7 +18,7 @@ const showDetails = {
   seatCount: sql`(select count(*) from ${seats} where ${seats.screenId} = ${screens.id} and not ${seats.outOfOrder})`.mapWith(Number),
   // Paid seats have no end time; an unpaid hold counts until its time is up.
   takenSeats: sql`(select count(*) from ${seatHolds} inner join ${seats} on ${seats.id} = ${seatHolds.seatId} where ${seatHolds.showId} = ${shows.id} and not ${seats.outOfOrder} and (${seatHolds.heldUntil} is null or ${seatHolds.heldUntil} > now()))`.mapWith(Number),
-  cinema: { id: cinemas.id, name: cinemas.name, city: cinemas.city, address: cinemas.address },
+  cinema: { id: cinemas.id, name: cinemas.name, city: cinemas.city, address: cinemas.address, notice: cinemas.notice },
 };
 
 // A show can be booked until it starts, unless it was cancelled, while its movie, screen and cinema are active.

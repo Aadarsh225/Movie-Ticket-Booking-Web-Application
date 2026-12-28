@@ -17,7 +17,7 @@ test('open cinemas are listed by city and name', async () => {
   await make.cinema({ name: 'Shut', isActive: false });
   const { body } = await request(app).get('/api/cinemas').expect(200);
   expect(body.items.map((cinema) => cinema.name)).toEqual(['Galaxy', 'Regal', 'Palace']);
-  expect(Object.keys(body.items[0]).sort()).toEqual(['address', 'city', 'facilities', 'id', 'name']);
+  expect(Object.keys(body.items[0]).sort()).toEqual(['address', 'city', 'facilities', 'id', 'name', 'notice']);
 });
 
 test('a cinema has its own bookable shows only, soonest first', async () => {
