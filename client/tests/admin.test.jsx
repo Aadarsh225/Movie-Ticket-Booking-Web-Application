@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { api } from '../src/lib/api.js';
 import { clerk } from './clerk-mock.jsx';
@@ -60,7 +60,10 @@ test('the announcement is shown on every page and can be changed', async () => {
   await userEvent.clear(field);
   await userEvent.type(field, 'Open again');
   await userEvent.click(screen.getByRole('button', { name: 'Save announcement' }));
-  expect(put).toHaveBeenCalledWith('/admin/notice', { text: 'Open again' });
+  expect(put).toHaveBeenCalledWith('/admin/notice', { text: 'Open again', lastDay: null });
+  fireEvent.change(screen.getByLabelText('Last day'), { target: { value: '2099-01-10' } });
+  await userEvent.click(screen.getByRole('button', { name: 'Save announcement' }));
+  expect(put).toHaveBeenLastCalledWith('/admin/notice', { text: 'Open again', lastDay: '2099-01-10' });
   expect(await screen.findByText('Visitors see the announcement within a minute.')).toBeInTheDocument();
 });
 

@@ -422,6 +422,8 @@ export const notice = pgTable(
   {
     id: integer().primaryKey().default(1),
     text: text().notNull(),
+    // The last Indian day it is shown; null means until somebody removes it.
+    lastDay: date({ mode: 'string' }),
   },
   (table) => [check('notice_single_row', sql`${table.id} = 1`)],
 );

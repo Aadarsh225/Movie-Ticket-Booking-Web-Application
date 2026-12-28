@@ -80,7 +80,7 @@ export default function Overview() {
         }
       </Loaded>
       <h2 className="mt-10 mb-4 text-3xl">Announcement</h2>
-      <Loaded request={notice}>{({ text }) => <NoticeForm text={text} />}</Loaded>
+      <Loaded request={notice}>{({ text, lastDay }) => <NoticeForm text={text} lastDay={lastDay} />}</Loaded>
     </AdminPage>
   );
 }
