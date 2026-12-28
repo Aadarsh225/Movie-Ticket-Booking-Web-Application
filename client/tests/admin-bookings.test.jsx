@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { api } from '../src/lib/api.js';
 import { saveFile } from '../src/lib/download.js';
 import { clerk } from './clerk-mock.jsx';
-import { booking, httpError, mockAdminApi, open, page } from './helpers.jsx';
+import { adminShow, booking, httpError, mockAdminApi, open, page } from './helpers.jsx';
 
 vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
 vi.mock('../src/lib/download.js', () => ({ saveFile: vi.fn() }));
@@ -84,4 +84,15 @@ test('staff see which seats are wheelchair spaces', async () => {
   mockAdminApi(() => page([{ ...paid, seats: [{ ...booking.seats[0], wheelchair: true }, booking.seats[1]] }]));
   open('/admin/bookings');
   expect(await screen.findByText('A10 (wheelchair space), A2')).toBeInTheDocument();
+});
+
+test('the bookings of one showtime are named, keep their filter and lead back to all', async () => {
+  const get = mockAdminApi((url) => (url.pathname.startsWith('/admin/shows/') ? adminShow : page(list)));
+  const router = open('/admin/bookings?showId=s1');
+  expect(await screen.findByText(/Sun, 10 Jan, 6:30\spm, Regal, Screen 1: 23 of 126 seats sold/)).toBeInTheDocument();
+  await userEvent.selectOptions(screen.getByLabelText('Status'), 'Confirmed');
+  expect(router.state.location.search).toBe('?status=confirmed&showId=s1');
+  expect(get.mock.calls.map(([url]) => url)).toContain('/admin/bookings?status=confirmed&showId=s1&page=1');
+  await userEvent.click(screen.getByRole('button', { name: 'Show all bookings' }));
+  expect(router.state.location.search).toBe('?status=confirmed');
 });

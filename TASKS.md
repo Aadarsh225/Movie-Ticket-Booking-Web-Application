@@ -150,7 +150,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T121** Search in My bookings. *Check: film, cinema or reference; only one's own bookings.*
 - [x] **T122** Sales of the last 7 days compared with the 7 days before. *Check: borders of both weeks; an empty week breaks nothing.*
 - [x] **T123** Notes on showtimes. *Check: seen before and after booking; not copied to other days.*
-- [ ] **T124** All bookings for one showtime, for staff. *Check: works with search, status and download.*
+- [x] **T124** All bookings for one showtime, for staff. *Check: works with search, status and download.*
 - [ ] **T125** Reminder on the home page to finish an unpaid booking. *Check: only while the seats are held; goes when the time is up.*
 - [ ] **T126** Films picked for the customer. *Check: from films seen or saved; never one already seen, nor one that cannot be booked.*
 - [ ] **T127** What each promo code brought in. *Check: only bookings that were paid and not cancelled.*

@@ -13,10 +13,10 @@ const view = { columns: bookingView.columns, with: { ...bookingView.with, user: 
 
 const newestFirst = [desc(bookings.createdAt), bookings.id];
 
-function matching(db, { q, status }) {
+function matching(db, { q, status, showId }) {
   const text = q && containsPattern(q);
   const customers = db.select({ id: users.id }).from(users).where(or(ilike(users.name, text), ilike(users.email, text)));
-  return and(status && eq(bookings.status, status), q ? or(ilike(bookings.reference, text), inArray(bookings.userId, customers)) : undefined);
+  return and(status && eq(bookings.status, status), showId && eq(bookings.showId, showId), q ? or(ilike(bookings.reference, text), inArray(bookings.userId, customers)) : undefined);
 }
 
 // The same bookings as the list, as text for a spreadsheet.

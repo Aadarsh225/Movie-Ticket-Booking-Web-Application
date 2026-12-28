@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import AdminPage from '../../components/admin/AdminPage.jsx';
 import Loaded from '../../components/admin/Loaded.jsx';
 import RepeatShowsForm from '../../components/admin/RepeatShowsForm.jsx';
@@ -86,7 +87,9 @@ export default function Shows() {
                       {show.cinema.name}, {show.screen.name}
                     </td>
                     <td className="whitespace-nowrap">
-                      {show.soldSeats} of {show.seatCount}
+                      <Link to={`/admin/bookings?showId=${show.id}`} aria-label={`${show.soldSeats} of ${show.seatCount}, bookings for ${nameOf(show)}`} className="inline-flex min-h-11 items-center font-semibold text-marquee underline underline-offset-4">
+                        {show.soldSeats} of {show.seatCount}
+                      </Link>
                     </td>
                     <td>{['standard', 'premium', 'recliner'].map((category) => formatPrice(show.prices[category])).join(', ')}</td>
                     <td>

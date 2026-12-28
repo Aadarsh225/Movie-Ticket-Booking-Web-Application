@@ -146,3 +146,17 @@ test('a wheelchair space is marked for the customer, for staff and in the downlo
   expect((await send('get', '/bookings')).body.items[0]).toMatchObject(marked);
   expect((await send('get', '/bookings/export')).text).toContain('A1 (wheelchair space)');
 });
+
+test('the bookings of one showtime can be listed, searched and downloaded', async () => {
+  const id = await book({ paid: true });
+  const other = await make.show(await make.movie({ title: 'Paper Moons' }), await make.screen(await make.cinema({ name: 'Galaxy' })), inHours(9));
+  await make.booking(await make.user({ name: 'Ravi', email: 'ravi@example.com' }), other, { movieTitle: 'Paper Moons' });
+  const list = async (query) => (await send('get', `/bookings?${query}`).expect(200)).body.items.map((item) => item.id);
+  expect(await list(`showId=${show.id}`)).toEqual([id]);
+  expect(await list(`showId=${show.id}&status=confirmed&q=asha`)).toEqual([id]);
+  expect(await list(`showId=${other.id}&q=asha`)).toEqual([]);
+  const { text } = await send('get', `/bookings/export?showId=${other.id}`).expect(200);
+  expect(text).toContain('Paper Moons');
+  expect(text).not.toContain('Night Train');
+  await send('get', '/bookings?showId=1').expect(400);
+});

@@ -76,8 +76,29 @@ function DownloadButton({ filters }) {
   );
 }
 
+// Says which showtime the list is about, with a way back to all bookings.
+function ShowFilter({ id, onClear }) {
+  const { data: show } = useApi(`/admin/shows/${encodeURIComponent(id)}`);
+  return (
+    <div className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl bg-midnight p-4">
+      <p>
+        {show ? (
+          <>
+            <strong>{show.movie.title}</strong>, {formatShowDay(show.startsAt)}, {formatShowTime(show.startsAt)}, {show.cinema.name}, {show.screen.name}: {show.soldSeats} of {show.seatCount} seats sold
+          </>
+        ) : (
+          'Bookings for one showtime'
+        )}
+      </p>
+      <Button variant="secondary" onClick={onClear}>
+        Show all bookings
+      </Button>
+    </div>
+  );
+}
+
 export default function Bookings() {
-  const { values, page, query, change, goTo } = useListParams(['q', 'status']);
+  const { values, page, query, change, goTo } = useListParams(['q', 'status', 'showId']);
   const bookings = useApi(`/admin/bookings?${query}`);
   const notify = useToast();
   const [chosen, setChosen] = useState(null);
@@ -100,6 +121,7 @@ export default function Bookings() {
 
   return (
     <AdminPage title="Bookings" actions={<DownloadButton filters={values} />}>
+      {values.showId && <ShowFilter key={values.showId} id={values.showId} onClear={() => change({ showId: '' })} />}
       <div className="flex flex-wrap items-start gap-x-4">
         <SearchForm label="Reference, name or email" value={values.q} onSearch={(q) => change({ q })} />
         <Select label="Status" value={values.status} onChange={(event) => change({ status: event.target.value })} options={statusOptions} className="mb-6" />
@@ -107,7 +129,7 @@ export default function Bookings() {
       <Loaded request={bookings}>
         {({ items, pages }) =>
           items.length === 0 ? (
-            <p className="text-haze">{values.q || values.status ? 'No booking matches these filters.' : 'There are no bookings yet.'}</p>
+            <p className="text-haze">{values.q || values.status || values.showId ? 'No booking matches these filters.' : 'There are no bookings yet.'}</p>
           ) : (
             <>
               <Table label="Bookings" columns={['Reference', 'Customer', 'Showtime', 'Seats and snacks', 'Total', 'Status', 'Change']}>

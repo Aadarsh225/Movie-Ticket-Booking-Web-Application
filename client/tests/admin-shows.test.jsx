@@ -126,3 +126,9 @@ test('a showtime is cancelled after a warning about refunds, and is then marked'
   expect(await screen.findByText('Cancelled')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /^(Cancel|Edit) Night Train/ })).not.toBeInTheDocument();
 });
+
+test('the sold seats lead to the bookings of that showtime', async () => {
+  mockAdminApi(answer);
+  open('/admin/shows');
+  expect(await screen.findByRole('link', { name: `23 of 126, bookings for ${NAME}` })).toHaveAttribute('href', '/admin/bookings?showId=s1');
+});
