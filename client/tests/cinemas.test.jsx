@@ -111,3 +111,23 @@ test('a message about the cinema is shown on its page and before choosing seats'
   open('/shows/s1');
   expect(await screen.findByText('The lift is broken')).toBeInTheDocument();
 });
+
+test('cinemas are narrowed to a facility, together with the city', async () => {
+  mockApi(() => ({ items: [regal, palace] }));
+  const router = open('/cinemas');
+  const field = await screen.findByLabelText('Facility');
+  expect([...field.options].map((option) => option.text)).toEqual(['Any facility', 'Parking', 'Wheelchair access']);
+  await userEvent.selectOptions(field, 'Parking');
+  expect(router.state.location.search).toBe('?facility=parking');
+  expect(screen.getByRole('link', { name: 'Regal' })).toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: 'Palace' })).not.toBeInTheDocument();
+  await userEvent.selectOptions(screen.getByLabelText('City'), 'Puri');
+  expect(screen.getByText('No cinema matches. Choose another city or facility.')).toBeInTheDocument();
+});
+
+test('without any facilities there is nothing to choose', async () => {
+  mockApi(() => ({ items: [palace] }));
+  open('/cinemas');
+  await screen.findByRole('link', { name: 'Palace' });
+  expect(screen.queryByLabelText('Facility')).not.toBeInTheDocument();
+});

@@ -6,16 +6,27 @@ import { facilities } from '../lib/facilities.js';
 import { useApi } from '../lib/useApi.js';
 import { cityOptions, useCity } from '../lib/useCity.js';
 import { favouritesFirst, useFavourites } from '../lib/useFavourites.js';
+import { useListParams } from '../lib/useListParams.js';
 
 function CinemaList({ cinemas }) {
   const [city, chooseCity] = useCity();
   const [favourites] = useFavourites();
-  const nearby = favouritesFirst(city ? cinemas.filter((cinema) => cinema.city === city) : cinemas, favourites);
+  const {
+    values: { facility },
+    change,
+  } = useListParams(['facility']);
+  const matching = cinemas.filter((cinema) => (!city || cinema.city === city) && (!facility || cinema.facilities.includes(facility)));
+  const nearby = favouritesFirst(matching, favourites);
+  // Only what at least one cinema has.
+  const offered = Object.entries(facilities).filter(([name]) => cinemas.some((cinema) => cinema.facilities.includes(name)));
 
   return (
     <>
-      <Select label="City" value={city} onChange={(event) => chooseCity(event.target.value)} options={cityOptions(cinemas.map((cinema) => cinema.city), city)} className="mb-8 max-w-xs" />
-      <div aria-live="polite">{nearby.length === 0 && <p className="text-haze">There is no cinema in {city}. Choose another city.</p>}</div>
+      <div className="mb-8 grid max-w-2xl gap-4 sm:grid-cols-2">
+        <Select label="City" value={city} onChange={(event) => chooseCity(event.target.value)} options={cityOptions(cinemas.map((cinema) => cinema.city), city)} />
+        {offered.length > 0 && <Select label="Facility" value={facility} onChange={(event) => change({ facility: event.target.value })} options={[['', 'Any facility'], ...offered]} />}
+      </div>
+      <div aria-live="polite">{nearby.length === 0 && <p className="text-haze">{facility ? 'No cinema matches. Choose another city or facility.' : `There is no cinema in ${city}. Choose another city.`}</p>}</div>
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {nearby.map((cinema) => (
           <li key={cinema.id} className="relative rounded-lg bg-midnight p-5 hover:bg-velvet">
