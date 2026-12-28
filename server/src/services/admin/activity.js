@@ -1,5 +1,5 @@
 import { desc, eq } from 'drizzle-orm';
-import { activity, bookings, cinemas, messages, movies, promoCodes, reviews, screens, shows, snacks, users } from '../../db/schema.js';
+import { activity, bookings, cinemas, messages, movies, promoCodes, questions, reviews, screens, shows, snacks, users } from '../../db/schema.js';
 
 const PER_PAGE = 20;
 const showTime = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
@@ -15,6 +15,7 @@ const names = {
   snacks: nameIn(snacks, snacks.name),
   promos: nameIn(promoCodes, promoCodes.code),
   users: nameIn(users, users.name),
+  questions: nameIn(questions, questions.question),
   screens: async (db, id) => {
     const rows = await db.select({ cinema: cinemas.name, screen: screens.name }).from(screens).innerJoin(cinemas, eq(cinemas.id, screens.cinemaId)).where(eq(screens.id, id));
     return rows.map(({ cinema, screen }) => ({ name: `${cinema}, ${screen}` }));

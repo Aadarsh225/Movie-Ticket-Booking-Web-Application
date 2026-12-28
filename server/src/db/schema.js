@@ -427,3 +427,11 @@ export const screenRelations = relations(screens, ({ one, many }) => ({
   seats: many(seats),
 }));
 export const seatRelations = relations(seats, ({ one }) => ({ screen: one(screens, { fields: [seats.screenId], references: [screens.id] }) }));
+
+// Common questions with their answers, written by staff for every visitor.
+export const questions = pgTable('questions', {
+  id: id(),
+  question: text().notNull(),
+  answer: text().notNull(),
+  ...timestamps,
+});

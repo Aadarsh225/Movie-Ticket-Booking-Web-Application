@@ -15,7 +15,7 @@ const message = { id: 'q1', text: 'Is there <b>parking</b>?', answer: null, answ
 
 test('a customer writes about a booking, and a failure keeps the text', async () => {
   let sent = [];
-  mockApi((url) => (url.pathname === '/me' ? { id: 'u1', role: 'user' } : page(sent)));
+  mockApi((url) => ({ '/me': { id: 'u1', role: 'user' }, '/questions': { items: [] } })[url.pathname] ?? page(sent));
   const post = vi.spyOn(api, 'post').mockRejectedValueOnce(httpError(409, 'TOO_MANY_MESSAGES', 'Please wait for a reply first.'));
   open('/help?booking=ABCD2345');
   expect(await screen.findByText('You have not sent any messages yet.')).toBeInTheDocument();

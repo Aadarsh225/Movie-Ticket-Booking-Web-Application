@@ -118,6 +118,7 @@ Schema changes are made only through committed migrations.
 | payments | booking, order_id, payment_id, amount, status, refund_id | unique order_id and payment_id |
 | messages | user, text, answer, answered_at, answer_sent_at | index on user + created_at |
 | notice | text | at most one row |
+| questions | question, answer | |
 | activity | user, action, subject | index on created_at |
 | snacks | name, price, is_active | unique name |
 | booking_snacks | booking, snack, name, price, quantity | primary key booking + snack; 1 to 10 of each |
@@ -163,9 +164,9 @@ Payment statuses are `Pending`, `Paid`, `Failed` and `Refunded`. A failed attemp
 
 | Access | Endpoints |
 |---|---|
-| Public | `GET /api/health`, `/api/movies`, `/api/movies/:id`, `/api/movies/:id/shows`, `/api/movies/:id/similar`, `/api/movies/:id/reviews`, `/api/cinemas`, `/api/cinemas/:id`, `/api/snacks`, `/api/offers`, `/api/notice`, `/api/shows/:id`, `/api/shows/:id/seats` |
+| Public | `GET /api/health`, `/api/movies`, `/api/movies/:id`, `/api/movies/:id/shows`, `/api/movies/:id/similar`, `/api/movies/:id/reviews`, `/api/cinemas`, `/api/cinemas/:id`, `/api/snacks`, `/api/offers`, `/api/notice`, `/api/questions`, `/api/shows/:id`, `/api/shows/:id/seats` |
 | Signed in | `GET`, `PATCH /api/me`; `POST /api/bookings`; `GET /api/bookings`, `/api/bookings/:id`; `POST /api/bookings/:id/cancel`, `/api/bookings/:id/payment`, `/api/bookings/:id/promo`; `PUT /api/bookings/:id/snacks`; `POST /api/payments/verify`; `GET`, `PUT`, `DELETE /api/movies/:id/review`; `GET`, `PUT`, `DELETE /api/shows/:id/alert`; `GET`, `POST /api/messages`; `GET /api/watchlist`; `GET`, `PUT`, `DELETE /api/watchlist/:id` |
-| Admin | `/api/admin/` + `activity`, `stats`, `movies`, `tmdb`, `cinemas`, `screens`, `shows`, `bookings`, `snacks`, `messages`, `notice`, `promos`, `reviews`, `users` |
+| Admin | `/api/admin/` + `activity`, `stats`, `movies`, `tmdb`, `cinemas`, `screens`, `shows`, `bookings`, `snacks`, `messages`, `notice`, `questions`, `promos`, `reviews`, `users` |
 | Verified by signature | `POST /api/webhooks/payments`, `/api/inngest` |
 
 Errors always have the form `{ "error": { "code", "message", "details" } }`.

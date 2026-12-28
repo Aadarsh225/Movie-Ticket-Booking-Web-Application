@@ -9,6 +9,7 @@ const links = [
   { to: '/admin/day', label: 'Day plan' },
   { to: '/admin/bookings', label: 'Bookings' },
   { to: '/admin/messages', label: 'Messages' },
+  { to: '/admin/questions', label: 'Common questions' },
   { to: '/admin/snacks', label: 'Snacks' },
   { to: '/admin/promos', label: 'Promo codes' },
   { to: '/admin/users', label: 'Users' },

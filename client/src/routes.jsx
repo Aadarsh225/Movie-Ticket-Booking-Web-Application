@@ -40,6 +40,7 @@ export const routes = [
               { path: 'cinemas', element: <Cinemas /> },
               { path: 'cinemas/:id', element: <CinemaDetails /> },
               { path: 'shows/:id', element: <SeatSelection /> },
+              { path: 'help', element: <Help /> },
               // Clerk adds its own steps below these addresses.
               { path: 'sign-in/*', element: <AuthPage key="sign-in" mode="sign-in" /> },
               { path: 'sign-up/*', element: <AuthPage key="sign-up" mode="sign-up" /> },
@@ -49,7 +50,6 @@ export const routes = [
                 children: [
                   { path: 'profile/*', element: <Profile /> },
                   { path: 'watchlist', element: <Watchlist /> },
-                  { path: 'help', element: <Help /> },
                   { path: 'bookings', element: <Bookings /> },
                   { path: 'bookings/:id', element: <BookingDetails /> },
                 ],
@@ -73,6 +73,7 @@ export const routes = [
                       { path: 'day', lazy: page(() => import('./pages/admin/DayPlan.jsx')) },
                       { path: 'bookings', lazy: page(() => import('./pages/admin/Bookings.jsx')) },
                       { path: 'messages', lazy: page(() => import('./pages/admin/Messages.jsx')) },
+                      { path: 'questions', lazy: page(() => import('./pages/admin/Questions.jsx')) },
                       { path: 'snacks', lazy: page(() => import('./pages/admin/Snacks.jsx')) },
                       { path: 'promos', lazy: page(() => import('./pages/admin/Promos.jsx')) },
                       { path: 'users', lazy: page(() => import('./pages/admin/Users.jsx')) },

@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import Button from '../components/ui/Button.jsx';
 import Input from '../components/ui/Input.jsx';
 import Pagination from '../components/ui/Pagination.jsx';
 import Skeleton from '../components/ui/Skeleton.jsx';
 import { ErrorState } from '../components/ui/StateMessage.jsx';
 import { useToast } from '../context/toast-context.js';
+import { useUser } from '../context/user-context.js';
 import { api, fieldError } from '../lib/api.js';
 import { formatReleaseDate, indianDate } from '../lib/format.js';
 import { useApi } from '../lib/useApi.js';
@@ -33,7 +34,34 @@ function MessageForm({ start, onSent }) {
   );
 }
 
-export default function Help() {
+function CommonQuestions() {
+  const { data, error, loading, reload } = useApi('/questions');
+  // Without any, there is nothing to say about them.
+  if (data?.items.length === 0) return null;
+  return (
+    <section aria-labelledby="questions" className="mt-10">
+      <h2 id="questions" className="mb-4 text-3xl">
+        Common questions
+      </h2>
+      {loading && <Skeleton className="h-32" />}
+      {error && <ErrorState message={error.message} onRetry={reload} />}
+      {data && (
+        <ul className="divide-y divide-velvet rounded-xl bg-midnight px-5">
+          {data.items.map(({ id, question, answer }) => (
+            <li key={id}>
+              <details>
+                <summary className="cursor-pointer py-4 text-lg font-semibold break-words">{question}</summary>
+                <p className="pb-5 break-words whitespace-pre-line">{answer}</p>
+              </details>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function Contact() {
   const [params] = useSearchParams();
   const booking = params.get('booking');
   const [page, setPage] = useState(1);
@@ -47,10 +75,7 @@ export default function Help() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 pt-10 sm:px-6">
-      <title>Help | Movie Ticket Booking</title>
-      <h1 className="text-5xl font-extrabold sm:text-6xl">Help</h1>
-      <p className="mt-3 text-haze">Ask us anything about your booking or your visit. We answer here and by email.</p>
+    <>
       <MessageForm start={booking ? `Booking ${booking}: ` : ''} onSent={finish} />
       <h2 className="mt-14 mb-4 text-3xl">Your messages</h2>
       {loading && <Skeleton className="h-32" />}
@@ -75,6 +100,30 @@ export default function Help() {
         </ul>
       )}
       {data && <Pagination page={page} pages={data.pages} onChange={setPage} />}
+    </>
+  );
+}
+
+export default function Help() {
+  const { status, error, reload } = useUser();
+  const { pathname, search } = useLocation();
+  return (
+    <div className="mx-auto max-w-3xl px-4 pt-10 sm:px-6">
+      <title>Help | Movie Ticket Booking</title>
+      <h1 className="text-5xl font-extrabold sm:text-6xl">Help</h1>
+      <CommonQuestions />
+      <h2 className="mt-14 text-3xl">Ask us</h2>
+      <p className="mt-3 text-haze">Ask us anything about your booking or your visit. We answer here and by email.</p>
+      {status === 'loading' && <Skeleton className="mt-8 h-64" />}
+      {status === 'error' && <ErrorState title="Your account could not be loaded" message={error.message} onRetry={reload} />}
+      {status === 'signed-out' && (
+        <p className="mt-4">
+          <Link to={`/sign-in?${new URLSearchParams({ redirect_url: `${window.location.origin}${pathname}${search}` })}`} className="font-semibold text-marquee underline underline-offset-4">
+            Sign in to write to us
+          </Link>
+        </p>
+      )}
+      {status === 'ready' && <Contact />}
     </div>
   );
 }
