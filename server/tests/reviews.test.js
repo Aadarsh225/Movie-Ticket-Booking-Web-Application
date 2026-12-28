@@ -215,3 +215,15 @@ test('a review can say that it gives away the story, until its writer changes th
   expect((await list()).items[0].spoiler).toBe(false);
   await review('asha', { rating: 4, text: 'Lovely', spoiler: 'yes' }).expect(400);
 });
+
+test('reviews with a chosen number of stars have their own pages, and the totals stay', async () => {
+  for (let index = 0; index < 12; index += 1) {
+    await viewer(`person${index}`);
+    await review(`person${index}`, { rating: index < 11 ? 5 : 2, text: `Text ${index}` }).expect(200);
+  }
+  expect(await list('?rating=2')).toMatchObject({ pages: 1, total: 12, stars: [0, 1, 0, 0, 11], items: [{ rating: 2, text: 'Text 11' }] });
+  const second = await list('?rating=5&page=2');
+  expect([second.pages, second.items.length]).toEqual([2, 1]);
+  expect(await list('?rating=1')).toMatchObject({ items: [], pages: 0, total: 12 });
+  await request(app).get(`/api/movies/${movie.id}/reviews?rating=6`).expect(400);
+});

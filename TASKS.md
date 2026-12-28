@@ -166,7 +166,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T137** Best rated films first. *Check: films without a rating come last.*
 - [x] **T138** Find cinemas by facility. *Check: together with the city; hidden when no cinema has any.*
 - [x] **T139** Download the revenue of each day. *Check: the same numbers as on the page.*
-- [ ] **T140** Reviews with a chosen number of stars. *Check: pages and totals stay right.*
+- [x] **T140** Reviews with a chosen number of stars. *Check: pages and totals stay right.*
 - [ ] **T141** Search in customer messages. *Check: text, answer, name or email; together with the topic.*
 - [ ] **T142** Quiet showtimes for staff. *Check: only those of the next 48 hours that can still be booked.*
 

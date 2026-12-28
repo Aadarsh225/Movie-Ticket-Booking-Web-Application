@@ -11,14 +11,15 @@ const helpful = sql`(select count(*) from ${reviewVotes} where ${reviewVotes.rev
 
 const orders = { newest: [], helpful: [desc(helpful)], highest: [desc(reviews.rating)], lowest: [asc(reviews.rating)] };
 
-export async function listReviews(db, movieId, { page, sort }) {
+// The totals are about every review, also when only those with a chosen rating are listed.
+export async function listReviews(db, movieId, { page, sort, rating: chosen }) {
   const where = eq(reviews.movieId, movieId);
   const [rows, ratings] = await Promise.all([
     db
       .select({ id: reviews.id, rating: reviews.rating, text: reviews.text, spoiler: reviews.spoiler, reply: reviews.reply, createdAt: reviews.createdAt, helpful, name: users.name })
       .from(reviews)
       .innerJoin(users, eq(users.id, reviews.userId))
-      .where(where)
+      .where(and(where, chosen && eq(reviews.rating, chosen)))
       .orderBy(...orders[sort], desc(reviews.createdAt), reviews.id)
       .limit(PER_PAGE)
       .offset((page - 1) * PER_PAGE),
@@ -30,7 +31,7 @@ export async function listReviews(db, movieId, { page, sort }) {
   const average = total ? stars.reduce((sum, number, index) => sum + number * (index + 1), 0) / total : null;
   // Strangers see a first name only.
   const items = rows.map(({ name, ...review }) => ({ ...review, author: name.trim().split(/\s+/)[0] }));
-  return { items, page, pages: Math.ceil(total / PER_PAGE), total, average, stars };
+  return { items, page, pages: Math.ceil((chosen ? stars[chosen - 1] : total) / PER_PAGE), total, average, stars };
 }
 
 // Someone has seen a film once a show they paid for has begun.

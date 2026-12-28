@@ -216,3 +216,14 @@ test('a review that gives away the story stays closed, with its reply, until the
   await userEvent.click(screen.getByText(/^Gives away the story/));
   expect(text).toBeVisible();
 });
+
+test('reviews are narrowed to a number of stars, and none is explained', async () => {
+  const { get } = setUp({ items: [review, { ...review, id: 'r2', author: 'Ravi' }] });
+  const field = await screen.findByLabelText('Reviews with');
+  get.mockImplementationOnce(async () => ({ data: { items: [], page: 1, pages: 0, total: 2, average: 4, stars: [0, 0, 0, 2, 0] } }));
+  await userEvent.selectOptions(field, '1 star (0)');
+  expect(get.mock.lastCall[0]).toBe('/movies/m1/reviews?sort=newest&rating=1&page=1');
+  expect(await screen.findByText('No review has this number of stars.')).toBeInTheDocument();
+  await userEvent.selectOptions(field, '4 stars (2)');
+  expect(await screen.findByText('Ravi')).toBeInTheDocument();
+});

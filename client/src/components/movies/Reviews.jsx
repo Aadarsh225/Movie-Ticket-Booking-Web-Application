@@ -124,9 +124,10 @@ function OwnReview({ movieId, onLoaded, onChanged }) {
 export default function Reviews({ movieId }) {
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState('newest');
+  const [rating, setRating] = useState('');
   // The totals stay in place while another page or order is loading, so the field in use does not vanish.
   const [totals, setTotals] = useState(null);
-  const { data, error, reload } = useApi(`/movies/${movieId}/reviews?${new URLSearchParams({ sort, page })}`, { onData: setTotals });
+  const { data, error, reload } = useApi(`/movies/${movieId}/reviews?${new URLSearchParams({ sort, ...(rating && { rating }), page })}`, { onData: setTotals });
   const { status, user } = useUser();
   const [own, setOwn] = useState(null);
   const notify = useToast();
@@ -190,9 +191,22 @@ export default function Reviews({ movieId }) {
           className="mt-6 max-w-xs"
         />
       )}
+      {totals?.total > 1 && (
+        <Select
+          label="Reviews with"
+          value={rating}
+          onChange={(event) => {
+            setRating(event.target.value);
+            setPage(1);
+          }}
+          options={[['', 'Any number of stars'], ...[5, 4, 3, 2, 1].map((number) => [String(number), `${number} ${number === 1 ? 'star' : 'stars'} (${totals.stars[number - 1]})`])]}
+          className="mt-4 max-w-xs"
+        />
+      )}
       {error && <ErrorState message={error.message} onRetry={reload} />}
       {!data && !error && <Skeleton className="mt-6 h-32" />}
       {data?.total === 0 && <p className="mt-3 text-haze">Nobody has reviewed this film yet.</p>}
+      {data?.total > 0 && data.items.length === 0 && <p className="mt-6 text-haze">No review has this number of stars.</p>}
       {data?.items.length > 0 && (
         <ul className="mt-6 max-w-2xl divide-y divide-velvet">
           {data.items.map((review) => (
