@@ -22,7 +22,8 @@ test('the page shows the showtime in cinema time and names every seat', async ()
   mockShow([seat('A1'), seat('A2', { category: 'premium' }), seat('A3', { available: false })]);
   open('/shows/s1');
   expect(await screen.findByText(/Sun, 10 Jan, 6:30\spm/i)).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'A1, Standard, ₹200' })).toBeInTheDocument();
+  // The name begins with the text on the seat, so that people who speak to their computer can choose it.
+  expect(screen.getByRole('button', { name: 'A1, Standard, ₹200' })).toHaveTextContent(/^A1$/);
   expect(screen.getByRole('button', { name: 'A2, Premium, ₹300.50' })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'A3, Standard, taken' })).toHaveAttribute('aria-disabled', 'true');
 });

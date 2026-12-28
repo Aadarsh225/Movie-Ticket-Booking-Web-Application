@@ -70,8 +70,9 @@ export default function LayoutEditor({ layout, onChange }) {
                         onFocus={() => setFocus([rowIndex, number])}
                         onKeyDown={(event) => move(event, rowIndex, number)}
                         onClick={() => onChange(toggleSeat(layout, row, number))}
-                        className={`size-9 rounded-t-lg rounded-b-sm border-2 text-sm ${isSeat ? `${categories[category].seat} bg-ink hover:bg-seam` : 'border-dashed border-seam/60 text-transparent hover:border-haze'}`}
+                        className={`size-9 rounded-t-lg rounded-b-sm border-2 text-xs ${isSeat ? `${categories[category].seat} bg-ink hover:bg-seam` : 'border-dashed border-seam/60 text-transparent hover:border-haze'}`}
                       >
+                        {row}
                         {number}
                       </button>
                     );

@@ -43,10 +43,10 @@ function Seat({ seat, price, selected, ...props }) {
       aria-label={[seatLabel(seat), label, seat.wheelchair && 'wheelchair space', seat.available ? price && formatPrice(price) : 'taken'].filter(Boolean).join(', ')}
       aria-pressed={selected}
       aria-disabled={!seat.available}
-      className={`flex size-9 items-center justify-center rounded-t-lg rounded-b-sm border-2 text-sm ${look}`}
+      className={`flex size-9 items-center justify-center rounded-t-lg rounded-b-sm border-2 text-xs ${look}`}
       {...props}
     >
-      {!seat.available ? '×' : seat.wheelchair ? <WheelchairIcon /> : seat.number}
+      {!seat.available ? '×' : seat.wheelchair ? <WheelchairIcon /> : seatLabel(seat)}
     </button>
   );
 }
