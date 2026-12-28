@@ -12,5 +12,7 @@ export default defineConfig({
     globals: true,
     env: { VITE_CLERK_PUBLISHABLE_KEY: 'pk_test_unit' },
     setupFiles: './tests/setup.js',
+    // Longer than one wait in tests/setup.js.
+    testTimeout: 20_000,
   },
 });

@@ -1,8 +1,8 @@
 import '@testing-library/jest-dom/vitest';
 import { configure } from '@testing-library/react';
 
-// Admin pages load on demand, which can take over the usual second the first time on a busy computer.
-configure({ asyncUtilTimeout: 4000 });
+// Admin pages load on demand, which can take several seconds the first time on a busy computer.
+configure({ asyncUtilTimeout: 10_000 });
 
 // jsdom has no modal dialog support; only the open state matters in tests.
 HTMLDialogElement.prototype.showModal ??= function showModal() {
