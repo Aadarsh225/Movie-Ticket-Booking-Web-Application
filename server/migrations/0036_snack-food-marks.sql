@@ -1,0 +1,1 @@
+ALTER TABLE "snacks" ADD COLUMN "vegetarian" boolean;

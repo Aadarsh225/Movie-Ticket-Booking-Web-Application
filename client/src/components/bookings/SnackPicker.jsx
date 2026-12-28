@@ -4,6 +4,7 @@ import { formatPrice } from '../../lib/format.js';
 import { useApi } from '../../lib/useApi.js';
 import { useSubmit } from '../../lib/useSubmit.js';
 import Select from '../ui/Select.jsx';
+import Diet from './Diet.jsx';
 
 const quantities = Array.from({ length: 11 }, (_, number) => [number, number === 0 ? 'None' : String(number)]);
 const amountsOf = (booking) => Object.fromEntries(booking.snacks.map((snack) => [snack.snackId, snack.quantity]));
@@ -38,7 +39,17 @@ export default function SnackPicker({ booking, onChanged }) {
       <p className="mt-1 text-haze">Pay now and collect them at the snack counter with your ticket.</p>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         {data.items.map((snack) => (
-          <Select key={snack.id} label={`${snack.name}, ${formatPrice(snack.price)}`} value={amounts[snack.id] ?? 0} onChange={(event) => choose(snack.id, Number(event.target.value))} options={quantities} />
+          <Select
+            key={snack.id}
+            label={
+              <span className="flex flex-wrap items-center gap-x-3">
+                {snack.name}, {formatPrice(snack.price)} <Diet vegetarian={snack.vegetarian} />
+              </span>
+            }
+            value={amounts[snack.id] ?? 0}
+            onChange={(event) => choose(snack.id, Number(event.target.value))}
+            options={quantities}
+          />
         ))}
       </div>
       {error && (

@@ -6,7 +6,7 @@ import { idParams } from '../movies.js';
 import { patchOf } from './schemas.js';
 
 // Whole paise, from 1 rupee to 10,000 rupees.
-const body = z.strictObject({ name: z.string().trim().min(1).max(60), price: z.number().int().min(100).max(1_000_000), isActive: z.boolean() });
+const body = z.strictObject({ name: z.string().trim().min(1).max(60), price: z.number().int().min(100).max(1_000_000), vegetarian: z.boolean().nullable().optional(), isActive: z.boolean() });
 
 // Snacks are taken off the menu instead of being deleted, because old bookings refer to them.
 export function adminSnacksRouter({ db }) {

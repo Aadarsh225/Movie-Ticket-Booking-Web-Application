@@ -49,15 +49,16 @@ test('administrators add snacks and take them off the menu', async () => {
   await userEvent.click(await screen.findByRole('button', { name: 'Add snack' }));
   fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Cola' } });
   fireEvent.change(screen.getByLabelText('Price in rupees'), { target: { value: '90.5' } });
+  await userEvent.selectOptions(screen.getByLabelText('Food mark'), 'Vegetarian');
   await userEvent.click(screen.getByRole('button', { name: 'Save snack' }));
-  expect(post).toHaveBeenCalledWith('/admin/snacks', { name: 'Cola', price: 9050, isActive: true });
+  expect(post).toHaveBeenCalledWith('/admin/snacks', { name: 'Cola', price: 9050, vegetarian: true, isActive: true });
   expect(await screen.findByText('Cola was saved.')).toBeInTheDocument();
 
   await userEvent.click(await screen.findByRole('button', { name: 'Edit Popcorn' }));
   const dialog = within(screen.getByRole('dialog', { name: 'Edit snack' }));
   await userEvent.click(dialog.getByLabelText('On the menu'));
   await userEvent.click(dialog.getByRole('button', { name: 'Save snack' }));
-  expect(patch).toHaveBeenCalledWith('/admin/snacks/n1', { name: 'Popcorn', price: 15000, isActive: false });
+  expect(patch).toHaveBeenCalledWith('/admin/snacks/n1', { name: 'Popcorn', price: 15000, vegetarian: null, isActive: false });
 });
 
 test('staff hand over the snacks once, and the row then says so', async () => {
@@ -80,4 +81,12 @@ test('removing snacks says so when the promo code goes with them', async () => {
   await userEvent.selectOptions(await screen.findByLabelText(/^Popcorn/), 'None');
   expect(await screen.findByText(/^SAVE20 was removed, because/)).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Pay ₹500.50' })).toBeInTheDocument();
+});
+
+test('food marks are part of the name of a snack, but only when they are known', async () => {
+  answer([popcorn, { ...popcorn, id: 'n2', name: 'Samosa', vegetarian: true }, { ...popcorn, id: 'n3', name: 'Chicken roll', vegetarian: false }], booking);
+  open('/bookings/b1');
+  expect(await screen.findByRole('combobox', { name: 'Samosa, ₹150 Vegetarian' })).toBeInTheDocument();
+  expect(screen.getByRole('combobox', { name: 'Chicken roll, ₹150 Not vegetarian' })).toBeInTheDocument();
+  expect(screen.getByRole('combobox', { name: 'Popcorn, ₹150' })).toBeInTheDocument();
 });

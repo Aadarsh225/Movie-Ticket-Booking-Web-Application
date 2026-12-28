@@ -129,3 +129,15 @@ test('changing seats keeps the snacks and the promo code, at current prices', as
   await db.update(bookings).set({ expiresAt: new Date(Date.now() - 1000) }).where(eq(bookings.id, last.id));
   expect(await again()).toMatchObject({ total: 20000, snacks: [] });
 });
+
+test('customers see which snacks are vegetarian, and nothing is claimed about the others', async () => {
+  await send('patch', `/snacks/${popcorn.id}`, { vegetarian: true }).expect(200);
+  // Another change leaves the mark alone.
+  await send('patch', `/snacks/${popcorn.id}`, { price: 16000 }).expect(200);
+  await send('post', '/snacks', { name: 'Chicken roll', price: 20000, isActive: true, vegetarian: false }).expect(201);
+  const marks = async () => (await request(app).get('/api/snacks').expect(200)).body.items.map(({ name, vegetarian }) => [name, vegetarian]);
+  expect(await marks()).toEqual([['Chicken roll', false], ['Cola', null], ['Popcorn', true]]);
+  await send('patch', `/snacks/${popcorn.id}`, { vegetarian: null }).expect(200);
+  expect((await marks())[2]).toEqual(['Popcorn', null]);
+  await send('patch', `/snacks/${popcorn.id}`, { vegetarian: 'yes' }).expect(400);
+});

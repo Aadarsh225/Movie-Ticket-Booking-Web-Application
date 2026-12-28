@@ -247,6 +247,8 @@ export const snacks = pgTable(
     id: id(),
     name: text().notNull().unique(),
     price: integer().notNull(),
+    // Null means that nobody has said so yet, and customers are not told anything.
+    vegetarian: boolean(),
     isActive: boolean().notNull().default(true),
     ...timestamps,
   },

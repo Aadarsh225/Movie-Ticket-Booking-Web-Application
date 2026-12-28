@@ -2,15 +2,24 @@ import { useState } from 'react';
 import AdminPage from '../../components/admin/AdminPage.jsx';
 import Loaded from '../../components/admin/Loaded.jsx';
 import Table from '../../components/admin/Table.jsx';
+import Diet from '../../components/bookings/Diet.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Checkbox from '../../components/ui/Checkbox.jsx';
 import Input from '../../components/ui/Input.jsx';
 import Modal from '../../components/ui/Modal.jsx';
+import Select from '../../components/ui/Select.jsx';
 import { useToast } from '../../context/toast-context.js';
 import { api, fieldError } from '../../lib/api.js';
 import { formatPrice } from '../../lib/format.js';
 import { useApi } from '../../lib/useApi.js';
 import { useSubmit } from '../../lib/useSubmit.js';
+
+// The values are what the server gets, as text.
+const diets = [
+  ['null', 'Not stated'],
+  ['true', 'Vegetarian'],
+  ['false', 'Not vegetarian'],
+];
 
 function SnackForm({ snack, onSaved }) {
   const { busy, error, submit } = useSubmit();
@@ -18,7 +27,7 @@ function SnackForm({ snack, onSaved }) {
   async function save(event) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const values = { name: data.get('name'), price: Math.round(Number(data.get('price')) * 100), isActive: data.has('isActive') };
+    const values = { name: data.get('name'), price: Math.round(Number(data.get('price')) * 100), vegetarian: JSON.parse(data.get('vegetarian')), isActive: data.has('isActive') };
     const saved = await submit(() => (snack.id ? api.patch(`/admin/snacks/${snack.id}`, values) : api.post('/admin/snacks', values)));
     if (saved) onSaved(saved);
   }
@@ -27,6 +36,7 @@ function SnackForm({ snack, onSaved }) {
     <form onSubmit={save} className="space-y-4">
       <Input label="Name" name="name" required maxLength={60} autoComplete="off" defaultValue={snack.name} hint="Include the size, such as Large popcorn" error={fieldError(error, 'name')} />
       <Input label="Price in rupees" type="number" name="price" required min={1} max={10000} step="0.01" defaultValue={snack.price && snack.price / 100} error={fieldError(error, 'price')} />
+      <Select label="Food mark" name="vegetarian" options={diets} defaultValue={String(snack.vegetarian ?? null)} />
       <Checkbox label="On the menu" name="isActive" defaultChecked={snack.isActive ?? true} />
       {error && (
         <p role="alert" className="text-blush">
@@ -60,11 +70,12 @@ export default function Snacks() {
           items.length === 0 ? (
             <p className="text-haze">There are no snacks yet, so customers are not offered any.</p>
           ) : (
-            <Table label="Snacks" columns={['Name', 'Price', 'On the menu', 'Change']}>
+            <Table label="Snacks" columns={['Name', 'Price', 'Food mark', 'On the menu', 'Change']}>
               {items.map((snack) => (
                 <tr key={snack.id}>
                   <td>{snack.name}</td>
                   <td>{formatPrice(snack.price)}</td>
+                  <td>{snack.vegetarian == null ? 'Not stated' : <Diet vegetarian={snack.vegetarian} />}</td>
                   <td>{snack.isActive ? 'Yes' : 'No'}</td>
                   <td>
                     <Button variant="secondary" aria-label={`Edit ${snack.name}`} onClick={() => setChosen(snack)}>

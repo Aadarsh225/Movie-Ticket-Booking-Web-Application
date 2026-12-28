@@ -120,7 +120,7 @@ Schema changes are made only through committed migrations.
 | notice | text, last_day | at most one row |
 | questions | question, answer | |
 | activity | user, action, subject | index on created_at |
-| snacks | name, price, is_active | unique name |
+| snacks | name, price, vegetarian, is_active | unique name |
 | booking_snacks | booking, snack, name, price, quantity | primary key booking + snack; 1 to 10 of each |
 | promo_codes | code, percent_off, last_day, max_uses, min_spend, first_booking, is_active, is_public | unique code; 1 to 90 percent |
 | reviews | movie, user, rating, text, reply | unique movie + user; rating 1 to 5 |

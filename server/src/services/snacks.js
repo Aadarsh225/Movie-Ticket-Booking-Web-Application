@@ -5,7 +5,7 @@ import { HttpError } from '../errors.js';
 import { getBooking } from './bookings.js';
 import { lockUnpaid, setPrice, storeSnacks } from './pricing.js';
 
-const details = { id: snacks.id, name: snacks.name, price: snacks.price };
+const details = { id: snacks.id, name: snacks.name, price: snacks.price, vegetarian: snacks.vegetarian };
 
 export const listSnacks = (db) => db.select(details).from(snacks).where(eq(snacks.isActive, true)).orderBy(asc(snacks.name));
 
