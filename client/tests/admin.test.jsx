@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { api } from '../src/lib/api.js';
 import { clerk } from './clerk-mock.jsx';
@@ -14,6 +14,8 @@ afterEach(() => vi.restoreAllMocks());
 const stats = {
   total: { revenue: 1234567800, bookings: 1500, tickets: 4200 },
   today: { revenue: 50050, bookings: 1, tickets: 2 },
+  week: { revenue: 112500, bookings: 3, tickets: 4 },
+  weekBefore: { revenue: 100000, bookings: 3, tickets: 5 },
   customers: 9,
   activeMovies: 12,
   upcomingShows: 40,
@@ -72,4 +74,18 @@ test('without an announcement there is no empty bar', async () => {
   open('/admin');
   await screen.findByLabelText('Message');
   expect(screen.queryByRole('complementary', { name: 'Announcement' })).not.toBeInTheDocument();
+});
+
+test('the last 7 days are compared with the 7 days before, also when nothing was sold', async () => {
+  let shown = stats;
+  mockAdminApi((url) => (url.pathname === '/admin/reports/stats' ? shown : page([])));
+  open('/admin');
+  expect(await screen.findByText('₹1,125')).toBeInTheDocument();
+  expect(screen.getByText('13% more than in the 7 days before')).toBeInTheDocument();
+  expect(screen.getByText('20% less than in the 7 days before')).toBeInTheDocument();
+  expect(screen.getByText('The same as in the 7 days before')).toBeInTheDocument();
+  cleanup();
+  shown = { ...stats, week: { revenue: 0, bookings: 0, tickets: 0 }, weekBefore: { revenue: 0, bookings: 0, tickets: 0 } };
+  open('/admin');
+  expect(await screen.findAllByText('Also nothing in the 7 days before')).toHaveLength(3);
 });

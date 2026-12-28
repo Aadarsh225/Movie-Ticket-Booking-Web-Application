@@ -13,16 +13,23 @@ const totals = {
 
 const sales = (db, fields) => db.select({ ...fields, ...totals }).from(payments).innerJoin(bookings, eq(bookings.id, payments.bookingId));
 
+const WEEK = 7 * 24 * 60 * 60 * 1000;
+
 export async function getStats(db) {
+  // Two full weeks up to this moment, so that a day that has only begun does not look like a bad one.
+  const now = Date.now();
+  const [weekStart, weekBeforeStart] = [new Date(now - WEEK), new Date(now - 2 * WEEK)];
   const today = indianDayRange(indianDate());
-  const [[all], [day], customers, activeMovies, upcomingShows] = await Promise.all([
+  const [[all], [day], [week], [weekBefore], customers, activeMovies, upcomingShows] = await Promise.all([
     sales(db).where(earned),
     sales(db).where(and(earned, gte(bookings.confirmedAt, today.start), lt(bookings.confirmedAt, today.end))),
+    sales(db).where(and(earned, gte(bookings.confirmedAt, weekStart))),
+    sales(db).where(and(earned, gte(bookings.confirmedAt, weekBeforeStart), lt(bookings.confirmedAt, weekStart))),
     db.$count(users, eq(users.role, 'user')),
     db.$count(movies, eq(movies.isActive, true)),
     db.$count(shows, and(gt(shows.startsAt, new Date()), isNull(shows.cancelledAt))),
   ]);
-  return { total: all, today: day, customers, activeMovies, upcomingShows };
+  return { total: all, today: day, week, weekBefore, customers, activeMovies, upcomingShows };
 }
 
 // Both dates are included. Days are Indian days, counted from when the booking was confirmed.

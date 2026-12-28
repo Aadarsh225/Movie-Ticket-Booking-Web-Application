@@ -19,6 +19,20 @@ const tiles = (stats) => [
   ['Upcoming showtimes', countFormat.format(stats.upcomingShows)],
 ];
 
+const percent = new Intl.NumberFormat('en-IN', { style: 'percent' });
+
+function describeChange(now, before) {
+  if (!before) return now ? 'Nothing in the 7 days before' : 'Also nothing in the 7 days before';
+  if (now === before) return 'The same as in the 7 days before';
+  return `${percent.format(Math.abs(now - before) / before)} ${now > before ? 'more' : 'less'} than in the 7 days before`;
+}
+
+const weekTiles = [
+  ['Revenue', 'revenue', formatPrice],
+  ['Tickets sold', 'tickets', countFormat.format],
+  ['Paid bookings', 'bookings', countFormat.format],
+];
+
 export default function Overview() {
   const stats = useApi('/admin/reports/stats');
   const shows = useApi(`/admin/shows?date=${indianDate(new Date())}&limit=100`);
@@ -49,6 +63,16 @@ export default function Overview() {
                 <div key={label} className="flex flex-col-reverse justify-end">
                   <dt className="text-haze">{label}</dt>
                   <dd className="font-display text-4xl font-bold">{value}</dd>
+                </div>
+              ))}
+            </dl>
+            <h2 className="mt-10 mb-4 text-3xl">Last 7 days</h2>
+            <dl className="grid gap-6 rounded-xl bg-midnight p-6 sm:grid-cols-3">
+              {weekTiles.map(([label, field, format]) => (
+                <div key={field}>
+                  <dt className="text-haze">{label}</dt>
+                  <dd className="font-display text-4xl font-bold">{format(data.week[field])}</dd>
+                  <dd className="mt-1 text-sm">{describeChange(data.week[field], data.weekBefore[field])}</dd>
                 </div>
               ))}
             </dl>
