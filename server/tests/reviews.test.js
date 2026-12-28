@@ -85,3 +85,13 @@ test('only administrators can remove the review of someone else', async () => {
   await send('delete', `/reviews/${id}`).expect(200);
   await send('delete', `/reviews/${id}`).expect(404);
 });
+
+test('the reviews are counted by stars, over all pages', async () => {
+  expect((await list()).stars).toEqual([0, 0, 0, 0, 0]);
+  const ratings = [5, 5, 5, 5, 5, 5, 4, 4, 4, 2, 1];
+  for (const [index, rating] of ratings.entries()) {
+    await viewer(`viewer${index}`);
+    await review(`viewer${index}`, { rating, text: '' }).expect(200);
+  }
+  for (const page of [1, 2]) expect(await list(`?page=${page}`)).toMatchObject({ stars: [1, 1, 0, 3, 6], total: 11, average: 45 / 11, pages: 2 });
+});

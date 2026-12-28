@@ -17,7 +17,7 @@ function setUp({ role, own = { review: null, canReview: true }, items = [review]
     if (url.pathname === '/me') return { id: 'u1', role };
     if (/\/(shows|similar)$/.test(url.pathname)) return { items: [] };
     if (url.pathname.endsWith('/review')) return server.own;
-    if (url.pathname.endsWith('/reviews')) return { items: server.items, page: 1, pages: 1, total: server.items.length, average: server.items.length ? 4 : null };
+    if (url.pathname.endsWith('/reviews')) return { items: server.items, page: 1, pages: 1, total: server.items.length, average: server.items.length ? 4 : null, stars: [0, 0, 0, server.items.length, 0] };
     return movie;
   });
   open(path);
@@ -29,6 +29,7 @@ test('visitors read reviews as plain text and are not asked for their own', asyn
   expect(await screen.findByText('Lovely <b>film</b>')).toBeInTheDocument();
   expect(screen.getByText('4.0 out of 5 from 1 review')).toBeInTheDocument();
   expect(screen.getByRole('img', { name: '4 out of 5 stars' })).toBeInTheDocument();
+  expect(within(screen.getByRole('list', { name: 'Reviews by stars' })).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['5 stars0', '4 stars1', '3 stars0', '2 stars0', '1 star0']);
   expect(screen.queryByRole('button', { name: 'Save review' })).not.toBeInTheDocument();
   expect(get.mock.calls.some(([url]) => url.endsWith('/review'))).toBe(false);
 });

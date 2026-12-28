@@ -1,4 +1,4 @@
-import { and, avg, count, desc, eq, lte } from 'drizzle-orm';
+import { and, count, desc, eq, lte } from 'drizzle-orm';
 import { bookings, movies, reviews, shows, users } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 
@@ -6,7 +6,7 @@ const PER_PAGE = 10;
 
 export async function listReviews(db, movieId, page) {
   const where = eq(reviews.movieId, movieId);
-  const [rows, [{ total, average }]] = await Promise.all([
+  const [rows, ratings] = await Promise.all([
     db
       .select({ id: reviews.id, rating: reviews.rating, text: reviews.text, createdAt: reviews.createdAt, name: users.name })
       .from(reviews)
@@ -15,11 +15,15 @@ export async function listReviews(db, movieId, page) {
       .orderBy(desc(reviews.createdAt), reviews.id)
       .limit(PER_PAGE)
       .offset((page - 1) * PER_PAGE),
-    db.select({ total: count(), average: avg(reviews.rating).mapWith(Number) }).from(reviews).where(where),
+    db.select({ rating: reviews.rating, count: count() }).from(reviews).where(where).groupBy(reviews.rating),
   ]);
+  // How many reviews gave 1, 2, 3, 4 and 5 stars.
+  const stars = [1, 2, 3, 4, 5].map((rating) => ratings.find((row) => row.rating === rating)?.count ?? 0);
+  const total = stars.reduce((sum, number) => sum + number, 0);
+  const average = total ? stars.reduce((sum, number, index) => sum + number * (index + 1), 0) / total : null;
   // Strangers see a first name only.
   const items = rows.map(({ name, ...review }) => ({ ...review, author: name.trim().split(/\s+/)[0] }));
-  return { items, page, pages: Math.ceil(total / PER_PAGE), total, average };
+  return { items, page, pages: Math.ceil(total / PER_PAGE), total, average, stars };
 }
 
 // Someone has seen a film once a show they paid for has begun.

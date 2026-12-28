@@ -16,7 +16,7 @@ A full-stack platform for finding movies, choosing cinema seats and paying for t
 - View booking history and print a ticket with a QR code or add the show to a calendar
 - Get a confirmation email after paying, a reminder 3 hours before the show, a notice if the booking is cancelled, an email when booking opens for a film on your watchlist, one when a sold-out show has a free seat again, and one the day after the show that asks for a review; reminders and review requests can be turned off
 - Return to films you looked at recently, share a film, find similar movies on its page, and save films to a watchlist
-- Rate and review films you have watched
+- Rate and review films you have watched, and see how many people gave each number of stars
 - Ask for help and get an answer on the site and by email
 - As an administrator: announce something to every visitor, answer customer messages, manage movies, cinemas, screens, showtimes, bookings, snacks, promo codes and users, see a plan of every screen for a day, repeat a day of showtimes on the following days, cancel a showtime with refunds for everyone, take broken seats off sale, check tickets in, hand over snacks, download bookings as a spreadsheet, remove reviews, import films from TMDB, look up which administrator changed what, and see revenue and how full shows are
 

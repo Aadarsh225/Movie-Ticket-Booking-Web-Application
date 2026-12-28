@@ -125,7 +125,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T96** Promo codes with a minimum spend. *Check: refused below it, and dropped when snacks or seats are removed afterwards.*
 - [x] **T97** Activity log of administrators. *Check: every admin change is recorded with who, what and when; refused changes are not.*
 - [x] **T98** Narrow showtimes to a language and format. *Check: fields appear only when there is a choice; a pair without showtimes is explained.*
-- [ ] **T99** Star breakdown of the reviews. *Check: counts match the total and the average.*
+- [x] **T99** Star breakdown of the reviews. *Check: counts match the total and the average.*
 - [ ] **T100** Wheelchair spaces on the seat map. *Check: named for screen readers; never picked as best seats; chosen by staff only.*
 - [ ] **T101** Page about one customer for staff. *Check: administrators only; only paid bookings count as spent.*
 - [ ] **T102** Common questions written by staff. *Check: readable without signing in; only administrators change them.*

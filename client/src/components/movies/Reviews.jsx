@@ -22,6 +22,25 @@ function Stars({ rating }) {
   );
 }
 
+// Five stars first, as people expect. The bars only repeat the numbers beside them.
+function StarCounts({ stars, total }) {
+  return (
+    <ul aria-label="Reviews by stars" className="mt-4 max-w-sm space-y-1.5">
+      {[5, 4, 3, 2, 1].map((rating) => (
+        <li key={rating} className="flex items-center gap-3">
+          <span className="w-14 shrink-0 text-sm">
+            {rating} {rating === 1 ? 'star' : 'stars'}
+          </span>
+          <span aria-hidden="true" className="h-2 flex-1 overflow-hidden rounded-full bg-velvet">
+            <span className="block h-full rounded-full bg-marquee" style={{ width: `${(stars[rating - 1] / total) * 100}%` }} />
+          </span>
+          <span className="w-10 shrink-0 text-right text-sm text-haze">{stars[rating - 1]}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 // Radio buttons underneath, so the keyboard and screen readers work as usual.
 function StarPicker({ value, onChange }) {
   return (
@@ -125,9 +144,12 @@ export default function Reviews({ movieId }) {
         Reviews
       </h2>
       {data?.total > 0 && (
-        <p className="mt-3">
-          {data.average.toFixed(1)} out of 5 from {data.total} {data.total === 1 ? 'review' : 'reviews'}
-        </p>
+        <>
+          <p className="mt-3">
+            {data.average.toFixed(1)} out of 5 from {data.total} {data.total === 1 ? 'review' : 'reviews'}
+          </p>
+          <StarCounts stars={data.stars} total={data.total} />
+        </>
       )}
       {user && <OwnReview movieId={movieId} onChanged={refresh} />}
       {status === 'signed-out' && (
