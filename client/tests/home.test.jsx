@@ -85,3 +85,16 @@ test('a visitor who is not signed in is asked nothing about bookings', async () 
   await screen.findByText('No movies have been added yet.');
   expect(get.mock.calls.filter(([url]) => /^\/(bookings|me)/.test(url))).toEqual([]);
 });
+
+test('films picked for a customer appear only when there are some', async () => {
+  clerk.state.signedIn = true;
+  let picks = [other];
+  mockApi((url) => ({ '/me': { id: 'u1', role: 'user' }, '/me/picks': { items: picks } })[url.pathname] ?? list([]));
+  open('/');
+  expect(within(await screen.findByRole('region', { name: 'Picked for you' })).getByRole('link', { name: 'Salt Road' })).toHaveAttribute('href', '/movies/m2');
+  cleanup();
+  picks = [];
+  open('/');
+  await screen.findByText('No movies have been added yet.');
+  expect(screen.queryByRole('region', { name: 'Picked for you' })).not.toBeInTheDocument();
+});

@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router';
 import Offers from '../components/bookings/Offers.jsx';
 import UnfinishedBooking from '../components/bookings/UnfinishedBooking.jsx';
 import MovieCard, { movieGrid, MovieCardsLoading } from '../components/movies/MovieCard.jsx';
+import PickedForYou from '../components/movies/PickedForYou.jsx';
 import RecentMovies from '../components/movies/RecentMovies.jsx';
 import Rating from '../components/movies/Rating.jsx';
 import Button from '../components/ui/Button.jsx';
@@ -127,6 +128,7 @@ export default function Home() {
       <Search />
       <Offers title="Offers" className="mx-auto max-w-7xl px-4 pt-14 sm:px-6" />
       <MovieSection title="Now showing" query="section=now-showing" empty="No showtimes are open for booking yet. Check back soon." />
+      {status === 'ready' && <PickedForYou />}
       <RecentMovies />
       <MovieSection title="Best sellers this week" query="section=best-sellers" />
       <MovieSection title="Upcoming" query="section=upcoming&sort=soonest" empty="No upcoming releases have been announced." />

@@ -152,7 +152,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T123** Notes on showtimes. *Check: seen before and after booking; not copied to other days.*
 - [x] **T124** All bookings for one showtime, for staff. *Check: works with search, status and download.*
 - [x] **T125** Reminder on the home page to finish an unpaid booking. *Check: only while the seats are held; goes when the time is up.*
-- [ ] **T126** Films picked for the customer. *Check: from films seen or saved; never one already seen, nor one that cannot be booked.*
+- [x] **T126** Films picked for the customer. *Check: from films seen or saved; never one already seen, nor one that cannot be booked.*
 - [ ] **T127** What each promo code brought in. *Check: only bookings that were paid and not cancelled.*
 
 ## Phase 12: Testing and security
