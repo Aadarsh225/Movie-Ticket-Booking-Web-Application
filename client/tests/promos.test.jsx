@@ -30,12 +30,14 @@ test('a refused code is explained, and a good one lowers the price to pay', asyn
 });
 
 test('administrators add codes and turn them off', async () => {
-  const promo = { id: 'p1', code: 'SAVE20', percentOff: 20, lastDay: null, maxUses: 5, uses: 5, isActive: true };
-  mockAdminApi(() => ({ items: [promo, { ...promo, id: 'p2', code: 'OLD', lastDay: '2020-01-01', maxUses: null }] }));
+  const promo = { id: 'p1', code: 'SAVE20', percentOff: 20, lastDay: null, maxUses: 5, uses: 5, revenue: 160000, discount: 40000, isActive: true };
+  mockAdminApi(() => ({ items: [promo, { ...promo, id: 'p2', code: 'OLD', lastDay: '2020-01-01', maxUses: null, uses: 0, revenue: 0, discount: 0 }] }));
   const post = vi.spyOn(api, 'post').mockResolvedValue({ data: promo });
   const patch = vi.spyOn(api, 'patch').mockResolvedValue({ data: { ...promo, isActive: false } });
   open('/admin/promos');
   expect(within(await screen.findByRole('row', { name: /SAVE20/ })).getByText('Used up')).toBeInTheDocument();
+  expect(screen.getByRole('row', { name: /SAVE20/ })).toHaveTextContent('₹1,600after ₹400 off');
+  expect(screen.getByRole('row', { name: /OLD/ })).toHaveTextContent('₹0Ended');
   expect(within(screen.getByRole('row', { name: /OLD/ })).getByText('Ended')).toBeInTheDocument();
 
   await userEvent.click(screen.getByRole('button', { name: 'Add code' }));

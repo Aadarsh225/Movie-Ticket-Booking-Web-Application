@@ -85,7 +85,7 @@ export default function Promos() {
           items.length === 0 ? (
             <p className="text-haze">There are no promo codes yet.</p>
           ) : (
-            <Table label="Promo codes" columns={['Code', 'Discount', 'Last day', 'Paid bookings', 'State', 'Offer', 'Change']}>
+            <Table label="Promo codes" columns={['Code', 'Discount', 'Last day', 'Paid bookings', 'Brought in', 'State', 'Offer', 'Change']}>
               {items.map((promo) => (
                 <tr key={promo.id}>
                   <td className="tracking-wider">{promo.code}</td>
@@ -95,6 +95,10 @@ export default function Promos() {
                   </td>
                   <td className="whitespace-nowrap">{promo.lastDay ? formatReleaseDate(promo.lastDay) : 'No end'}</td>
                   <td>{promo.maxUses ? `${promo.uses} of ${promo.maxUses}` : promo.uses}</td>
+                  <td className="whitespace-nowrap">
+                    {formatPrice(promo.revenue)}
+                    {promo.discount > 0 && <span className="block text-sm text-haze">after {formatPrice(promo.discount)} off</span>}
+                  </td>
                   <td>{stateOf(promo)}</td>
                   <td>{promo.isPublic ? 'Shown to everyone' : 'Hidden'}</td>
                   <td>

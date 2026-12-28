@@ -30,9 +30,12 @@ export async function listOffers(db) {
     .orderBy(desc(promoCodes.percentOff), promoCodes.code);
 }
 
+const sumOf = (column) => sql`coalesce(sum(${column}), 0)`.mapWith(Number);
+
+// With what the paid bookings of each code brought in and what the code cost.
 export async function listPromos(db) {
   return db
-    .select({ id: promoCodes.id, code: promoCodes.code, percentOff: promoCodes.percentOff, lastDay: promoCodes.lastDay, maxUses: promoCodes.maxUses, minSpend: promoCodes.minSpend, firstBooking: promoCodes.firstBooking, isActive: promoCodes.isActive, isPublic: promoCodes.isPublic, uses: count(bookings.id) })
+    .select({ id: promoCodes.id, code: promoCodes.code, percentOff: promoCodes.percentOff, lastDay: promoCodes.lastDay, maxUses: promoCodes.maxUses, minSpend: promoCodes.minSpend, firstBooking: promoCodes.firstBooking, isActive: promoCodes.isActive, isPublic: promoCodes.isPublic, uses: count(bookings.id), revenue: sumOf(bookings.total), discount: sumOf(bookings.discount) })
     .from(promoCodes)
     .leftJoin(bookings, and(eq(bookings.promoCodeId, promoCodes.id), eq(bookings.status, 'confirmed')))
     .groupBy(promoCodes.id)

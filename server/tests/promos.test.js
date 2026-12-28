@@ -39,7 +39,10 @@ test('a code lowers the price that is charged and counted as revenue', async () 
   expect(amount).toBe(16000);
   await verify(orderId).expect(200);
   expect((await send('get', '/reports/stats')).body.total.revenue).toBe(16000);
-  expect((await send('get', '/promos')).body.items).toMatchObject([{ code: 'SAVE20', uses: 1 }]);
+  expect((await send('get', '/promos')).body.items).toMatchObject([{ code: 'SAVE20', uses: 1, revenue: 16000, discount: 3999 }]);
+  // The money goes back, so it no longer counts.
+  await post(`/bookings/${id}/cancel`, {}).expect(200);
+  expect((await send('get', '/promos')).body.items).toMatchObject([{ uses: 0, revenue: 0, discount: 0 }]);
 });
 
 test('codes replace each other and never add up', async () => {
