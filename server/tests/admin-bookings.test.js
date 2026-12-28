@@ -1,6 +1,6 @@
 import request from 'supertest';
 import { afterAll, beforeEach, expect, test, vi } from 'vitest';
-import { payments, seatHolds, shows } from '../src/db/schema.js';
+import { payments, seatHolds, seats, shows } from '../src/db/schema.js';
 import { bookingsCsv, MAX_ROWS } from '../src/services/admin/export.js';
 import { factories, inHours } from './factories.js';
 import { adminClient, as, demoGateway, testApp } from './test-app.js';
@@ -136,4 +136,13 @@ test('the download has every matching booking and cannot run formulas', async ()
 
 test('a list that is too long is refused, never cut short silently', () => {
   expect(() => bookingsCsv(Array.from({ length: MAX_ROWS + 1 }))).toThrow(/more than 10,000 bookings/);
+});
+
+test('a wheelchair space is marked for the customer, for staff and in the download', async () => {
+  const id = await book({ paid: true });
+  await db.update(seats).set({ wheelchair: true });
+  const marked = { seats: [{ label: 'A1', wheelchair: true }] };
+  expect((await request(app).get(`/api/bookings/${id}`).set(as('asha')).expect(200)).body).toMatchObject(marked);
+  expect((await send('get', '/bookings')).body.items[0]).toMatchObject(marked);
+  expect((await send('get', '/bookings/export')).text).toContain('A1 (wheelchair space)');
 });

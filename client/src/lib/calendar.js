@@ -1,3 +1,5 @@
+import { seatName } from '../components/seats/categories.js';
+
 const stamp = (instant) => new Date(instant).toISOString().replace(/[-:]|\.\d+/g, '');
 const escape = (text) => text.replace(/[\\;,]/g, '\\$&').replace(/\r?\n/g, '\\n');
 
@@ -20,7 +22,7 @@ function fold(line) {
 
 // One booked show as an iCalendar file, which every common calendar can open.
 export function calendarFile(booking, url) {
-  const seats = booking.seats.map((seat) => seat.label).join(', ');
+  const seats = booking.seats.map(seatName).join(', ');
   return [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',

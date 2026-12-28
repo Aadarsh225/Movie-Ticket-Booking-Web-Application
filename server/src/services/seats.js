@@ -4,6 +4,9 @@ import { HttpError } from '../errors.js';
 
 export const seatLabel = (seat) => `${seat.row}${seat.number}`;
 
+// For people who read a list of booked seats, such as staff at the door.
+export const seatName = ({ label, wheelchair }) => (wheelchair ? `${label} (wheelchair space)` : label);
+
 export const seatsTaken = (labels) => new HttpError(409, 'SEATS_TAKEN', `No longer available: ${labels.join(', ')}. Choose different seats.`, { seats: labels });
 
 // Call inside the transaction that creates the booking: on conflict the error undoes every hold.

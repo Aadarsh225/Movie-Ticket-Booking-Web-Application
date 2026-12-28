@@ -79,3 +79,9 @@ test('the download follows the filters, and a refusal is explained', async () =>
   expect(await screen.findByText('This list has more than 10,000 bookings.')).toBeInTheDocument();
   expect(saveFile).toHaveBeenCalledTimes(1);
 });
+
+test('staff see which seats are wheelchair spaces', async () => {
+  mockAdminApi(() => page([{ ...paid, seats: [{ ...booking.seats[0], wheelchair: true }, booking.seats[1]] }]));
+  open('/admin/bookings');
+  expect(await screen.findByText('A10 (wheelchair space), A2')).toBeInTheDocument();
+});

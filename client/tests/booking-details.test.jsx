@@ -103,3 +103,10 @@ test('a booking for a cancelled showtime says so and does not offer its seats ag
   expect(await screen.findByText('The cinema cancelled this showtime. Your payment was refunded in full.')).toBeInTheDocument();
   expect(screen.queryByRole('link', { name: 'Choose seats again' })).not.toBeInTheDocument();
 });
+
+test('a wheelchair space is named on the ticket', async () => {
+  mockApi((url) => (url.pathname === '/me' ? { id: 'u1', role: 'user' } : { ...booking, status: 'confirmed', seats: [{ ...booking.seats[0], wheelchair: true }, booking.seats[1]] }));
+  open('/bookings/b1');
+  expect(await screen.findByText('Seat A10 (wheelchair space), Premium')).toBeInTheDocument();
+  expect(screen.getByText('Seat A2, Standard')).toBeInTheDocument();
+});

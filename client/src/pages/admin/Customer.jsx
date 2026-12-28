@@ -3,6 +3,7 @@ import AdminPage from '../../components/admin/AdminPage.jsx';
 import Loaded from '../../components/admin/Loaded.jsx';
 import Table from '../../components/admin/Table.jsx';
 import { statuses } from '../../components/bookings/status.js';
+import { seatName } from '../../components/seats/categories.js';
 import { formatPrice, formatReleaseDate, formatShowDay, formatShowTime, indianDate } from '../../lib/format.js';
 import { useApi } from '../../lib/useApi.js';
 
@@ -26,7 +27,7 @@ function CustomerBookings({ items, total, email }) {
                 {formatShowDay(booking.startsAt)}, {formatShowTime(booking.startsAt)}, {booking.cinemaName}
               </span>
             </td>
-            <td>{booking.seats.map((seat) => seat.label).join(', ')}</td>
+            <td>{booking.seats.map(seatName).join(', ')}</td>
             <td>{formatPrice(booking.total)}</td>
             <td className={statuses[booking.status].color}>{statuses[booking.status].label}</td>
           </tr>

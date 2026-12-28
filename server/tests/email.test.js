@@ -14,7 +14,7 @@ const booking = {
   cinemaAddress: '1 Main Road',
   reference: 'ABCD2345',
   total: 40050,
-  seats: [{ label: 'C10' }, { label: 'C2' }],
+  seats: [{ label: 'C10', seat: { wheelchair: true } }, { label: 'C2', seat: { wheelchair: false } }],
   snacks: [{ name: 'Salted <popcorn>', quantity: 2 }],
 };
 
@@ -22,7 +22,7 @@ test('the confirmation has the facts in Indian time and escapes names', () => {
   const { subject, text, html } = confirmationEmail(booking, 'https://site.example/bookings/1?a=1&b=2');
   expect(subject).toBe('Your tickets for Tom & "Jerry"');
   expect(text).toMatch(/Sunday,? 10 January, 6:30\spm/);
-  expect(text).toContain('Seats: C2, C10');
+  expect(text).toContain('Seats: C2, C10 (wheelchair space)');
   expect(text).toContain("Cinema: Raja's, Screen 1, 3D");
   expect(text).toContain('Language: Odia, English subtitles');
   expect(text).toContain('Snacks: 2 × Salted <popcorn>');

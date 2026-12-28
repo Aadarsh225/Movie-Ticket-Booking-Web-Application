@@ -433,6 +433,7 @@ export const bookingRelations = relations(bookings, ({ one, many }) => ({
 export const paymentRelations = relations(payments, ({ one }) => ({ booking: one(bookings, { fields: [payments.bookingId], references: [bookings.id] }) }));
 export const bookingSeatRelations = relations(bookingSeats, ({ one }) => ({
   booking: one(bookings, { fields: [bookingSeats.bookingId], references: [bookings.id] }),
+  seat: one(seats, { fields: [bookingSeats.seatId], references: [seats.id] }),
 }));
 
 export const bookingSnackRelations = relations(bookingSnacks, ({ one }) => ({

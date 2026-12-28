@@ -1,4 +1,5 @@
 import { formatPrice } from '../money.js';
+import { seatName } from '../services/seats.js';
 
 const day = new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' });
 const time = new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
@@ -10,7 +11,7 @@ const escape = (value) => String(value).replace(/[&<>"']/g, (character) => entit
 
 function facts(booking) {
   const { format, language, subtitles } = booking.show;
-  const seats = booking.seats.map((seat) => seat.label).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+  const seats = booking.seats.map(({ label, seat }) => seatName({ label, wheelchair: seat.wheelchair })).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
   return [
     ['Movie', booking.movieTitle],
     ['Showtime', `${day.format(booking.startsAt)}, ${time.format(booking.startsAt)}`],

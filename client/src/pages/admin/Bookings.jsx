@@ -4,6 +4,7 @@ import Loaded from '../../components/admin/Loaded.jsx';
 import SearchForm from '../../components/admin/SearchForm.jsx';
 import Table from '../../components/admin/Table.jsx';
 import { statuses } from '../../components/bookings/status.js';
+import { seatName } from '../../components/seats/categories.js';
 import Button from '../../components/ui/Button.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import Pagination from '../../components/ui/Pagination.jsx';
@@ -126,7 +127,7 @@ export default function Bookings() {
                         </span>
                       </td>
                       <td>
-                        {booking.seats.map((seat) => seat.label).join(', ')}
+                        {booking.seats.map(seatName).join(', ')}
                         {booking.snacks.length > 0 && <span className="block text-sm text-haze">{orderOf(booking.snacks)}</span>}
                       </td>
                       <td>{formatPrice(booking.total)}</td>

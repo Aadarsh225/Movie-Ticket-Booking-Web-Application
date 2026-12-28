@@ -9,7 +9,7 @@ A full-stack platform for finding movies, choosing cinema seats and paying for t
 - Browse, filter and search movies by title or actor, also by the day they are showing, and see the best sellers of the week
 - See the Indian age rating of each film, with a warning before booking one for adults only
 - See showtimes in your own city, which the site remembers, or everything showing at one cinema with its facilities and a map link, with the format (2D, 3D or IMAX), language, subtitles and a note when a show is nearly full; narrow them to a time of day, language or format
-- Choose a cinema, showtime and seats, or let the site pick the best seats together, with protection against double booking; wheelchair spaces are marked on the seat map
+- Choose a cinema, showtime and seats, or let the site pick the best seats together, with protection against double booking; wheelchair spaces are marked on the seat map and the ticket
 - Pay through a demo gateway that takes no money, with real server-side verification
 - Add snacks to a booking before paying; changing seats keeps them
 - See current offers, use promo codes, some of them from a minimum price, and cancel a paid booking for a refund up to 2 hours before the show

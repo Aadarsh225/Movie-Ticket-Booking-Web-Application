@@ -7,7 +7,7 @@ import PromoForm from '../components/bookings/PromoForm.jsx';
 import SnackPicker from '../components/bookings/SnackPicker.jsx';
 import { statuses } from '../components/bookings/status.js';
 import Poster from '../components/movies/Poster.jsx';
-import { categories } from '../components/seats/categories.js';
+import { categories, seatName } from '../components/seats/categories.js';
 import Button from '../components/ui/Button.jsx';
 import MapLink from '../components/ui/MapLink.jsx';
 import Modal from '../components/ui/Modal.jsx';
@@ -146,7 +146,7 @@ export default function BookingDetails() {
               .map((seat) => (
                 <li key={seat.label} className="flex justify-between">
                   <span>
-                    Seat {seat.label}, {categories[seat.category].label}
+                    Seat {seatName(seat)}, {categories[seat.category].label}
                   </span>
                   <span className="text-haze">{formatPrice(seat.price)}</span>
                 </li>

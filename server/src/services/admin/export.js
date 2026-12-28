@@ -1,4 +1,5 @@
 import { HttpError } from '../../errors.js';
+import { seatName } from '../seats.js';
 
 // More rows than this would be slow for everyone else on the site.
 export const MAX_ROWS = 10_000;
@@ -16,7 +17,7 @@ const columns = [
   ['Cinema', (booking) => booking.cinemaName],
   ['Screen', (booking) => booking.screenName],
   ['Showtime', (booking) => time.format(booking.startsAt)],
-  ['Seats', (booking) => booking.seats.map((seat) => seat.label).join(' ')],
+  ['Seats', (booking) => booking.seats.map(seatName).join(', ')],
   ['Snacks', (booking) => booking.snacks.map((snack) => `${snack.quantity} x ${snack.name}`).join(', ')],
   ['Promo code', (booking) => booking.promoCode ?? ''],
   ['Discount (INR)', (booking) => rupees(booking.discount)],
