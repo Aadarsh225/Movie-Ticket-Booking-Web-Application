@@ -59,11 +59,26 @@ const seating = {
   sold: sql`coalesce(sum((select count(*) from ${seatHolds} where ${seatHolds.showId} = ${shows.id} and ${seatHolds.heldUntil} is null)), 0)`.mapWith(Number),
 };
 
+// The same borders as the time filter that customers use; night is before 5 in the morning and from 9 in the evening.
+const indianStart = sql`${shows.startsAt} at time zone 'Asia/Kolkata'`;
+const timeOfDay = sql`case when extract(hour from ${indianStart}) < 5 then 'night' when extract(hour from ${indianStart}) < 12 then 'morning' when extract(hour from ${indianStart}) < 17 then 'afternoon' when extract(hour from ${indianStart}) < 21 then 'evening' else 'night' end`;
+
 // How full the shows were, or are so far, that begin between these Indian days. The fullest come first.
 export async function getOccupancy(db, { from, to }) {
   const where = and(isNull(shows.cancelledAt), gte(shows.startsAt, indianDayRange(from).start), lt(shows.startsAt, indianDayRange(to).end));
   const fullestFirst = sql`${seating.sold}::float / nullif(${seating.seats}, 0) desc nulls last`;
-  const [byMovie, byCinema] = await Promise.all([
+  // The screens are joined because the counts need the names of their tables, which Drizzle leaves out of a query on one table.
+  const groupedBy = (part) =>
+    db
+      .select({ id: part, ...seating })
+      .from(shows)
+      .innerJoin(screens, eq(screens.id, shows.screenId))
+      .where(where)
+      .groupBy(sql`1`);
+  const [weekdays, times, byMovie, byCinema] = await Promise.all([
+    // From 1 for Monday to 7 for Sunday.
+    groupedBy(sql`extract(isodow from ${indianStart})`.mapWith(Number)).orderBy(sql`1`),
+    groupedBy(timeOfDay).orderBy(sql`array_position(array['morning', 'afternoon', 'evening', 'night'], ${timeOfDay})`),
     db
       .select({ id: movies.id, name: movies.title, ...seating })
       .from(shows)
@@ -82,5 +97,5 @@ export async function getOccupancy(db, { from, to }) {
   ]);
   // Every show belongs to one cinema, so the cinemas add up to everything.
   const sum = (field) => byCinema.reduce((all, cinema) => all + cinema[field], 0);
-  return { total: { shows: sum('shows'), seats: sum('seats'), sold: sum('sold') }, movies: byMovie, cinemas: byCinema };
+  return { total: { shows: sum('shows'), seats: sum('seats'), sold: sum('sold') }, weekdays, times, movies: byMovie, cinemas: byCinema };
 }

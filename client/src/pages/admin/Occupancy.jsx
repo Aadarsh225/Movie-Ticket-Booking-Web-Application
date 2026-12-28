@@ -12,6 +12,9 @@ const count = new Intl.NumberFormat('en-IN');
 const share = ({ sold, seats }) => (seats ? sold / seats : 0);
 const percent = new Intl.NumberFormat('en-IN', { style: 'percent', maximumFractionDigits: 1 });
 
+const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const times = { morning: 'Morning, 5 am to noon', afternoon: 'Afternoon, noon to 5 pm', evening: 'Evening, 5 pm to 9 pm', night: 'Night, 9 pm to 5 am' };
+
 function SeatingTable({ title, column, rows, nameOf }) {
   return (
     <section className="mt-10">
@@ -56,7 +59,7 @@ export default function Occupancy() {
       </div>
       <div className="mt-8">
         <Loaded request={report}>
-          {({ total, movies, cinemas }) =>
+          {({ total, weekdays: days, times: parts, movies, cinemas }) =>
             total.shows === 0 ? (
               <EmptyState title="No showtimes in these dates" message="Choose other dates to see how full the shows were." />
             ) : (
@@ -65,6 +68,8 @@ export default function Occupancy() {
                 <p className="mt-2 text-haze">
                   {count.format(total.sold)} of {count.format(total.seats)} seats sold in {count.format(total.shows)} {total.shows === 1 ? 'showtime' : 'showtimes'}. Shows that have not begun can still sell more.
                 </p>
+                <SeatingTable title="By weekday" column="Weekday" rows={days} nameOf={(row) => weekdays[row.id - 1]} />
+                <SeatingTable title="By time of day" column="Time" rows={parts} nameOf={(row) => times[row.id]} />
                 <SeatingTable title="By movie" column="Movie" rows={movies} nameOf={(row) => row.name} />
                 <SeatingTable title="By cinema" column="Cinema" rows={cinemas} nameOf={(row) => `${row.name}, ${row.city}`} />
               </>

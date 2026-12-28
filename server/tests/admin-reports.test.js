@@ -106,7 +106,36 @@ test('the seating report counts paid seats of shows that took place or will', as
   // The other film plays on a screen without seats, which must not break the sums.
   expect(body.movies).toMatchObject([{ name: 'Night Train', shows: 2, seats: 4, sold: 3 }, { name: 'Paper Moons', shows: 1, seats: 0, sold: 0 }]);
   expect(body.cinemas.map((cinema) => [cinema.name, cinema.sold])).toEqual([['Regal', 3], ['Galaxy', 0]]);
-  expect(await report(inHours(500), inHours(600))).toEqual({ total: { shows: 0, seats: 0, sold: 0 }, movies: [], cinemas: [] });
+  expect(await report(inHours(500), inHours(600))).toEqual({ total: { shows: 0, seats: 0, sold: 0 }, weekdays: [], times: [], movies: [], cinemas: [] });
   await send('get', '/reports/occupancy?from=2027-02-01&to=2027-01-01').expect(400);
   await request(app).get('/api/admin/reports/occupancy?from=2027-01-01&to=2027-01-02').set(as('asha')).expect(403);
+});
+
+test('the seating report groups shows by weekday and time of day in Indian time', async () => {
+  const film = await make.movie();
+  const screen = await db.query.screens.findFirst({ where: eq(screens.id, night.screenId) });
+  const starts = {
+    '2027-03-01T04:59:00+05:30': 1, // Monday, night
+    '2027-03-01T11:59:00+05:30': 0, // Monday, morning
+    '2027-03-02T12:00:00+05:30': 1, // Tuesday, afternoon
+    '2027-03-07T17:00:00+05:30': 2, // Sunday, evening
+    '2027-03-07T21:00:00+05:30': 0, // Sunday, night
+  };
+  for (const [start, sold] of Object.entries(starts)) {
+    const show = await make.show(film, screen, new Date(start));
+    for (const seat of seats.slice(0, sold)) await db.insert(seatHolds).values({ showId: show.id, seatId: seat.id, bookingId: (await make.booking(customer, show)).id, heldUntil: null });
+  }
+  const { body } = await send('get', '/reports/occupancy?from=2027-03-01&to=2027-03-07').expect(200);
+  expect(body.total).toEqual({ shows: 5, seats: 10, sold: 4 });
+  expect(body.weekdays).toEqual([
+    { id: 1, shows: 2, seats: 4, sold: 1 },
+    { id: 2, shows: 1, seats: 2, sold: 1 },
+    { id: 7, shows: 2, seats: 4, sold: 2 },
+  ]);
+  expect(body.times).toEqual([
+    { id: 'morning', shows: 1, seats: 2, sold: 0 },
+    { id: 'afternoon', shows: 1, seats: 2, sold: 1 },
+    { id: 'evening', shows: 1, seats: 2, sold: 2 },
+    { id: 'night', shows: 2, seats: 4, sold: 1 },
+  ]);
 });
