@@ -163,3 +163,8 @@ test('films are found by length, also together with another filter', async () =>
   expect(await titles('?length=long')).toEqual(['121']);
   await request(app).get('/api/movies?length=5').expect(400);
 });
+
+test('the best rated films come first, and those without a rating last', async () => {
+  for (const [title, rating] of [['Unknown', null], ['Good', 7.5], ['Best', 9.1], ['Bad', 2]]) await make.movie({ title, rating });
+  expect(await titles('?sort=rating')).toEqual(['Best', 'Good', 'Bad', 'Unknown']);
+});

@@ -18,6 +18,7 @@ const sections = [
 
 const sorts = [
   ['popular', 'Most popular'],
+  ['rating', 'Best rated'],
   ['newest', 'Newest first'],
   ['soonest', 'Oldest first'],
   ['title', 'Title A to Z'],

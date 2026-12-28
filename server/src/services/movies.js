@@ -23,6 +23,7 @@ const orders = {
   newest: [desc(movies.releaseDate)],
   soonest: [asc(movies.releaseDate)],
   title: [asc(movies.title)],
+  rating: [sql`${movies.rating} desc nulls last`],
 };
 
 // The marks that suit a child of this age without a parent; 'all' is for every age. A film without a mark is never included.

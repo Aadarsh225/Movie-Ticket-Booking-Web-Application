@@ -125,3 +125,14 @@ test('a length is kept in the address and sent', async () => {
   expect(router.state.location.search).toBe('?genre=Drama&length=120');
   await waitFor(() => expect(seen.at(-1)).toBe('120'));
 });
+
+test('films can be sorted by rating', async () => {
+  const seen = [];
+  mockList((query) => {
+    seen.push(query.get('sort'));
+    return list([movie]);
+  });
+  open('/movies');
+  await userEvent.selectOptions(await screen.findByLabelText('Sort by'), 'Best rated');
+  await waitFor(() => expect(seen.at(-1)).toBe('rating'));
+});
