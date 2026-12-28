@@ -85,3 +85,17 @@ test('staff can narrow the messages to a topic, and one without a topic is about
   expect((await admin('get', '/messages?topic=other')).body.items.map((message) => message.text)).toEqual(['Hello']);
   await admin('get', '/messages?topic=weather').expect(400);
 });
+
+test('a customer can withdraw their own message until it is answered', async () => {
+  const withdraw = (id, who = 'asha') => request(app).delete(`/api/messages/${id}`).set(as(who));
+  const { body: message } = await write('Never mind').expect(201);
+  await withdraw(message.id, 'ravi').expect(404);
+  await request(app).delete(`/api/messages/${message.id}`).expect(401);
+  await withdraw(message.id).expect(200);
+  expect(await own('asha')).toEqual([]);
+  await withdraw(message.id).expect(404);
+  const { body: answered } = await write('Is there parking?').expect(201);
+  await admin('put', `/messages/${answered.id}/answer`, { text: 'Yes' }).expect(200);
+  expect((await withdraw(answered.id).expect(409)).body.error.code).toBe('ALREADY_ANSWERED');
+  expect(await own('asha')).toHaveLength(1);
+});

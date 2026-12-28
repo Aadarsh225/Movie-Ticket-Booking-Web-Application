@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { api } from '../src/lib/api.js';
 import { clerk } from './clerk-mock.jsx';
@@ -67,4 +67,20 @@ test('staff narrow the messages to a topic', async () => {
   await userEvent.selectOptions(screen.getByLabelText('About'), 'A payment or refund');
   expect(await screen.findByText('No message is about this.')).toBeInTheDocument();
   expect(get.mock.calls.map(([url]) => url)).toContain('/admin/messages?topic=payment&page=1');
+});
+
+test('a message without an answer can be withdrawn', async () => {
+  let sent = [message, { ...message, id: 'q0', text: 'Older', answer: 'Yes', answeredAt: '2027-01-11T20:00:00Z' }];
+  mockApi((url) => ({ '/me': { id: 'u1', role: 'user' }, '/questions': { items: [] } })[url.pathname] ?? page(sent));
+  const remove = vi.spyOn(api, 'delete').mockImplementation(async () => {
+    sent = [sent[1]];
+    return { data: { result: 'deleted' } };
+  });
+  open('/help');
+  await userEvent.click(await screen.findByRole('button', { name: /^Withdraw/ }));
+  await userEvent.click(within(screen.getByRole('dialog', { name: 'Withdraw this message?' })).getByRole('button', { name: 'Withdraw message' }));
+  expect(remove).toHaveBeenCalledWith('/messages/q1');
+  expect(await screen.findByText('Your message was withdrawn.')).toBeInTheDocument();
+  await waitFor(() => expect(screen.queryByRole('button', { name: /^Withdraw/ })).not.toBeInTheDocument());
+  expect(screen.getByText('Older')).toBeInTheDocument();
 });

@@ -28,6 +28,15 @@ export function sendMessage(db, user, { topic, text }) {
   });
 }
 
+// Only while nobody has answered, so a conversation never loses its question.
+export async function withdrawMessage(db, user, id) {
+  const own = and(eq(messages.id, id), eq(messages.userId, user.id));
+  const [message] = await db.delete(messages).where(and(own, isNull(messages.answeredAt))).returning({ id: messages.id });
+  if (message) return;
+  if (await db.$count(messages, own)) throw new HttpError(409, 'ALREADY_ANSWERED', 'This message has just been answered, so it stays. Reload the page to read the answer.');
+  throw new HttpError(404, 'MESSAGE_NOT_FOUND', 'This message does not exist.');
+}
+
 // Messages that wait for an answer come first, the oldest at the top; then the latest answers.
 // `waiting` counts every topic.
 export async function listMessages(db, { page, topic }) {

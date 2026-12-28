@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import Button from '../components/ui/Button.jsx';
+import ConfirmDialog from '../components/ui/ConfirmDialog.jsx';
 import Input from '../components/ui/Input.jsx';
 import Pagination from '../components/ui/Pagination.jsx';
 import Select from '../components/ui/Select.jsx';
@@ -70,6 +71,14 @@ function Contact() {
   const [page, setPage] = useState(1);
   const { data, error, loading, reload } = useApi(`/messages?page=${page}`);
   const notify = useToast();
+  const [withdrawing, setWithdrawing] = useState(null);
+
+  function finishWithdrawal() {
+    notify('Your message was withdrawn.');
+    // The last one on a page leaves that page empty.
+    if (data.items.length === 1 && page > 1) setPage(page - 1);
+    else reload();
+  }
 
   function finish() {
     notify('Your message was sent.');
@@ -96,13 +105,27 @@ function Contact() {
                   <p className="mt-1 break-words whitespace-pre-line">{message.answer}</p>
                 </div>
               ) : (
-                <p className="mt-3 text-marquee">Waiting for an answer</p>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                  <p className="text-marquee">Waiting for an answer</p>
+                  <Button variant="quiet" onClick={() => setWithdrawing(message)}>
+                    Withdraw <span className="sr-only">the message: {message.text.slice(0, 60)}</span>
+                  </Button>
+                </div>
               )}
             </li>
           ))}
         </ul>
       )}
       {data && <Pagination page={page} pages={data.pages} onChange={setPage} />}
+      <ConfirmDialog
+        open={Boolean(withdrawing)}
+        title="Withdraw this message?"
+        message="It will be deleted, and nobody will answer it."
+        confirmLabel="Withdraw message"
+        send={() => api.delete(`/messages/${withdrawing.id}`)}
+        onClose={() => setWithdrawing(null)}
+        onDone={finishWithdrawal}
+      />
     </>
   );
 }
