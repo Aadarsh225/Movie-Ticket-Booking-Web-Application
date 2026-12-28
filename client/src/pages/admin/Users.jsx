@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import AdminPage from '../../components/admin/AdminPage.jsx';
 import Loaded from '../../components/admin/Loaded.jsx';
 import SearchForm from '../../components/admin/SearchForm.jsx';
@@ -40,7 +41,11 @@ export default function Users() {
               <Table label="Users" columns={['Name', 'Email', 'Role', 'Joined', 'Change']}>
                 {items.map((user) => (
                   <tr key={user.id}>
-                    <td>{user.name}</td>
+                    <td>
+                      <Link to={`/admin/users/${user.id}`} className="font-semibold text-marquee underline underline-offset-4">
+                        {user.name}
+                      </Link>
+                    </td>
                     <td>{user.email}</td>
                     <td className={user.role === 'admin' ? 'text-marquee' : ''}>{user.role === 'admin' ? 'Administrator' : 'Customer'}</td>
                     <td className="whitespace-nowrap">{formatReleaseDate(indianDate(user.createdAt))}</td>

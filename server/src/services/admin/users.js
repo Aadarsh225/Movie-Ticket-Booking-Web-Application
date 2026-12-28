@@ -1,8 +1,11 @@
-import { count, desc, eq, ilike, or } from 'drizzle-orm';
-import { users } from '../../db/schema.js';
+import { and, count, desc, eq, ilike, or, sum } from 'drizzle-orm';
+import { bookings, users } from '../../db/schema.js';
 import { HttpError } from '../../errors.js';
+import { bookingView, present } from '../bookings.js';
+import { listOwnMessages } from '../messages.js';
 import { containsPattern } from '../search.js';
 
+const userNotFound = () => new HttpError(404, 'USER_NOT_FOUND', 'This user does not exist.');
 const view = { id: users.id, name: users.name, email: users.email, imageUrl: users.imageUrl, role: users.role, createdAt: users.createdAt };
 
 export async function listUsers(db, { q, page, limit }) {
@@ -15,6 +18,22 @@ export async function listUsers(db, { q, page, limit }) {
   return { items, page, pages: Math.ceil(total / limit), total };
 }
 
+const LATEST_BOOKINGS = 10;
+
+// One person with what they have paid in total, and their latest bookings and messages. Refunded bookings are not confirmed, so they do not count.
+export async function getUser(db, id) {
+  const own = eq(bookings.userId, id);
+  const [[user], [paid], total, latest, written] = await Promise.all([
+    db.select(view).from(users).where(eq(users.id, id)),
+    db.select({ count: count(), amount: sum(bookings.total).mapWith(Number) }).from(bookings).where(and(own, eq(bookings.status, 'confirmed'))),
+    db.$count(bookings, own),
+    db.query.bookings.findMany({ where: own, ...bookingView, orderBy: [desc(bookings.createdAt), bookings.id], limit: LATEST_BOOKINGS }),
+    listOwnMessages(db, { id }, 1),
+  ]);
+  if (!user) throw userNotFound();
+  return { ...user, spent: paid.amount ?? 0, paidBookings: paid.count, bookings: { items: latest.map(present), total }, messages: { items: written.items, total: written.total } };
+}
+
 export async function setRole(db, id, role) {
   return db.transaction(async (tx) => {
     // Locking every administrator, in one order, stops two of them removing each other at the same moment.
@@ -23,7 +42,7 @@ export async function setRole(db, id, role) {
       throw new HttpError(409, 'LAST_ADMIN', 'This is the only administrator. Make someone else an administrator first.');
     }
     const [user] = await tx.update(users).set({ role }).where(eq(users.id, id)).returning(view);
-    if (!user) throw new HttpError(404, 'USER_NOT_FOUND', 'This user does not exist.');
+    if (!user) throw userNotFound();
     return user;
   });
 }

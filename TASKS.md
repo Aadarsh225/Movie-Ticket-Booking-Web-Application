@@ -127,7 +127,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T98** Narrow showtimes to a language and format. *Check: fields appear only when there is a choice; a pair without showtimes is explained.*
 - [x] **T99** Star breakdown of the reviews. *Check: counts match the total and the average.*
 - [x] **T100** Wheelchair spaces on the seat map. *Check: named for screen readers; never picked as best seats; chosen by staff only.*
-- [ ] **T101** Page about one customer for staff. *Check: administrators only; only paid bookings count as spent.*
+- [x] **T101** Page about one customer for staff. *Check: administrators only; only paid bookings count as spent.*
 - [ ] **T102** Common questions written by staff. *Check: readable without signing in; only administrators change them.*
 
 ## Phase 12: Testing and security

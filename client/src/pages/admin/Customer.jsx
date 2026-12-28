@@ -1,0 +1,113 @@
+import { Link, useParams } from 'react-router';
+import AdminPage from '../../components/admin/AdminPage.jsx';
+import Loaded from '../../components/admin/Loaded.jsx';
+import Table from '../../components/admin/Table.jsx';
+import { statuses } from '../../components/bookings/status.js';
+import { formatPrice, formatReleaseDate, formatShowDay, formatShowTime, indianDate } from '../../lib/format.js';
+import { useApi } from '../../lib/useApi.js';
+
+const linkClass = 'font-semibold text-marquee underline underline-offset-4';
+
+function CustomerBookings({ items, total, email }) {
+  if (total === 0) return <p className="text-haze">No bookings yet.</p>;
+  return (
+    <>
+      <Table label="Bookings" columns={['Reference', 'Showtime', 'Seats', 'Total', 'Status']}>
+        {items.map((booking) => (
+          <tr key={booking.id}>
+            <td className="tracking-wider">
+              <Link to={`/admin/bookings?q=${booking.reference}`} className={linkClass}>
+                {booking.reference}
+              </Link>
+            </td>
+            <td>
+              {booking.movieTitle}
+              <span className="block text-sm text-haze">
+                {formatShowDay(booking.startsAt)}, {formatShowTime(booking.startsAt)}, {booking.cinemaName}
+              </span>
+            </td>
+            <td>{booking.seats.map((seat) => seat.label).join(', ')}</td>
+            <td>{formatPrice(booking.total)}</td>
+            <td className={statuses[booking.status].color}>{statuses[booking.status].label}</td>
+          </tr>
+        ))}
+      </Table>
+      {total > items.length && (
+        <p className="mt-4">
+          <Link to={`/admin/bookings?${new URLSearchParams({ q: email })}`} className={linkClass}>
+            See all {total} bookings
+          </Link>
+        </p>
+      )}
+    </>
+  );
+}
+
+function CustomerMessages({ items, total }) {
+  if (total === 0) return <p className="text-haze">No messages yet.</p>;
+  return (
+    <>
+      {items.some((message) => !message.answer) && (
+        <p className="mb-4">
+          <Link to="/admin/messages" className={linkClass}>
+            Answer waiting messages
+          </Link>
+        </p>
+      )}
+      <ul className="space-y-4">
+        {items.map((message) => (
+          <li key={message.id} className="rounded-xl bg-midnight p-5">
+            <p className="text-sm text-haze">Sent on {formatReleaseDate(indianDate(message.createdAt))}</p>
+            <p className="mt-1 break-words whitespace-pre-line">{message.text}</p>
+            {message.answer ? <p className="mt-4 border-l-4 border-marquee pl-4 break-words whitespace-pre-line">{message.answer}</p> : <p className="mt-3 text-marquee">Waiting for an answer</p>}
+          </li>
+        ))}
+      </ul>
+      {total > items.length && (
+        <p className="mt-4 text-haze">
+          The latest {items.length} of {total} messages.
+        </p>
+      )}
+    </>
+  );
+}
+
+export default function Customer() {
+  const { id } = useParams();
+  const request = useApi(`/admin/users/${id}`);
+  return (
+    <AdminPage title={request.data?.name ?? 'Customer'}>
+      <p className="mb-6">
+        <Link to="/admin/users" className="text-haze underline underline-offset-4 hover:text-screen">
+          All users
+        </Link>
+      </p>
+      <Loaded request={request}>
+        {(user) => (
+          <>
+            <p className="break-words">{user.email}</p>
+            <p className="text-haze">
+              {user.role === 'admin' ? 'Administrator' : 'Customer'} since {formatReleaseDate(indianDate(user.createdAt))}
+            </p>
+            <dl className="mt-6 grid grid-cols-2 gap-4 rounded-xl bg-midnight p-6 sm:max-w-md">
+              {[
+                ['Paid in total', formatPrice(user.spent)],
+                ['Paid bookings', user.paidBookings],
+              ].map(([label, value]) => (
+                <div key={label} className="flex flex-col-reverse justify-end">
+                  <dt className="text-haze">{label}</dt>
+                  <dd className="font-display text-4xl font-bold">{value}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="mt-3 text-sm text-haze">Refunded and unpaid bookings are left out.</p>
+            <h2 className="mt-10 mb-4 text-3xl">Latest bookings</h2>
+            <CustomerBookings {...user.bookings} email={user.email} />
+            <h2 className="mt-10 mb-4 text-3xl">Messages</h2>
+            <CustomerMessages {...user.messages} />
+          </>
+        )}
+      </Loaded>
+    </AdminPage>
+  );
+}

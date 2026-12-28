@@ -1,5 +1,6 @@
 import request from 'supertest';
 import { afterAll, beforeEach, expect, test } from 'vitest';
+import { messages } from '../src/db/schema.js';
 import { factories } from './factories.js';
 import { adminClient, as, testApp } from './test-app.js';
 import { connectTestDb } from './test-db.js';
@@ -63,4 +64,27 @@ test('unknown users, roles and fields are refused', async () => {
 test('customers cannot promote themselves', async () => {
   const ravi = await make.user({ clerkId: 'ravi' });
   await request(app).patch(`/api/admin/users/${ravi.id}`).set(as('ravi')).send({ role: 'admin' }).expect(403);
+});
+
+test('one customer is shown with what they paid, their bookings and their messages', async () => {
+  const asha = await make.user({ clerkId: 'asha' });
+  const other = await make.user({ clerkId: 'ravi', name: 'Ravi' });
+  const show = await make.show(await make.movie(), await make.screen(await make.cinema()));
+  const day = (number) => new Date(Date.UTC(2026, 0, number));
+  const confirmed = { status: 'confirmed', confirmedAt: new Date() };
+  await make.booking(asha, show, { ...confirmed, total: 20000, reference: 'FIRST', createdAt: day(1) });
+  await make.booking(asha, show, { ...confirmed, total: 30050, reference: 'SECOND', createdAt: day(2) });
+  await make.booking(asha, show, { status: 'cancelled', total: 99900, reference: 'THIRD', createdAt: day(3) });
+  await make.booking(other, show, { ...confirmed, total: 77700 });
+  await db.insert(messages).values([{ userId: asha.id, text: 'Is there parking?' }, { userId: other.id, text: 'Not hers' }]);
+
+  const { body } = await send('get', `/users/${asha.id}`).expect(200);
+  expect(body).toMatchObject({ name: 'Asha', role: 'user', spent: 50050, paidBookings: 2, bookings: { total: 3 }, messages: { total: 1, items: [{ text: 'Is there parking?', answer: null }] } });
+  expect(body.bookings.items.map((booking) => booking.reference)).toEqual(['THIRD', 'SECOND', 'FIRST']);
+  expect(body).not.toHaveProperty('clerkId');
+  expect((await send('get', `/users/${boss.id}`).expect(200)).body).toMatchObject({ spent: 0, paidBookings: 0, bookings: { items: [], total: 0 }, messages: { items: [] } });
+
+  await send('get', '/users/00000000-0000-4000-8000-000000000000').expect(404);
+  await send('get', '/users/x').expect(400);
+  await request(app).get(`/api/admin/users/${asha.id}`).set(as('asha')).expect(403);
 });

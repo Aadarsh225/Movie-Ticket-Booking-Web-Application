@@ -1,8 +1,8 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { api } from '../src/lib/api.js';
 import { clerk } from './clerk-mock.jsx';
-import { httpError, mockAdminApi, open, page } from './helpers.jsx';
+import { booking, httpError, mockAdminApi, open, page } from './helpers.jsx';
 
 vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
 beforeEach(() => {
@@ -43,4 +43,31 @@ test('searching returns to the first page, and paging keeps the search', async (
   await userEvent.click(await screen.findByRole('button', { name: 'Next' }));
   expect(router.state.location.search).toBe('?q=ravi&page=2');
   expect(get.mock.lastCall[0]).toBe('/admin/users?q=ravi&page=2');
+});
+
+test('the page of one customer shows payments, bookings and messages, and leads to the rest', async () => {
+  const message = { id: 'q1', text: 'Is there parking?', answer: null, createdAt: '2027-01-10T20:00:00Z' };
+  const details = { ...ravi, spent: 50050, paidBookings: 1, bookings: { items: [{ ...booking, status: 'confirmed' }], total: 12 }, messages: { items: [message], total: 1 } };
+  const get = mockAdminApi((url) => (url.pathname === '/admin/users/u2' ? details : page([ravi])));
+  open('/admin/users');
+  await userEvent.click(await screen.findByRole('link', { name: 'Ravi' }));
+  expect(await screen.findByRole('heading', { name: 'Ravi', level: 1 })).toBeInTheDocument();
+  expect(get).toHaveBeenLastCalledWith('/admin/users/u2', expect.anything());
+  expect(screen.getByText('Paid in total').parentElement).toHaveTextContent('₹500.50');
+  expect(screen.getByRole('link', { name: 'ABCD2345' })).toHaveAttribute('href', '/admin/bookings?q=ABCD2345');
+  expect(screen.getByRole('link', { name: 'See all 12 bookings' })).toHaveAttribute('href', '/admin/bookings?q=ravi%40example.com');
+  expect(screen.getByText('Is there parking?')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Answer waiting messages' })).toHaveAttribute('href', '/admin/messages');
+});
+
+test('a customer without bookings, and one who does not exist, are explained', async () => {
+  mockAdminApi((url) => {
+    if (url.pathname === '/admin/users/u2') return { ...ravi, spent: 0, paidBookings: 0, bookings: { items: [], total: 0 }, messages: { items: [], total: 0 } };
+    throw httpError(404, 'USER_NOT_FOUND', 'This user does not exist.');
+  });
+  const router = open('/admin/users/u2');
+  expect(await screen.findByText('No bookings yet.')).toBeInTheDocument();
+  expect(screen.getByText('No messages yet.')).toBeInTheDocument();
+  await act(() => router.navigate('/admin/users/u9'));
+  expect(await screen.findByText('This user does not exist.')).toBeInTheDocument();
 });

@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { userRole } from '../../db/schema.js';
 import { validate } from '../../middleware/validate.js';
-import { listUsers, setRole } from '../../services/admin/users.js';
+import { getUser, listUsers, setRole } from '../../services/admin/users.js';
 import { idParams } from '../movies.js';
 import { pageQuery } from './schemas.js';
 
@@ -13,6 +13,10 @@ export function adminUsersRouter({ db }) {
 
   router.get('/', validate({ query: listQuery }), async (req, res) => {
     res.json(await listUsers(db, req.valid.query));
+  });
+
+  router.get('/:id', validate({ params: idParams }), async (req, res) => {
+    res.json(await getUser(db, req.valid.params.id));
   });
 
   router.patch('/:id', validate({ params: idParams, body: z.strictObject({ role: z.enum(userRole.enumValues) }) }), async (req, res) => {
