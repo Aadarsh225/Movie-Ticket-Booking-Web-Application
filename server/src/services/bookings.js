@@ -1,8 +1,9 @@
 import { randomInt } from 'node:crypto';
-import { and, asc, count, desc, eq, gt, inArray, lte, not, or } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, ilike, inArray, lte, not, or } from 'drizzle-orm';
 import { bookings, bookingSeats, seats, shows, users } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import { carryExtras } from './pricing.js';
+import { containsPattern } from './search.js';
 import { holdSeats, releaseSeats, seatLabel, seatsTaken } from './seats.js';
 import { getBookableShow } from './shows.js';
 
@@ -105,10 +106,11 @@ export async function getBooking(db, user, id) {
   return present(booking);
 }
 
-export async function listBookings(db, user, { when, page, limit }) {
+export async function listBookings(db, user, { when, q, page, limit }) {
   const now = new Date();
   const upcoming = and(gt(bookings.startsAt, now), or(eq(bookings.status, 'confirmed'), and(eq(bookings.status, 'pending'), gt(bookings.expiresAt, now))));
-  const where = and(eq(bookings.userId, user.id), when === 'upcoming' ? upcoming : not(upcoming));
+  const matches = q ? or(...[bookings.movieTitle, bookings.cinemaName, bookings.cinemaAddress, bookings.reference].map((column) => ilike(column, containsPattern(q)))) : undefined;
+  const where = and(eq(bookings.userId, user.id), when === 'upcoming' ? upcoming : not(upcoming), matches);
   const order = when === 'upcoming' ? asc : desc;
   const [items, [{ total }]] = await Promise.all([
     db.query.bookings.findMany({ where, ...bookingView, orderBy: [order(bookings.startsAt), desc(bookings.createdAt), bookings.id], limit, offset: (page - 1) * limit }),

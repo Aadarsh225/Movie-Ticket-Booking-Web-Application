@@ -1,5 +1,5 @@
-import Button from '../ui/Button.jsx';
-import Input from '../ui/Input.jsx';
+import Button from './Button.jsx';
+import Input from './Input.jsx';
 
 export default function SearchForm({ label, value, onSearch }) {
   function submit(event) {

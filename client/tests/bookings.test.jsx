@@ -39,3 +39,20 @@ test('an empty list suggests films, and a failure offers a retry', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Past and cancelled' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('Broken');
 });
+
+test('a search is sent, survives the other tab and can be cleared', async () => {
+  const seen = [];
+  mockBookings((query) => {
+    seen.push(Object.fromEntries(query));
+    return list(query.get('q') ? [] : [booking]);
+  });
+  const router = open('/bookings?page=2');
+  await userEvent.type(await screen.findByLabelText('Film, cinema or booking reference'), ' puri {Enter}');
+  expect(await screen.findByRole('heading', { name: 'No booking matches this search' })).toBeInTheDocument();
+  expect(seen.at(-1)).toEqual({ when: 'upcoming', q: 'puri', page: '1' });
+  await userEvent.click(screen.getByRole('button', { name: 'Past and cancelled' }));
+  expect(router.state.location.search).toBe('?when=past&q=puri');
+  await userEvent.click(await screen.findByRole('button', { name: 'Clear the search' }));
+  expect(await screen.findByRole('link', { name: 'Night Train' })).toBeInTheDocument();
+  expect(router.state.location.search).toBe('?when=past');
+});

@@ -1,9 +1,9 @@
 import { Link } from 'react-router';
 import AdminPage from '../../components/admin/AdminPage.jsx';
 import Loaded from '../../components/admin/Loaded.jsx';
-import SearchForm from '../../components/admin/SearchForm.jsx';
 import Poster from '../../components/movies/Poster.jsx';
 import Button from '../../components/ui/Button.jsx';
+import SearchForm from '../../components/ui/SearchForm.jsx';
 import { useToast } from '../../context/toast-context.js';
 import { api } from '../../lib/api.js';
 import { formatReleaseDate } from '../../lib/format.js';

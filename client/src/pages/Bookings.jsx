@@ -1,12 +1,14 @@
-import { Link, useSearchParams } from 'react-router';
+import { Link } from 'react-router';
 import { statuses } from '../components/bookings/status.js';
 import Poster from '../components/movies/Poster.jsx';
 import Button from '../components/ui/Button.jsx';
 import Pagination from '../components/ui/Pagination.jsx';
+import SearchForm from '../components/ui/SearchForm.jsx';
 import Skeleton from '../components/ui/Skeleton.jsx';
 import { EmptyState, ErrorState } from '../components/ui/StateMessage.jsx';
 import { formatPrice, formatShowDay, formatShowTime } from '../lib/format.js';
 import { useApi } from '../lib/useApi.js';
+import { useListParams } from '../lib/useListParams.js';
 
 const tabs = [
   ['upcoming', 'Upcoming'],
@@ -42,10 +44,10 @@ function BookingRow({ booking }) {
 }
 
 export default function Bookings() {
-  const [params, setParams] = useSearchParams();
-  const when = params.get('when') === 'past' ? 'past' : 'upcoming';
-  const page = Math.max(1, Number.parseInt(params.get('page'), 10) || 1);
-  const { data, error, loading, reload } = useApi(`/bookings?${new URLSearchParams({ when, page })}`);
+  const { values, page, change, goTo } = useListParams(['when', 'q']);
+  const { q } = values;
+  const when = values.when === 'past' ? 'past' : 'upcoming';
+  const { data, error, loading, reload } = useApi(`/bookings?${new URLSearchParams({ when, ...(q && { q }), page })}`);
 
   return (
     <div className="mx-auto max-w-4xl px-4 pt-10 sm:px-6">
@@ -60,7 +62,7 @@ export default function Bookings() {
             key={value}
             type="button"
             aria-pressed={when === value}
-            onClick={() => setParams({ when: value })}
+            onClick={() => change({ when: value })}
             className={`min-h-11 rounded-md px-4 font-semibold ${when === value ? 'bg-marquee text-ink' : 'bg-midnight hover:bg-velvet'}`}
           >
             {label}
@@ -68,6 +70,7 @@ export default function Bookings() {
         ))}
       </div>
       <div className="mt-6">
+        <SearchForm label="Film, cinema or booking reference" value={q} onSearch={(text) => change({ q: text })} />
         {loading && (
           <div role="status" className="space-y-4">
             <span className="sr-only">Loading bookings</span>
@@ -76,7 +79,14 @@ export default function Bookings() {
           </div>
         )}
         {error && <ErrorState message={error.message} onRetry={reload} />}
-        {data?.items.length === 0 && (
+        {data?.items.length === 0 && q && (
+          <EmptyState title="No booking matches this search" message={when === 'upcoming' ? 'Films you have seen and cancelled bookings are under “Past and cancelled”.' : 'Tickets for shows to come are under “Upcoming”.'}>
+            <Button variant="secondary" onClick={() => change({ q: '' })}>
+              Clear the search
+            </Button>
+          </EmptyState>
+        )}
+        {data?.items.length === 0 && !q && (
           <EmptyState
             title={when === 'upcoming' ? 'No upcoming bookings' : 'No past bookings'}
             message={when === 'upcoming' ? 'Choose a film and your tickets will appear here.' : 'Films you have seen and cancelled bookings will appear here.'}
@@ -91,7 +101,7 @@ export default function Bookings() {
                 <BookingRow key={booking.id} booking={booking} />
               ))}
             </ul>
-            <Pagination page={page} pages={data.pages} onChange={(next) => setParams({ when, page: String(next) })} />
+            <Pagination page={page} pages={data.pages} onChange={goTo} />
           </>
         )}
       </div>

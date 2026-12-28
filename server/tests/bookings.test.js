@@ -101,3 +101,16 @@ test('one customer can hold unpaid seats for at most 3 shows', async () => {
   await db.update(bookings).set({ expiresAt: inHours(-1) }).where(eq(bookings.id, first.id));
   await book('asha').expect(201);
 });
+
+test('bookings are found by film, cinema, place or reference, and only among the own ones', async () => {
+  await make.booking(asha, future, { reference: 'AAAA2222', movieTitle: '100% Love', cinemaName: 'Galaxy', cinemaAddress: '3 Sea Road, Puri' });
+  await make.booking(asha, future, { reference: 'BBBB3333' });
+  await make.booking(asha, past, { reference: 'CCCC4444', startsAt: past.startsAt });
+  await make.booking(await make.user(), future, { reference: 'AAAA9999', movieTitle: '100% Love' });
+  const find = async (q, when = 'upcoming') => (await get(`?when=${when}&q=${encodeURIComponent(q)}`).expect(200)).body.items.map((item) => item.reference);
+  for (const q of ['100%', 'galaxy', 'PURI', 'aaaa']) expect(await find(q)).toEqual(['AAAA2222']);
+  expect(await find('night')).toEqual(['BBBB3333']);
+  expect(await find('night', 'past')).toEqual(['CCCC4444']);
+  expect(await find('_')).toEqual([]);
+  await get(`?q=${'x'.repeat(101)}`).expect(400);
+});
