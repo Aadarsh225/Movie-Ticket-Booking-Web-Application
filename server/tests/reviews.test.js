@@ -108,3 +108,45 @@ test('reviews can be sorted by rating over all pages, the newest first among equ
   expect((await list()).items[0].text).toBe('10');
   await request(app).get(`/api/movies/${movie.id}/reviews?sort=oldest`).expect(400);
 });
+
+test('customers report a review once each, and staff keep or remove it', async () => {
+  const author = await viewer('asha');
+  await viewer('meera', 'Meera Pillai');
+  await review('asha', { rating: 1, text: 'Everyone dies' });
+  await review('meera', { rating: 2, text: 'Buy my book' });
+  const [spam, spoiler] = (await list()).items;
+  const report = (clerkId, id, reason) => request(app).post(`/api/reviews/${id}/report`).set(as(clerkId)).send({ reason });
+  const reported = async () => (await send('get', '/reviews').expect(200)).body;
+
+  expect(await reported()).toMatchObject({ items: [], total: 0 });
+  await report('ravi', spoiler.id, 'other').expect(200);
+  await report('ravi', spoiler.id, 'spoiler').expect(200);
+  await report('kiran', spoiler.id, 'spoiler').expect(200);
+  await report('ravi', spam.id, 'spam').expect(200);
+  const { items, total } = await reported();
+  expect(total).toBe(2);
+  expect(items.map(({ text, reasons }) => [text, reasons])).toEqual([
+    ['Everyone dies', ['spoiler', 'spoiler']],
+    ['Buy my book', ['spam']],
+  ]);
+  expect(items[0]).toMatchObject({ movie: { id: movie.id, title: 'Night Train' }, user: { id: author.id, name: 'Asha Rao' } });
+
+  await send('post', `/reviews/${spoiler.id}/keep`).expect(200);
+  await send('delete', `/reviews/${spam.id}`).expect(200);
+  expect((await reported()).total).toBe(0);
+  expect((await list()).items.map((item) => item.text)).toEqual(['Everyone dies']);
+});
+
+test('own and unknown reviews cannot be reported, and customers do not see the reports', async () => {
+  await viewer('asha');
+  await review('asha', { rating: 1, text: 'Spam' });
+  const [{ id }] = (await list()).items;
+  const report = (path, body) => request(app).post(`/api/reviews/${path}/report`).send(body);
+  await report(id, { reason: 'spam' }).expect(401);
+  expect((await report(id, { reason: 'spam' }).set(as('asha')).expect(409)).body.error.code).toBe('OWN_REVIEW');
+  await report('00000000-0000-4000-8000-000000000000', { reason: 'spam' }).set(as('ravi')).expect(404);
+  await report(id, { reason: 'boring' }).set(as('ravi')).expect(400);
+  await request(app).get('/api/admin/reviews').set(as('ravi')).expect(403);
+  await request(app).post(`/api/admin/reviews/${id}/keep`).set(as('ravi')).expect(403);
+  await send('post', '/reviews/00000000-0000-4000-8000-000000000000/keep').expect(404);
+});

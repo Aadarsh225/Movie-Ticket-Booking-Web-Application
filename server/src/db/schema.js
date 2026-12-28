@@ -331,6 +331,24 @@ export const reviews = pgTable(
   (table) => [unique().on(table.movieId, table.userId), check('reviews_rating_range', sql`${table.rating} between 1 and 5`)],
 );
 
+export const reportReason = pgEnum('report_reason', ['offensive', 'spoiler', 'spam', 'other']);
+
+// Customers who think that a review should not be here. Staff remove the review, or keep it and clear its reports.
+export const reviewReports = pgTable(
+  'review_reports',
+  {
+    reviewId: uuid()
+      .notNull()
+      .references(() => reviews.id, { onDelete: 'cascade' }),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    reason: reportReason().notNull(),
+    ...timestamps,
+  },
+  (table) => [primaryKey({ columns: [table.reviewId, table.userId] })],
+);
+
 export const watchlist = pgTable(
   'watchlist',
   {

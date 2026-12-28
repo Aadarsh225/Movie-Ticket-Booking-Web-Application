@@ -13,15 +13,8 @@ import Pagination from '../ui/Pagination.jsx';
 import Select from '../ui/Select.jsx';
 import Skeleton from '../ui/Skeleton.jsx';
 import { ErrorState } from '../ui/StateMessage.jsx';
-
-function Stars({ rating }) {
-  return (
-    <span className="text-lg text-marquee" role="img" aria-label={`${rating} out of 5 stars`}>
-      {'★'.repeat(rating)}
-      <span className="text-seam">{'★'.repeat(5 - rating)}</span>
-    </span>
-  );
-}
+import ReportReview from './ReportReview.jsx';
+import Stars from './Stars.jsx';
 
 // Five stars first, as people expect. The bars only repeat the numbers beside them.
 function StarCounts({ stars, total }) {
@@ -133,6 +126,7 @@ export default function Reviews({ movieId }) {
   const { status, user } = useUser();
   const notify = useToast();
   const [removing, setRemoving] = useState(null);
+  const [reporting, setReporting] = useState(null);
   const { hash, pathname } = useLocation();
   const isWanted = hash === '#reviews';
 
@@ -195,6 +189,11 @@ export default function Reviews({ movieId }) {
                 <span className="text-sm text-haze">{formatReleaseDate(indianDate(review.createdAt))}</span>
               </p>
               {review.text && <p className="mt-2 break-words whitespace-pre-line">{review.text}</p>}
+              {user?.role === 'user' && (
+                <Button variant="quiet" className="mt-1 -ml-5" aria-label={`Report the review by ${review.author}`} onClick={() => setReporting(review)}>
+                  Report
+                </Button>
+              )}
               {user?.role === 'admin' && (
                 <Button variant="quiet" className="mt-1 -ml-5" aria-label={`Remove the review by ${review.author}`} onClick={() => setRemoving(review)}>
                   Remove
@@ -205,6 +204,7 @@ export default function Reviews({ movieId }) {
         </ul>
       )}
       {data && <Pagination page={page} pages={data.pages} onChange={setPage} />}
+      <ReportReview review={reporting} onClose={() => setReporting(null)} />
       <ConfirmDialog
         open={Boolean(removing)}
         title="Remove this review?"

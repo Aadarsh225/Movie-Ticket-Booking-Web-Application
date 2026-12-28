@@ -24,12 +24,20 @@ export default function Overview() {
   const shows = useApi(`/admin/shows?date=${indianDate(new Date())}&limit=100`);
   const notice = useApi('/notice');
   const waiting = useApi('/admin/messages').data?.waiting;
+  const reported = useApi('/admin/reviews').data?.total;
   return (
     <AdminPage title="Overview">
       {waiting > 0 && (
         <p className="mb-6">
           <Link to="/admin/messages" className="inline-flex min-h-11 items-center font-semibold text-marquee underline underline-offset-4">
             {waiting === 1 ? '1 customer message is waiting for an answer' : `${waiting} customer messages are waiting for an answer`}
+          </Link>
+        </p>
+      )}
+      {reported > 0 && (
+        <p className="mb-6">
+          <Link to="/admin/reviews" className="inline-flex min-h-11 items-center font-semibold text-marquee underline underline-offset-4">
+            {reported === 1 ? '1 review was reported by customers' : `${reported} reviews were reported by customers`}
           </Link>
         </p>
       )}

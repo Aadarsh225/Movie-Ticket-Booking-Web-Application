@@ -36,6 +36,7 @@ export const actions = {
   'PATCH /questions/:id': 'Changed a common question',
   'DELETE /questions/:id': 'Deleted a common question',
   'PUT /notice': (answer) => (answer.text ? 'Changed the announcement' : 'Removed the announcement'),
+  'POST /reviews/:id/keep': 'Kept a reported review',
   'DELETE /reviews/:id': 'Removed a review',
 };
 

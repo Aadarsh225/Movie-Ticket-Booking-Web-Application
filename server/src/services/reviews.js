@@ -1,8 +1,11 @@
-import { and, asc, count, desc, eq, lte } from 'drizzle-orm';
-import { bookings, movies, reviews, shows, users } from '../db/schema.js';
+import { and, asc, count, countDistinct, desc, eq, lte, sql } from 'drizzle-orm';
+import { FOREIGN_KEY_VIOLATIONS, refuse } from '../db/errors.js';
+import { bookings, movies, reviewReports, reviews, shows, users } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 
 const PER_PAGE = 10;
+
+const notFound = () => new HttpError(404, 'REVIEW_NOT_FOUND', 'This review does not exist.');
 
 const orders = { newest: [], highest: [desc(reviews.rating)], lowest: [asc(reviews.rating)] };
 
@@ -61,5 +64,49 @@ export const deleteOwnReview = (db, user, movieId) => db.delete(reviews).where(o
 
 export async function removeReview(db, id) {
   const [review] = await db.delete(reviews).where(eq(reviews.id, id)).returning({ id: reviews.id });
-  if (!review) throw new HttpError(404, 'REVIEW_NOT_FOUND', 'This review does not exist.');
+  if (!review) throw notFound();
+}
+
+// One report for each customer; a second one replaces the reason.
+export async function reportReview(db, user, id, reason) {
+  const review = await db.query.reviews.findFirst({ where: eq(reviews.id, id), columns: { userId: true } });
+  if (!review) throw notFound();
+  if (review.userId === user.id) throw new HttpError(409, 'OWN_REVIEW', 'This is your own review. You can change or delete it above.');
+  const save = db
+    .insert(reviewReports)
+    .values({ reviewId: id, userId: user.id, reason })
+    .onConflictDoUpdate({ target: [reviewReports.reviewId, reviewReports.userId], set: { reason, updatedAt: new Date() } });
+  // The review may be removed at this very moment.
+  await refuse(FOREIGN_KEY_VIOLATIONS, save, 404, 'REVIEW_NOT_FOUND', 'This review does not exist.');
+}
+
+// Reviews that customers reported, the most reported first.
+export async function listReported(db, { page, limit }) {
+  const [items, [{ total }]] = await Promise.all([
+    db
+      .select({
+        id: reviews.id,
+        rating: reviews.rating,
+        text: reviews.text,
+        createdAt: reviews.createdAt,
+        movie: { id: movies.id, title: movies.title },
+        user: { id: users.id, name: users.name },
+        reasons: sql`json_agg(${reviewReports.reason} order by ${reviewReports.reason})`,
+      })
+      .from(reviewReports)
+      .innerJoin(reviews, eq(reviews.id, reviewReports.reviewId))
+      .innerJoin(movies, eq(movies.id, reviews.movieId))
+      .innerJoin(users, eq(users.id, reviews.userId))
+      .groupBy(reviews.id, movies.id, users.id)
+      .orderBy(desc(count()), desc(reviews.createdAt), reviews.id)
+      .limit(limit)
+      .offset((page - 1) * limit),
+    db.select({ total: countDistinct(reviewReports.reviewId) }).from(reviewReports),
+  ]);
+  return { items, page, pages: Math.ceil(total / limit), total };
+}
+
+export async function keepReview(db, id) {
+  if (!(await db.$count(reviews, eq(reviews.id, id)))) throw notFound();
+  await db.delete(reviewReports).where(eq(reviewReports.reviewId, id));
 }

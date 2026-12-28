@@ -131,7 +131,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T102** Common questions written by staff. *Check: readable without signing in; only administrators change them.*
 - [x] **T103** Narrow showtimes to a time of day. *Check: borders of each part of the day, in cinema time.*
 - [x] **T104** Sort reviews by newest, highest or lowest. *Check: the order holds over pages; the field keeps the focus.*
-- [ ] **T105** Report a review. *Check: once per customer, never one's own; staff keep or remove it.*
+- [x] **T105** Report a review. *Check: once per customer, never one's own; staff keep or remove it.*
 - [ ] **T106** Films a customer has seen. *Check: only paid shows that have begun; two bookings for one show count once.*
 - [ ] **T107** Wheelchair spaces on tickets and for staff at the door. *Check: ticket, emails, staff list and spreadsheet.*
 

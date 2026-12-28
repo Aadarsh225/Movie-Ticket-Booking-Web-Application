@@ -2,7 +2,7 @@ import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { api } from '../src/lib/api.js';
 import { clerk } from './clerk-mock.jsx';
-import { httpError, mockApi, movie, open } from './helpers.jsx';
+import { httpError, mockAdminApi, mockApi, movie, open, page } from './helpers.jsx';
 
 vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
 beforeEach(() => clerk.reset());
@@ -99,4 +99,50 @@ test('one review alone is not sorted', async () => {
   setUp();
   await screen.findByText('Asha');
   expect(screen.queryByLabelText('Sort reviews')).not.toBeInTheDocument();
+});
+
+test('a customer reports a review with a reason, and a refusal is explained', async () => {
+  setUp({ role: 'user' });
+  const post = vi.spyOn(api, 'post').mockRejectedValueOnce(httpError(409, 'OWN_REVIEW', 'This is your own review.'));
+  await userEvent.click(await screen.findByRole('button', { name: 'Report the review by Asha' }));
+  const dialog = within(screen.getByRole('dialog', { name: 'Report the review by Asha' }));
+  await userEvent.selectOptions(dialog.getByLabelText('What is wrong with it?'), 'Gives away the story');
+  await userEvent.click(dialog.getByRole('button', { name: 'Send report' }));
+  expect(await dialog.findByRole('alert')).toHaveTextContent('This is your own review.');
+  post.mockResolvedValue({ data: { result: 'reported' } });
+  await userEvent.click(dialog.getByRole('button', { name: 'Send report' }));
+  expect(post).toHaveBeenLastCalledWith('/reviews/r1/report', { reason: 'spoiler' });
+  expect(await screen.findByText('Thank you. Our staff will look at this review.')).toBeInTheDocument();
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+});
+
+test('visitors cannot report', async () => {
+  setUp();
+  await screen.findByText('Asha');
+  expect(screen.queryByRole('button', { name: /^Report/ })).not.toBeInTheDocument();
+});
+
+test('staff see why a review was reported, and keep or remove it', async () => {
+  clerk.state.signedIn = true;
+  const one = { ...review, movie: { id: 'm1', title: 'Night Train' }, user: { id: 'u2', name: 'Asha Rao' }, reasons: ['offensive', 'offensive', 'spam'] };
+  let items = [one, { ...one, id: 'r2', user: { id: 'u3', name: 'Ravi' }, reasons: ['other'] }];
+  mockAdminApi(() => page(items));
+  const post = vi.spyOn(api, 'post').mockImplementation(async () => {
+    items = items.slice(1);
+    return { data: { result: 'kept' } };
+  });
+  const remove = vi.spyOn(api, 'delete').mockImplementation(async () => {
+    items = [];
+    return { data: { result: 'deleted' } };
+  });
+  open('/admin/reviews');
+  expect(await screen.findByText('3 reports: Offensive or hateful (2), Advertising or spam')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Asha Rao' })).toHaveAttribute('href', '/admin/users/u2');
+  await userEvent.click(screen.getByRole('button', { name: 'Keep the review by Asha Rao' }));
+  expect(post).toHaveBeenCalledWith('/admin/reviews/r1/keep');
+  await userEvent.click(await screen.findByRole('button', { name: 'Remove the review by Ravi' }));
+  expect(remove).not.toHaveBeenCalled();
+  await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove review' }));
+  expect(remove).toHaveBeenCalledWith('/admin/reviews/r2');
+  expect(await screen.findByText('There are no reported reviews.')).toBeInTheDocument();
 });
