@@ -154,3 +154,12 @@ test('films suitable for an age follow the marks of the film board', async () =>
   expect(await titles()).toHaveLength(7);
   await request(app).get('/api/movies?age=5').expect(400);
 });
+
+test('films are found by length, also together with another filter', async () => {
+  for (const runtime of [90, 91, 120, 121]) await make.movie({ title: String(runtime), runtime, language: runtime === 90 ? 'hi' : 'en' });
+  expect((await titles('?length=90')).sort()).toEqual(['90']);
+  expect((await titles('?length=120')).sort()).toEqual(['120', '90', '91']);
+  expect((await titles('?length=120&language=en')).sort()).toEqual(['120', '91']);
+  expect(await titles('?length=long')).toEqual(['121']);
+  await request(app).get('/api/movies?length=5').expect(400);
+});

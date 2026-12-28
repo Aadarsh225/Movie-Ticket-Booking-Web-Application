@@ -31,7 +31,14 @@ const ages = [
   ['16', 'Age 16 and over'],
 ];
 
-const filterNames = ['q', 'person', 'section', 'date', 'genre', 'language', 'age', 'sort'];
+const lengths = [
+  ['', 'Any length'],
+  ['90', 'Up to 90 minutes'],
+  ['120', 'Up to 2 hours'],
+  ['long', 'Over 2 hours'],
+];
+
+const filterNames = ['q', 'person', 'section', 'date', 'genre', 'language', 'age', 'length', 'sort'];
 
 // A filter from a shared link stays visible even if no movie has it any more.
 const withCurrent = (values, current) => (current && !values.includes(current) ? [...values, current] : values);
@@ -79,7 +86,7 @@ export default function Movies() {
         </div>
       )}
 
-      <div className="mt-8 grid grid-cols-2 items-end gap-4 lg:grid-cols-3 xl:grid-cols-6">
+      <div className="mt-8 grid grid-cols-2 items-end gap-4 lg:grid-cols-4">
         {/* The key resets the box when the address changes, for example with the back button. */}
         <form key={filters.q} role="search" onSubmit={search} className="col-span-full flex max-w-2xl items-end gap-2">
           <Input label="Movie or actor" name="q" type="search" maxLength={100} defaultValue={filters.q} className="min-w-0 flex-1" />
@@ -94,6 +101,7 @@ export default function Movies() {
           {...field('language')}
         />
         <Select label="Suitable for" options={ages} {...field('age')} />
+        <Select label="Length" options={lengths} {...field('length')} />
         <Select label="Sort by" options={sorts} {...field('sort')} value={filters.sort || 'popular'} />
       </div>
 

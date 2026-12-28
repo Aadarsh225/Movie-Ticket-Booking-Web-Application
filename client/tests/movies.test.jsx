@@ -113,3 +113,15 @@ test('an age is sent, and films without a rating are explained', async () => {
   await waitFor(() => expect(seen.at(-1)).toBe('7'));
   expect(screen.getByText('Films without a known age rating are not listed.')).toBeInTheDocument();
 });
+
+test('a length is kept in the address and sent', async () => {
+  const seen = [];
+  mockList((query) => {
+    seen.push(query.get('length'));
+    return list([movie]);
+  });
+  const router = open('/movies?genre=Drama');
+  await userEvent.selectOptions(await screen.findByLabelText('Length'), 'Up to 2 hours');
+  expect(router.state.location.search).toBe('?genre=Drama&length=120');
+  await waitFor(() => expect(seen.at(-1)).toBe('120'));
+});

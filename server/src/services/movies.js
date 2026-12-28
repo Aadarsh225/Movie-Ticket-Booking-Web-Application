@@ -1,4 +1,4 @@
-import { and, arrayContains, arrayOverlaps, asc, count, desc, eq, exists, gt, gte, ilike, inArray, isNull, lt, ne, or, sql } from 'drizzle-orm';
+import { and, arrayContains, arrayOverlaps, asc, count, desc, eq, exists, gt, gte, ilike, inArray, isNull, lt, lte, ne, or, sql } from 'drizzle-orm';
 import { bookings, bookingSeats, cinemas, movies, screens, shows } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import { indianDate, indianDayRange } from '../time.js';
@@ -33,6 +33,9 @@ export const suitableFor = {
   16: ['U', 'UA 7+', 'UA', 'UA 13+', 'UA 16+'],
 };
 
+// Running times in minutes.
+export const lengths = { 90: lte(movies.runtime, 90), 120: lte(movies.runtime, 120), long: gt(movies.runtime, 120) };
+
 // With a date, only shows that begin on that Indian day count.
 export function hasUpcomingShow(db, date) {
   const day = date && indianDayRange(date);
@@ -51,7 +54,7 @@ const soldThisWeek = sql`(select count(*) from ${bookingSeats} inner join ${book
 
 const hasActorLike = (q) => sql`exists (select from jsonb_array_elements(${movies.cast}) as person where person ->> 'name' ilike ${containsPattern(q)})`;
 
-export async function listMovies(db, { q, person, genre, language, age, date, section, sort, page, limit }) {
+export async function listMovies(db, { q, person, genre, language, age, length, date, section, sort, page, limit }) {
   // Only undefined conditions are skipped by and(); false would become part of the query.
   const conditions = [
     eq(movies.isActive, true),
@@ -61,6 +64,7 @@ export async function listMovies(db, { q, person, genre, language, age, date, se
     genre && arrayContains(movies.genres, [genre]),
     language && eq(movies.language, language),
     age && inArray(movies.certificate, suitableFor[age]),
+    length && lengths[length],
     date && hasUpcomingShow(db, date),
     section === 'featured' && eq(movies.isFeatured, true),
     section === 'now-showing' && hasUpcomingShow(db),
