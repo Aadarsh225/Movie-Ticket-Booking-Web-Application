@@ -241,3 +241,21 @@ test('a show has the language of its film unless it is dubbed, and both language
   const copies = (await send('get', `/shows?date=${indianDate(minutesOn(1, 0))}`)).body.items;
   expect(copies.find((copy) => copy.startsAt === minutesOn(1, 0).toISOString())).toMatchObject({ language: 'hi', subtitles: 'en' });
 });
+
+test('a note is seen before and after booking, can change at any time, and is not repeated', async () => {
+  const { body: show } = await create({ note: ' Talk with the director ' }).expect(201);
+  expect(show.note).toBe('Talk with the director');
+  const shown = async () => (await request(app).get(`/api/shows/${show.id}`).expect(200)).body.note;
+  expect(await shown()).toBe('Talk with the director');
+  const { id } = (await request(app).post('/api/bookings').set(as('asha')).send({ showId: show.id, seatIds: [seat.id] }).expect(201)).body;
+  await send('patch', `/shows/${show.id}`, { note: 'The talk is cancelled' }).expect(200);
+  expect((await request(app).get(`/api/bookings/${id}`).set(as('asha'))).body.note).toBe('The talk is cancelled');
+  // Another change leaves the note alone.
+  await send('patch', `/shows/${show.id}`, { prices }).expect(200);
+  expect(await shown()).toBe('The talk is cancelled');
+  await send('post', '/shows/repeat', { date: indianDate(START), days: 1 }).expect(201);
+  expect((await db.select().from(shows)).map((item) => item.note).sort()).toEqual(['The talk is cancelled', null]);
+  await send('patch', `/shows/${show.id}`, { note: '' }).expect(200);
+  expect(await shown()).toBeNull();
+  await create({ startsAt: minutesAfter(500), note: 'x'.repeat(101) }).expect(400);
+});

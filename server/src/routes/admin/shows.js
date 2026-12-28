@@ -4,7 +4,7 @@ import { showFormat } from '../../db/schema.js';
 import { validate } from '../../middleware/validate.js';
 import { cancelShow, createShow, getDayPlan, getShow, listShows, removeShow, repeatShows, updateShow } from '../../services/admin/shows.js';
 import { idParams } from '../movies.js';
-import { languageCode, pageQuery, patchOf } from './schemas.js';
+import { languageCode, optionalText, pageQuery, patchOf } from './schemas.js';
 
 // Whole paise, from 1 rupee to 1 lakh rupees.
 const price = z.number().int().min(100).max(10_000_000);
@@ -13,10 +13,11 @@ const prices = z.strictObject({ standard: price, premium: price, recliner: price
 
 const format = z.enum(showFormat.enumValues);
 const subtitles = languageCode.nullable();
+const note = optionalText(100);
 
 // Without a language the show has the film's own.
-const createBody = z.strictObject({ movieId: z.uuid(), screenId: z.uuid(), startsAt, format: format.default('2D'), language: languageCode.optional(), subtitles: subtitles.default(null), prices });
-const updateBody = patchOf(z.strictObject({ startsAt, format, language: languageCode, subtitles, prices }));
+const createBody = z.strictObject({ movieId: z.uuid(), screenId: z.uuid(), startsAt, format: format.default('2D'), language: languageCode.optional(), subtitles: subtitles.default(null), note: note.optional(), prices });
+const updateBody = patchOf(z.strictObject({ startsAt, format, language: languageCode, subtitles, note, prices }));
 const repeatBody = z.strictObject({ date: z.iso.date(), days: z.number().int().min(1).max(14), cinemaId: z.uuid().optional() });
 const listQuery = z.strictObject({ date: z.iso.date().optional(), movieId: z.uuid().optional(), cinemaId: z.uuid().optional(), ...pageQuery });
 

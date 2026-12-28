@@ -80,6 +80,7 @@ export default function Shows() {
                     <td>
                       {show.movie.title}
                       <span className="block text-sm text-haze">{describeVersion(show)}</span>
+                      {show.note && <span className="block text-sm">{show.note}</span>}
                     </td>
                     <td>
                       {show.cinema.name}, {show.screen.name}

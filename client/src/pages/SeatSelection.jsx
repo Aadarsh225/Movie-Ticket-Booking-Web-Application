@@ -125,6 +125,7 @@ function SeatSelectionForShow({ showId, path }) {
       <p className="text-haze">
         {cinema.name}, {cinema.city}, {screen.name}, {describeVersion(show.data)}
       </p>
+      {show.data.note && <p className="mt-3 font-semibold break-words">{show.data.note}</p>}
       {movie.certificate === 'A' && <p className="mt-3 font-semibold text-marquee">Adults only. Everyone must be 18 or older and may be asked for proof of age.</p>}
       {movie.certificate?.startsWith('UA') && (
         <p className="text-haze">

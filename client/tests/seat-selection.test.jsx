@@ -219,3 +219,9 @@ test('a wheelchair space is named, explained when chosen and never suggested', a
   expect(bestSeats([seat('A1', { wheelchair: true }), seat('A2')], 'standard', 2)).toBeNull();
   expect(bestSeats([seat('A1', { wheelchair: true }), seat('A2')], 'standard', 1)).toMatchObject([{ id: 'A2' }]);
 });
+
+test('a note about the showtime is shown before choosing seats', async () => {
+  mockApi((url) => (url.pathname.endsWith('/seats') ? { items: [seat('A1')] } : { ...show, note: 'Talk with the director' }));
+  open('/shows/s1');
+  expect(await screen.findByText('Talk with the director')).toBeInTheDocument();
+});

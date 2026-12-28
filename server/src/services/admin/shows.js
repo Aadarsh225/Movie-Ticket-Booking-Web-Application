@@ -28,6 +28,7 @@ function selectShows(db) {
       format: shows.format,
       language: shows.language,
       subtitles: shows.subtitles,
+      note: shows.note,
       cancelledAt: shows.cancelledAt,
       prices: { standard: shows.standardPrice, premium: shows.premiumPrice, recliner: shows.reclinerPrice },
       movie: { id: movies.id, title: movies.title },
@@ -78,7 +79,7 @@ export async function getShow(db, id) {
   return show;
 }
 
-export async function createShow(db, { movieId, screenId, startsAt, format, language, subtitles, prices }) {
+export async function createShow(db, { movieId, screenId, startsAt, format, language, subtitles, note, prices }) {
   const id = await db.transaction(async (tx) => {
     // Conflicts with replacing the layout, so the seats cannot change while the show is added.
     const [screen] = await tx.select().from(screens).where(eq(screens.id, screenId)).for('key share');
@@ -89,13 +90,13 @@ export async function createShow(db, { movieId, screenId, startsAt, format, lang
     const seat = await tx.query.seats.findFirst({ where: eq(seats.screenId, screenId) });
     if (!seat) throw new HttpError(400, 'SCREEN_HAS_NO_SEATS', 'Add seats to this screen first.');
 
-    const [show] = await noOverlap(tx.insert(shows).values({ movieId, screenId, format, language: language ?? movie.language, subtitles, ...schedule(startsAt, movie.runtime), ...priceColumns(prices) }).returning({ id: shows.id }));
+    const [show] = await noOverlap(tx.insert(shows).values({ movieId, screenId, format, language: language ?? movie.language, subtitles, note, ...schedule(startsAt, movie.runtime), ...priceColumns(prices) }).returning({ id: shows.id }));
     return show.id;
   });
   return getShow(db, id);
 }
 
-// Copies the shows of one Indian day to each of the days after it. Copies that do not fit are left out and counted.
+// Copies the shows of one Indian day to each of the days after it, without their notes, which are about that one day. Copies that do not fit are left out and counted.
 export function repeatShows(db, { date, days, cinemaId }) {
   const day = indianDayRange(date);
   return db.transaction(async (tx) => {
@@ -121,7 +122,7 @@ export function repeatShows(db, { date, days, cinemaId }) {
   });
 }
 
-export async function updateShow(db, id, { startsAt, prices, ...version }) {
+export async function updateShow(db, id, { startsAt, prices, note, ...version }) {
   await db.transaction(async (tx) => {
     // Creating a booking needs this row too, so a booking sees either the old or the new show, never a mix.
     const [show] = await tx.select().from(shows).where(eq(shows.id, id)).for('update');
@@ -137,7 +138,7 @@ export async function updateShow(db, id, { startsAt, prices, ...version }) {
       const movie = await tx.query.movies.findFirst({ where: eq(movies.id, show.movieId) });
       times = schedule(startsAt, movie.runtime);
     }
-    await noOverlap(tx.update(shows).set({ ...times, ...version, ...priceColumns(prices) }).where(eq(shows.id, id)));
+    await noOverlap(tx.update(shows).set({ ...times, ...version, note, ...priceColumns(prices) }).where(eq(shows.id, id)));
   });
   return getShow(db, id);
 }

@@ -20,6 +20,7 @@ export default function ShowtimeLinks({ shows }) {
             <span className="block text-sm text-haze">
               {show.screen.name}, {describeVersion(show)}, from {formatPrice(Math.min(...Object.values(show.prices)))}
             </span>
+            {show.note && <span className="mt-1 block max-w-60 text-sm break-words">{show.note}</span>}
             {/* Still a link when sold out, because an unpaid seat may become free again. */}
             <Availability show={show} />
           </Link>

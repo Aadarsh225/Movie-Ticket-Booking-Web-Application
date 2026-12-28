@@ -111,7 +111,7 @@ Schema changes are made only through committed migrations.
 | cinemas | name, city, address, facilities, is_active | index on city |
 | screens | cinema, name | unique cinema + name |
 | seats | screen, row, number, category, out_of_order, wheelchair | unique screen + row + number |
-| shows | movie, screen, starts_at, ends_at, format, language, subtitles, cancelled_at, prices by category | indexes on movie + starts_at; overlap on a screen blocked by an exclusion constraint |
+| shows | movie, screen, starts_at, ends_at, format, language, subtitles, note, cancelled_at, prices by category | indexes on movie + starts_at; overlap on a screen blocked by an exclusion constraint |
 | seat_holds | show, seat, booking, held_until | primary key show + seat |
 | bookings | reference, user, show, total, discount, promo_code, status, expires_at, checked_in_at, times of emails sent, movie and cinema snapshot | unique reference; indexes on user + created_at, status + expires_at |
 | booking_seats | booking, seat, label, category, price | primary key booking + seat |

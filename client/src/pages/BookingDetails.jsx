@@ -40,7 +40,7 @@ function Fact({ label, children }) {
   return (
     <div>
       <dt className="text-sm text-haze">{label}</dt>
-      <dd className="font-medium">{children}</dd>
+      <dd className="font-medium wrap-anywhere">{children}</dd>
     </div>
   );
 }
@@ -135,6 +135,7 @@ export default function BookingDetails() {
           <dl className="mt-5 grid gap-4 sm:grid-cols-2">
             <Fact label="Showtime">
               {formatShowDay(booking.startsAt)}, {formatShowTime(booking.startsAt)}
+              {booking.note && <span className="block text-marquee">{booking.note}</span>}
             </Fact>
             <Fact label="Booking reference">
               <span className="tracking-wider">{booking.reference}</span>

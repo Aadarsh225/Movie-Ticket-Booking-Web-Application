@@ -139,6 +139,8 @@ export const shows = pgTable(
     // Codes such as hi. The language can differ from the film's own when it is dubbed; null means no subtitles.
     language: text().notNull(),
     subtitles: text(),
+    // Something customers should know about this showtime, such as a talk after the film.
+    note: text(),
     standardPrice: integer().notNull(),
     premiumPrice: integer().notNull(),
     reclinerPrice: integer().notNull(),

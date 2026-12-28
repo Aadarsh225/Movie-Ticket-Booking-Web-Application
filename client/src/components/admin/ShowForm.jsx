@@ -14,7 +14,7 @@ function readPrices(data) {
   return Object.fromEntries(Object.keys(categories).map((category) => [category, Math.round(Number(data.get(category)) * 100)]));
 }
 
-const readVersion = (data) => ({ format: data.get('format'), language: data.get('language') || undefined, subtitles: data.get('subtitles') || null });
+const readVersion = (data) => ({ format: data.get('format'), language: data.get('language') || undefined, subtitles: data.get('subtitles') || null, note: data.get('note') || null });
 
 // Time, format, language and price fields, with anything else the form needs placed above them.
 function Fields({ show, children, onSubmit }) {
@@ -34,6 +34,7 @@ function Fields({ show, children, onSubmit }) {
         <Select label="Language" name="language" defaultValue={show?.language} options={show ? languageOptions(show.language) : [['', "The film's own language"], ...languageOptions()]} />
         <Select label="Subtitles" name="subtitles" defaultValue={show?.subtitles ?? ''} options={[['', 'None'], ...languageOptions(show?.subtitles)]} />
       </div>
+      <Input label="Note for customers" name="note" maxLength={100} defaultValue={show?.note ?? ''} hint="Such as Talk with the director after the film. Leave it empty for none." error={fieldError(error, 'note')} />
       <fieldset>
         <legend className="mb-1.5 font-medium">Prices in rupees</legend>
         <div className="grid grid-cols-3 gap-3">

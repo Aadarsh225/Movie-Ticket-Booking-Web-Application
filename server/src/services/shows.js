@@ -11,6 +11,7 @@ const showDetails = {
   format: shows.format,
   language: shows.language,
   subtitles: shows.subtitles,
+  note: shows.note,
   prices: { standard: shows.standardPrice, premium: shows.premiumPrice, recliner: shows.reclinerPrice },
   screen: { id: screens.id, name: screens.name },
   // Seats out of order count neither here nor as taken.
