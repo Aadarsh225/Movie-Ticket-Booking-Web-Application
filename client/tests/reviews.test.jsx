@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { api } from '../src/lib/api.js';
 import { clerk } from './clerk-mock.jsx';
@@ -80,4 +80,23 @@ test('the link in the email leads to the reviews', async () => {
   expect(scroll.mock.contexts.at(-1)).toBe(screen.getByRole('heading', { name: 'Reviews' }));
   expect(new URL(screen.getByRole('link', { name: 'Sign in to rate it' }).href).searchParams.get('redirect_url')).toBe(`${window.location.origin}/movies/m1#reviews`);
   delete Element.prototype.scrollIntoView;
+});
+
+test('reviews are sorted from the first page, and the field stays while they load', async () => {
+  const { get } = setUp({ items: [review, { ...review, id: 'r2', author: 'Ravi' }] });
+  const field = await screen.findByLabelText('Sort reviews');
+  let answer;
+  get.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+  await userEvent.selectOptions(field, 'Lowest rating first');
+  expect(get.mock.lastCall[0]).toBe('/movies/m1/reviews?sort=lowest&page=1');
+  expect(field).toBeInTheDocument();
+  expect(screen.queryByText('Ravi')).not.toBeInTheDocument();
+  await act(async () => answer({ data: { items: [{ ...review, author: 'Meera' }], page: 1, pages: 1, total: 2, average: 4, stars: [0, 0, 0, 2, 0] } }));
+  expect(screen.getByText('Meera')).toBeInTheDocument();
+});
+
+test('one review alone is not sorted', async () => {
+  setUp();
+  await screen.findByText('Asha');
+  expect(screen.queryByLabelText('Sort reviews')).not.toBeInTheDocument();
 });

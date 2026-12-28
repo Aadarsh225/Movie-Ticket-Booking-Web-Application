@@ -19,7 +19,7 @@ const listQuery = z.strictObject({
 });
 
 export const idParams = z.object({ id: z.uuid() });
-const reviewsQuery = z.strictObject({ page: z.coerce.number().int().min(1).max(1000).default(1) });
+const reviewsQuery = z.strictObject({ page: z.coerce.number().int().min(1).max(1000).default(1), sort: z.enum(['newest', 'highest', 'lowest']).default('newest') });
 const reviewBody = z.strictObject({ rating: z.number().int().min(1).max(5), text: z.string().trim().max(1000) });
 const showsQuery = z.strictObject({ date: z.iso.date().optional() });
 
@@ -47,7 +47,7 @@ export function moviesRouter({ db, signedIn }) {
   });
 
   router.get('/:id/reviews', validate({ params: idParams, query: reviewsQuery }), async (req, res) => {
-    res.json(await listReviews(db, req.valid.params.id, req.valid.query.page));
+    res.json(await listReviews(db, req.valid.params.id, req.valid.query));
   });
 
   // The signed-in customer's own review.

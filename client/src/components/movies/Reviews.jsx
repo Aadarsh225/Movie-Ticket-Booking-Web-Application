@@ -10,6 +10,7 @@ import Button from '../ui/Button.jsx';
 import ConfirmDialog from '../ui/ConfirmDialog.jsx';
 import Input from '../ui/Input.jsx';
 import Pagination from '../ui/Pagination.jsx';
+import Select from '../ui/Select.jsx';
 import Skeleton from '../ui/Skeleton.jsx';
 import { ErrorState } from '../ui/StateMessage.jsx';
 
@@ -40,6 +41,12 @@ function StarCounts({ stars, total }) {
     </ul>
   );
 }
+
+const orders = [
+  ['newest', 'Newest first'],
+  ['highest', 'Highest rating first'],
+  ['lowest', 'Lowest rating first'],
+];
 
 // Radio buttons underneath, so the keyboard and screen readers work as usual.
 function StarPicker({ value, onChange }) {
@@ -119,7 +126,10 @@ function OwnReview({ movieId, onChanged }) {
 
 export default function Reviews({ movieId }) {
   const [page, setPage] = useState(1);
-  const { data, error, reload } = useApi(`/movies/${movieId}/reviews?page=${page}`);
+  const [sort, setSort] = useState('newest');
+  // The totals stay in place while another page or order is loading, so the field in use does not vanish.
+  const [totals, setTotals] = useState(null);
+  const { data, error, reload } = useApi(`/movies/${movieId}/reviews?${new URLSearchParams({ sort, page })}`, { onData: setTotals });
   const { status, user } = useUser();
   const notify = useToast();
   const [removing, setRemoving] = useState(null);
@@ -143,12 +153,12 @@ export default function Reviews({ movieId }) {
       <h2 id="reviews" className="text-4xl">
         Reviews
       </h2>
-      {data?.total > 0 && (
+      {totals?.total > 0 && (
         <>
           <p className="mt-3">
-            {data.average.toFixed(1)} out of 5 from {data.total} {data.total === 1 ? 'review' : 'reviews'}
+            {totals.average.toFixed(1)} out of 5 from {totals.total} {totals.total === 1 ? 'review' : 'reviews'}
           </p>
-          <StarCounts stars={data.stars} total={data.total} />
+          <StarCounts stars={totals.stars} total={totals.total} />
         </>
       )}
       {user && <OwnReview movieId={movieId} onChanged={refresh} />}
@@ -159,6 +169,18 @@ export default function Reviews({ movieId }) {
             Sign in to rate it
           </Link>
         </p>
+      )}
+      {totals?.total > 1 && (
+        <Select
+          label="Sort reviews"
+          value={sort}
+          onChange={(event) => {
+            setSort(event.target.value);
+            setPage(1);
+          }}
+          options={orders}
+          className="mt-6 max-w-xs"
+        />
       )}
       {error && <ErrorState message={error.message} onRetry={reload} />}
       {!data && !error && <Skeleton className="mt-6 h-32" />}

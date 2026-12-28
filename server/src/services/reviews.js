@@ -1,10 +1,12 @@
-import { and, count, desc, eq, lte } from 'drizzle-orm';
+import { and, asc, count, desc, eq, lte } from 'drizzle-orm';
 import { bookings, movies, reviews, shows, users } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 
 const PER_PAGE = 10;
 
-export async function listReviews(db, movieId, page) {
+const orders = { newest: [], highest: [desc(reviews.rating)], lowest: [asc(reviews.rating)] };
+
+export async function listReviews(db, movieId, { page, sort }) {
   const where = eq(reviews.movieId, movieId);
   const [rows, ratings] = await Promise.all([
     db
@@ -12,7 +14,7 @@ export async function listReviews(db, movieId, page) {
       .from(reviews)
       .innerJoin(users, eq(users.id, reviews.userId))
       .where(where)
-      .orderBy(desc(reviews.createdAt), reviews.id)
+      .orderBy(...orders[sort], desc(reviews.createdAt), reviews.id)
       .limit(PER_PAGE)
       .offset((page - 1) * PER_PAGE),
     db.select({ rating: reviews.rating, count: count() }).from(reviews).where(where).groupBy(reviews.rating),

@@ -95,3 +95,16 @@ test('the reviews are counted by stars, over all pages', async () => {
   }
   for (const page of [1, 2]) expect(await list(`?page=${page}`)).toMatchObject({ stars: [1, 1, 0, 3, 6], total: 11, average: 45 / 11, pages: 2 });
 });
+
+test('reviews can be sorted by rating over all pages, the newest first among equals', async () => {
+  const ratings = [3, 5, 1, 5, 2, 4, 4, 3, 2, 1, 5];
+  for (const [index, rating] of ratings.entries()) {
+    await viewer(`viewer${index}`);
+    await review(`viewer${index}`, { rating, text: String(index) }).expect(200);
+  }
+  const all = async (sort) => (await Promise.all([1, 2].map((page) => list(`?sort=${sort}&page=${page}`)))).flatMap(({ items }) => items);
+  expect((await all('highest')).map((item) => item.text)).toEqual(['10', '3', '1', '6', '5', '7', '0', '8', '4', '9', '2']);
+  expect((await all('lowest')).map((item) => item.rating)).toEqual([1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 5]);
+  expect((await list()).items[0].text).toBe('10');
+  await request(app).get(`/api/movies/${movie.id}/reviews?sort=oldest`).expect(400);
+});
