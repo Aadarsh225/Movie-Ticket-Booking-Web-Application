@@ -14,6 +14,7 @@ import Movies from './pages/Movies.jsx';
 import NotFound from './pages/NotFound.jsx';
 import Profile from './pages/Profile.jsx';
 import SeatSelection from './pages/SeatSelection.jsx';
+import SeenFilms from './pages/SeenFilms.jsx';
 import Watchlist from './pages/Watchlist.jsx';
 
 // Admin pages are downloaded only when opened, so customers do not wait for them.
@@ -51,6 +52,7 @@ export const routes = [
                   { path: 'profile/*', element: <Profile /> },
                   { path: 'watchlist', element: <Watchlist /> },
                   { path: 'bookings', element: <Bookings /> },
+                  { path: 'films-seen', element: <SeenFilms /> },
                   { path: 'bookings/:id', element: <BookingDetails /> },
                 ],
               },

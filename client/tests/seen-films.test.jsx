@@ -1,0 +1,36 @@
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { clerk } from './clerk-mock.jsx';
+import { booking, httpError, mockApi, open, page } from './helpers.jsx';
+
+vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
+beforeEach(() => {
+  clerk.reset();
+  clerk.state.signedIn = true;
+});
+afterEach(() => vi.restoreAllMocks());
+
+const film = { id: 'm1', title: 'Night Train', posterUrl: null, isActive: true, visits: 2, lastSeen: '2027-01-10T20:00:00Z', myRating: 4 };
+const mockFilms = (answer) => mockApi((url) => ({ '/me': { id: 'u1', role: 'user' }, '/bookings': page([booking]) })[url.pathname] ?? answer());
+
+test('seen films show the visits, the total time and the own rating or a link to rate', async () => {
+  mockFilms(() => ({ ...page([film, { ...film, id: 'm2', title: 'Last Reel', visits: 1, myRating: null }, { ...film, id: 'm3', title: 'Gone', isActive: false, myRating: null }]), minutes: 290 }));
+  open('/bookings');
+  await userEvent.click(await screen.findByRole('link', { name: 'Films you have seen' }));
+  expect(await screen.findByText('3 films, 4 h 50 min in the cinema')).toBeInTheDocument();
+  // The show began at half past one at night in India.
+  expect(screen.getAllByText('Seen 2 times, last on 11 January 2027')).toHaveLength(2);
+  expect(screen.getAllByRole('img', { name: '4 out of 5 stars' })).toHaveLength(1);
+  expect(screen.getByRole('link', { name: 'Rate Last Reel' })).toHaveAttribute('href', '/movies/m2#reviews');
+  expect(screen.queryByRole('link', { name: /Gone/ })).not.toBeInTheDocument();
+});
+
+test('without films there is a way on, and a failure can be retried', async () => {
+  let answer = () => Promise.reject(httpError(500, 'X', 'Broken'));
+  mockFilms(() => answer());
+  open('/films-seen');
+  expect(await screen.findByRole('alert')).toHaveTextContent('Broken');
+  answer = () => ({ ...page([], 0), minutes: 0 });
+  await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+  expect(await screen.findByRole('heading', { name: 'No films yet' })).toBeInTheDocument();
+});

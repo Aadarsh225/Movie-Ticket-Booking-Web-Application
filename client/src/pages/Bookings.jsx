@@ -51,6 +51,9 @@ export default function Bookings() {
     <div className="mx-auto max-w-4xl px-4 pt-10 sm:px-6">
       <title>My bookings | Movie Ticket Booking</title>
       <h1 className="text-5xl font-extrabold sm:text-6xl">My bookings</h1>
+      <Link to="/films-seen" className="mt-2 inline-flex min-h-11 items-center font-semibold text-marquee underline underline-offset-4">
+        Films you have seen
+      </Link>
       <div role="group" aria-label="Which bookings to show" className="mt-6 flex gap-2">
         {tabs.map(([value, label]) => (
           <button

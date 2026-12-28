@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { validate } from '../middleware/validate.js';
+import { listSeenFilms } from '../services/seen.js';
 import { chooseEmails, publicUser, saveProfile } from '../services/users.js';
 import { patchOf } from './admin/schemas.js';
 
@@ -20,6 +21,10 @@ export function meRouter({ db, loadProfile }) {
     }
     const user = profile ? await saveProfile(db, req.user.clerkId, profile) : req.user;
     res.json(publicUser(user));
+  });
+
+  router.get('/films', validate({ query: z.strictObject({ page: z.coerce.number().int().min(1).max(1000).default(1) }) }), async (req, res) => {
+    res.json(await listSeenFilms(db, req.user, req.valid.query.page));
   });
 
   // Only the email choices: Clerk owns the name and email, and nobody chooses their own role.
