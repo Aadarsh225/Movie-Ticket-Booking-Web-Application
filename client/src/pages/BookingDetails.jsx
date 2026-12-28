@@ -7,6 +7,7 @@ import PromoForm from '../components/bookings/PromoForm.jsx';
 import SnackPicker from '../components/bookings/SnackPicker.jsx';
 import { statuses } from '../components/bookings/status.js';
 import Poster from '../components/movies/Poster.jsx';
+import ShareButton from '../components/movies/ShareButton.jsx';
 import { categories, seatName } from '../components/seats/categories.js';
 import Button from '../components/ui/Button.jsx';
 import MapLink from '../components/ui/MapLink.jsx';
@@ -41,6 +42,12 @@ function Fact({ label, children }) {
       <dd className="font-medium">{children}</dd>
     </div>
   );
+}
+
+// For friends. Never the reference: whoever has it can use the ticket.
+function describePlan({ movieTitle, startsAt, cinemaName, cinemaAddress, screenName, seats }) {
+  const labels = seats.map((seat) => seat.label).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+  return `I am going to see ${movieTitle} on ${formatShowDay(startsAt)}, ${formatShowTime(startsAt)}, at ${cinemaName}, ${cinemaAddress}. I sit in ${screenName}, ${labels.length === 1 ? 'seat' : 'seats'} ${labels.join(', ')}. Book a seat near me:`;
 }
 
 export default function BookingDetails() {
@@ -207,6 +214,7 @@ export default function BookingDetails() {
             Add to calendar
           </Button>
         )}
+        {booking.status === 'confirmed' && new Date(booking.startsAt) > new Date() && <ShareButton label="Tell friends" title={booking.movieTitle} text={describePlan(booking)} url={`${window.location.origin}${showPath}`} />}
         {booking.status === 'pending' && (
           <>
             <Button onClick={() => setPaying(true)}>Pay {formatPrice(booking.total)}</Button>

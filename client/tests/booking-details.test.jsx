@@ -110,3 +110,29 @@ test('a wheelchair space is named on the ticket', async () => {
   expect(await screen.findByText('Seat A10 (wheelchair space), Premium')).toBeInTheDocument();
   expect(screen.getByText('Seat A2, Standard')).toBeInTheDocument();
 });
+
+test('friends are told the plan and where to book, but never the reference', async () => {
+  const share = vi.fn().mockResolvedValue();
+  Object.defineProperty(navigator, 'share', { value: share, configurable: true });
+  mockBooking(() => ({ ...booking, status: 'confirmed' }));
+  open('/bookings/b1');
+  await userEvent.click(await screen.findByRole('button', { name: 'Tell friends' }));
+  const [shared] = share.mock.lastCall;
+  delete navigator.share;
+  expect(shared.url).toBe(`${window.location.origin}/shows/s1`);
+  expect(shared.text).toMatch(/^I am going to see Night Train on Sat, 10 Jan, 6:30\spm, at Regal, 1 Main Road, Bhubaneswar\. I sit in Screen 1, seats A2, A10\. /);
+  expect(JSON.stringify(shared)).not.toContain('ABCD2345');
+  expect(JSON.stringify(shared)).not.toContain('b1');
+});
+
+test('there is nothing to tell friends about an unpaid or past booking', async () => {
+  mockBooking(() => booking);
+  open('/bookings/b1');
+  await screen.findByRole('button', { name: /^Pay/ });
+  expect(screen.queryByRole('button', { name: 'Tell friends' })).not.toBeInTheDocument();
+  cleanup();
+  mockBooking(() => ({ ...booking, status: 'confirmed', startsAt: '2020-01-10T13:00:00.000Z' }));
+  open('/bookings/b1');
+  await screen.findByRole('button', { name: 'Print ticket' });
+  expect(screen.queryByRole('button', { name: 'Tell friends' })).not.toBeInTheDocument();
+});
