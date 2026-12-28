@@ -151,3 +151,26 @@ test('similar movies are offered, and their failure leaves the page intact', asy
   expect(screen.queryByRole('region', { name: 'Similar movies' })).not.toBeInTheDocument();
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
+
+test('showtimes are narrowed by language and format, and a pair that does not exist is explained', async () => {
+  const version = (id, language, format, city = 'Puri') => ({ ...show, id, language, format, cinema: { ...show.cinema, id: city, city } });
+  mockMovie(movie, [version('a', 'hi', '2D'), version('b', 'hi', '3D'), version('c', 'or', '2D'), version('d', 'hi', '2D', 'Cuttack')]);
+  localStorage.clear();
+  open('/movies/m1');
+  const links = () => screen.queryAllByRole('link', { name: /from ₹200/ }).map((link) => link.getAttribute('href').at(-1)).sort();
+  const language = await screen.findByLabelText('Language');
+  expect(within(language).getAllByRole('option').map((option) => option.textContent)).toEqual(['Any language', 'Hindi', 'Odia']);
+  await userEvent.selectOptions(language, 'Odia');
+  expect(links()).toEqual(['c']);
+  await userEvent.selectOptions(screen.getByLabelText('Format'), '3D');
+  expect(links()).toEqual([]);
+  expect(screen.getByText(/No showtime has this language and format together/)).toBeInTheDocument();
+  await userEvent.selectOptions(language, 'Hindi');
+  expect(links()).toEqual(['b']);
+
+  // Cuttack has one version only, so there is nothing to choose and nothing stays hidden.
+  await userEvent.selectOptions(screen.getByLabelText('City'), 'Cuttack');
+  expect(links()).toEqual(['d']);
+  expect(screen.queryByLabelText('Language')).not.toBeInTheDocument();
+  localStorage.clear();
+});

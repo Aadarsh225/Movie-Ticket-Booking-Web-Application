@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
+import { formatLanguage } from '../../lib/format.js';
 import { groupBy } from '../../lib/groupBy.js';
 import { useApi } from '../../lib/useApi.js';
 import { cityOptions, useCity } from '../../lib/useCity.js';
@@ -36,6 +37,36 @@ function CinemaShowtimes({ shows }) {
   );
 }
 
+const fields = [
+  { name: 'language', label: 'Language', any: 'Any language', format: formatLanguage },
+  { name: 'format', label: 'Format', any: 'Any format', format: (value) => value },
+];
+
+// Narrows the showtimes to a language and format. A field appears only when there is something to choose.
+function VersionShowtimes({ shows }) {
+  const [chosen, setChosen] = useState({});
+  const choices = fields.map((field) => {
+    const values = [...new Set(shows.map((show) => show[field.name]))].sort();
+    // A choice from another city does not count when it is not possible here.
+    return { ...field, values, value: values.includes(chosen[field.name]) ? chosen[field.name] : '' };
+  });
+  const matching = shows.filter((show) => choices.every(({ name, value }) => !value || show[name] === value));
+
+  return (
+    <>
+      <div className="flex flex-wrap gap-x-4">
+        {choices
+          .filter(({ values }) => values.length > 1)
+          .map(({ name, label, any, format, values, value }) => (
+            <Select key={name} label={label} value={value} onChange={(event) => setChosen({ ...chosen, [name]: event.target.value })} options={[['', any], ...values.map((option) => [option, format(option)])]} className="mb-6 w-full max-w-xs sm:w-56" />
+          ))}
+      </div>
+      <div aria-live="polite">{matching.length === 0 && <p className="rounded-lg bg-midnight px-5 py-8 text-haze">No showtime has this language and format together. Change one of them.</p>}</div>
+      {matching.length > 0 && <CinemaShowtimes shows={matching} />}
+    </>
+  );
+}
+
 function CityShowtimes({ shows }) {
   const [city, chooseCity] = useCity();
   const options = cityOptions(shows.map((show) => show.cinema.city), city);
@@ -48,7 +79,7 @@ function CityShowtimes({ shows }) {
     <>
       {hasChoice && <Select label="City" value={city} onChange={(event) => chooseCity(event.target.value)} options={options} className="mb-6 max-w-xs" />}
       <div aria-live="polite">{nearby.length === 0 && <p className="rounded-lg bg-midnight px-5 py-8 text-haze">This film has no showtimes in {city}. Choose another city to see where it is showing.</p>}</div>
-      {nearby.length > 0 && <CinemaShowtimes shows={nearby} />}
+      {nearby.length > 0 && <VersionShowtimes shows={nearby} />}
     </>
   );
 }
