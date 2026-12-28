@@ -150,3 +150,14 @@ test('the ticket is emailed again, and a failure is explained', async () => {
   expect(await screen.findByText('The email could not be sent.')).toBeInTheDocument();
   expect(button).toBeEnabled();
 });
+
+test('a customer can say why they cancel a paid booking', async () => {
+  mockBooking(() => ({ ...booking, status: 'confirmed', canCancel: true }));
+  const post = vi.spyOn(api, 'post').mockResolvedValue({ data: { ...booking, status: 'cancelled', refund: 'done' } });
+  open('/bookings/b1');
+  await userEvent.click(await screen.findByRole('button', { name: 'Cancel booking' }));
+  const dialog = within(screen.getByRole('dialog', { name: 'Cancel this booking?' }));
+  await userEvent.type(dialog.getByLabelText('Why are you cancelling?'), 'Ill today');
+  await userEvent.click(dialog.getByRole('button', { name: 'Cancel booking' }));
+  expect(post).toHaveBeenCalledWith('/bookings/b1/cancel', { reason: 'Ill today' });
+});

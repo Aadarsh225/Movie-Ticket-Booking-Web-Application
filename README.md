@@ -13,7 +13,7 @@ A full-stack platform for finding movies, choosing cinema seats and paying for t
 - Be led back from the home page to seats that you have not paid for yet, while they are held
 - Pay through a demo gateway that takes no money, with real server-side verification
 - Add snacks to a booking before paying, with marks for vegetarian food; changing seats keeps them
-- See current offers, use promo codes, some of them from a minimum price or for a first booking, and cancel a paid booking for a refund up to 2 hours before the show
+- See current offers, use promo codes, some of them from a minimum price or for a first booking, and cancel a paid booking for a refund up to 2 hours before the show, with a reason if you like
 - View and search your booking history and the films you have seen with your ratings, and print a ticket with a QR code, have it emailed again, add the show to a calendar or tell friends about it
 - Get a confirmation email after paying, a reminder 3 hours before the show, a notice if the booking is cancelled, an email when booking opens for a film on your watchlist, one when a sold-out show has a free seat again, and one the day after the show that asks for a review; reminders and review requests can be turned off
 - Get films picked for you, from the genres you have seen or saved, return to films you looked at recently, share a film, find similar movies on its page, and save films to a watchlist

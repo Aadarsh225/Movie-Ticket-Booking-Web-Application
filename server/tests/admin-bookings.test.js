@@ -160,3 +160,15 @@ test('the bookings of one showtime can be listed, searched and downloaded', asyn
   expect(text).not.toContain('Night Train');
   await send('get', '/bookings?showId=1').expect(400);
 });
+
+test('staff read why a customer cancelled, in the list and in the download', async () => {
+  const id = await book({ paid: true });
+  await post(`/bookings/${id}/cancel`, { reason: 'x'.repeat(201) }).expect(400);
+  await post(`/bookings/${id}/cancel`, { reason: ' =Ill today ' }).expect(200);
+  // Cancelling again changes nothing.
+  await post(`/bookings/${id}/cancel`, { reason: 'Other' }).expect(200);
+  expect((await send('get', '/bookings')).body.items[0]).toMatchObject({ status: 'cancelled', cancelReason: '=Ill today' });
+  expect((await send('get', '/bookings/export')).text).toContain(",'=Ill today\r\n");
+  const second = await book({ paid: true });
+  expect((await post(`/bookings/${second}/cancel`).expect(200)).body.cancelReason).toBeNull();
+});

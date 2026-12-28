@@ -158,6 +158,7 @@ export default function Bookings() {
                         {booking.checkedInAt && <span className="block text-sm">Checked in {formatShowTime(booking.checkedInAt)}</span>}
                         {booking.snacksGivenAt && <span className="block text-sm">Snacks collected {formatShowTime(booking.snacksGivenAt)}</span>}
                         {booking.refund && <span className="block text-sm">{refundLabels[booking.refund]}</span>}
+                        {booking.cancelReason && <span className="block max-w-48 text-sm break-words">Reason: {booking.cancelReason}</span>}
                       </td>
                       <td className="space-y-2">
                         {booking.status === 'confirmed' && !booking.checkedInAt && <StaffButton booking={booking} path="check-in" label="Check in" onDone={finishCheckIn} />}

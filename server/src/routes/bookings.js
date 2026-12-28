@@ -21,6 +21,8 @@ const createBody = z.strictObject({
     .refine((ids) => new Set(ids).size === ids.length, 'Each seat can be chosen once'),
 });
 
+const cancelBody = z.strictObject({ reason: z.string().trim().max(200).optional() });
+
 const snacksBody = z.strictObject({
   items: z
     .array(z.strictObject({ snackId: z.uuid(), quantity: z.number().int().min(1).max(10) }))
@@ -55,8 +57,8 @@ export function bookingsRouter({ db, gateway, emails }) {
     res.json(await getBooking(db, req.user, req.valid.params.id));
   });
 
-  router.post('/:id/cancel', validate({ params: idParams }), async (req, res) => {
-    const booking = await cancelOwnBooking(db, gateway, req.user, req.valid.params.id);
+  router.post('/:id/cancel', validate({ params: idParams, body: cancelBody }), async (req, res) => {
+    const booking = await cancelOwnBooking(db, gateway, req.user, req.valid.params.id, req.valid.body.reason || null);
     emails.sendSoon();
     res.json(booking);
   });

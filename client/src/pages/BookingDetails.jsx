@@ -12,6 +12,7 @@ import ShareButton from '../components/movies/ShareButton.jsx';
 import { categories, seatName } from '../components/seats/categories.js';
 import Button from '../components/ui/Button.jsx';
 import MapLink from '../components/ui/MapLink.jsx';
+import Input from '../components/ui/Input.jsx';
 import Modal from '../components/ui/Modal.jsx';
 import Skeleton from '../components/ui/Skeleton.jsx';
 import { EmptyState, ErrorState } from '../components/ui/StateMessage.jsx';
@@ -85,10 +86,13 @@ export default function BookingDetails() {
   const message = booking.showCancelled ? `The cinema cancelled this showtime. ${refunded}` : refunded;
   const showPath = `/shows/${booking.showId}`;
 
-  async function cancel() {
+  async function cancel(event) {
+    event.preventDefault();
+    const reason = new FormData(event.currentTarget).get('reason');
+    const path = `/bookings/${booking.id}/cancel`;
     setCancelling(true);
     try {
-      const { data } = await api.post(`/bookings/${booking.id}/cancel`);
+      const { data } = await (reason ? api.post(path, { reason }) : api.post(path));
       notify(data.refund ? 'Booking cancelled. Your payment is refunded.' : 'Booking cancelled');
     } catch (failure) {
       notify(describeError(failure).message, 'error');
@@ -243,14 +247,17 @@ export default function BookingDetails() {
           Your seats will be released and someone else can book them.
           {booking.status === 'confirmed' && ` ${formatPrice(booking.total)} will be refunded to you.`}
         </p>
-        <div className="mt-6 flex flex-wrap justify-end gap-3">
-          <Button variant="secondary" onClick={() => setConfirming(false)}>
-            Keep booking
-          </Button>
-          <Button loading={cancelling} onClick={cancel}>
-            Cancel booking
-          </Button>
-        </div>
+        <form onSubmit={cancel}>
+          {booking.status === 'confirmed' && <Input label="Why are you cancelling?" name="reason" maxLength={200} autoComplete="off" hint="Optional. Only the staff read it." className="mt-5" />}
+          <div className="mt-6 flex flex-wrap justify-end gap-3">
+            <Button variant="secondary" onClick={() => setConfirming(false)}>
+              Keep booking
+            </Button>
+            <Button type="submit" loading={cancelling}>
+              Cancel booking
+            </Button>
+          </div>
+        </form>
       </Modal>
     </div>
   );

@@ -24,6 +24,7 @@ const columns = [
   ['Total (INR)', (booking) => rupees(booking.total)],
   ['Refund', (booking) => booking.refund ?? ''],
   ['Checked in at', (booking) => (booking.checkedInAt ? time.format(booking.checkedInAt) : '')],
+  ['Cancel reason', (booking) => booking.cancelReason ?? ''],
 ];
 
 function cell(value) {

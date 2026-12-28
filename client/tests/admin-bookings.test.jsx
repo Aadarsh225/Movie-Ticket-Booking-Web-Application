@@ -96,3 +96,9 @@ test('the bookings of one showtime are named, keep their filter and lead back to
   await userEvent.click(screen.getByRole('button', { name: 'Show all bookings' }));
   expect(router.state.location.search).toBe('?status=confirmed');
 });
+
+test('staff see why a customer cancelled', async () => {
+  mockAdminApi(() => page([{ ...paid, status: 'cancelled', refund: 'done', cancelReason: 'Ill today' }]));
+  open('/admin/bookings');
+  expect(await screen.findByText('Reason: Ill today')).toBeInTheDocument();
+});

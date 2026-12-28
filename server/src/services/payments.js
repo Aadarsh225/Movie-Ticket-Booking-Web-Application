@@ -59,8 +59,8 @@ export async function settlePayment(db, gateway, { orderId, paymentId }) {
   await issueRefunds(db, gateway, eq(payments.id, known.id));
 }
 
-async function cancelAndRelease(tx, bookingId) {
-  await tx.update(bookings).set({ status: 'cancelled' }).where(eq(bookings.id, bookingId));
+async function cancelAndRelease(tx, bookingId, cancelReason) {
+  await tx.update(bookings).set({ status: 'cancelled', cancelReason }).where(eq(bookings.id, bookingId));
   await releaseSeats(tx, bookingId);
 }
 
@@ -138,13 +138,13 @@ export async function recordDecline(db, orderId) {
 
 // Cancels a booking, frees its seats and returns the money if it was paid. Safe to repeat.
 // `check` sees the locked booking and throws when it may not be cancelled.
-export async function cancelAndRefund(db, gateway, condition, check) {
+export async function cancelAndRefund(db, gateway, condition, check, reason) {
   const id = await db.transaction(async (tx) => {
     const [booking] = await tx.select().from(bookings).where(condition).for('update');
     if (!booking) throw new HttpError(404, 'BOOKING_NOT_FOUND', 'This booking was not found.');
     if (booking.status === 'cancelled') return booking.id;
     check(booking);
-    await cancelAndRelease(tx, booking.id);
+    await cancelAndRelease(tx, booking.id, reason);
     await tx
       .update(payments)
       .set({ refundRequestedAt: new Date() })
@@ -167,12 +167,13 @@ export async function cancelBookingsOfCancelledShows(db, gateway, only) {
   return affected.length;
 }
 
-export async function cancelOwnBooking(db, gateway, user, id) {
-  await cancelAndRefund(db, gateway, and(eq(bookings.id, id), eq(bookings.userId, user.id)), (booking) => {
+export async function cancelOwnBooking(db, gateway, user, id, reason) {
+  const check = (booking) => {
     if (booking.checkedInAt) throw new HttpError(409, 'ALREADY_CHECKED_IN', 'This ticket has already been used.');
     if (booking.snacksGivenAt) throw new HttpError(409, 'SNACKS_COLLECTED', 'You have already collected your snacks, so this booking can no longer be cancelled.');
     if (booking.status === 'confirmed' && !isRefundable(booking)) throw new HttpError(409, 'TOO_LATE_TO_CANCEL', 'Paid tickets can be cancelled up to 2 hours before the show.');
     if (booking.status === 'expired') throw new HttpError(409, 'NOT_CANCELLABLE', 'This booking has already expired.');
-  });
+  };
+  await cancelAndRefund(db, gateway, and(eq(bookings.id, id), eq(bookings.userId, user.id)), check, reason);
   return getBooking(db, user, id);
 }
