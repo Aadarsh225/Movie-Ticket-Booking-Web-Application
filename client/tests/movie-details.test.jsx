@@ -164,7 +164,7 @@ test('showtimes are narrowed by language and format, and a pair that does not ex
   expect(links()).toEqual(['c']);
   await userEvent.selectOptions(screen.getByLabelText('Format'), '3D');
   expect(links()).toEqual([]);
-  expect(screen.getByText(/No showtime has this language and format together/)).toBeInTheDocument();
+  expect(screen.getByText(/No showtime matches all of these choices/)).toBeInTheDocument();
   await userEvent.selectOptions(language, 'Hindi');
   expect(links()).toEqual(['b']);
 
@@ -173,4 +173,17 @@ test('showtimes are narrowed by language and format, and a pair that does not ex
   expect(links()).toEqual(['d']);
   expect(screen.queryByLabelText('Language')).not.toBeInTheDocument();
   localStorage.clear();
+});
+
+test('showtimes are narrowed by the time of day in the cinema', async () => {
+  const at = (id, time) => ({ ...show, id, startsAt: new Date(`2027-01-10T${time}:00+05:30`).toISOString() });
+  mockMovie(movie, [at('a', '21:00'), at('b', '11:59'), at('c', '12:00'), at('d', '04:59'), at('e', '20:59')]);
+  open('/movies/m1');
+  const links = () => screen.getAllByRole('link', { name: /from ₹200/ }).map((link) => link.getAttribute('href').at(-1)).sort();
+  const field = await screen.findByLabelText('Time of day');
+  expect(within(field).getAllByRole('option').map((option) => option.textContent)).toEqual(['Any time', 'Morning, before 12', 'Afternoon, 12 to 5', 'Evening, 5 to 9', 'Night, after 9']);
+  for (const [value, expected] of [['morning', ['b']], ['afternoon', ['c']], ['evening', ['e']], ['night', ['a', 'd']]]) {
+    await userEvent.selectOptions(field, value);
+    expect(links()).toEqual(expected);
+  }
 });

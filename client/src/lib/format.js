@@ -34,4 +34,13 @@ export const indianDate = (instant) => isoDay.format(new Date(instant));
 const localTime = new Intl.DateTimeFormat('sv-SE', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Kolkata' });
 // Between an instant and the value of a date and time field, which is always cinema time.
 export const toTimeField = (instant) => localTime.format(new Date(instant)).replace(' ', 'T');
+
+// Night ends at 5 in the morning. In cinema time, like every showtime.
+export function timeOfDay(instant) {
+  const hour = Number(toTimeField(instant).slice(11, 13));
+  if (hour < 5 || hour >= 21) return 'night';
+  if (hour < 12) return 'morning';
+  return hour < 17 ? 'afternoon' : 'evening';
+}
+
 export const fromTimeField = (value) => new Date(`${value}+05:30`).toISOString();
