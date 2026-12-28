@@ -123,7 +123,7 @@ Schema changes are made only through committed migrations.
 | snacks | name, price, is_active | unique name |
 | booking_snacks | booking, snack, name, price, quantity | primary key booking + snack; 1 to 10 of each |
 | promo_codes | code, percent_off, last_day, max_uses, min_spend, is_active, is_public | unique code; 1 to 90 percent |
-| reviews | movie, user, rating, text | unique movie + user; rating 1 to 5 |
+| reviews | movie, user, rating, text, reply | unique movie + user; rating 1 to 5 |
 | review_reports | review, user, reason | primary key review + user |
 | review_votes | review, user | primary key review + user |
 | watchlist | user, movie, awaits_opening | primary key user + movie |

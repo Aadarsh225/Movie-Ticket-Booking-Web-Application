@@ -38,7 +38,7 @@ test('someone who has seen the film can review it, change the review and delete 
   const { items, total, average } = await list();
   expect([total, average]).toEqual([1, 5]);
   // No surname, email or account id is published.
-  expect(items).toEqual([{ id: expect.any(String), rating: 5, text: 'Even better the second time', author: 'Asha', createdAt: expect.any(String), helpful: 0 }]);
+  expect(items).toEqual([{ id: expect.any(String), rating: 5, text: 'Even better the second time', author: 'Asha', createdAt: expect.any(String), helpful: 0, reply: null }]);
   await request(app).delete(`/api/movies/${movie.id}/review`).set(as('asha')).expect(200);
   expect(await list()).toMatchObject({ items: [], total: 0, average: null });
 });
@@ -176,4 +176,32 @@ test('a review is helpful once per customer, and the most helpful can come first
   await vote('ravi', { id: '00000000-0000-4000-8000-000000000000' }).expect(404);
   await request(app).put(`/api/reviews/${ashas.id}/helpful`).expect(401);
   await send('delete', `/reviews/${ashas.id}`).expect(200);
+});
+
+test('the cinema replies in public, and a rewritten review loses the reply', async () => {
+  await viewer('asha');
+  await review('asha', { rating: 2, text: 'Too loud' });
+  const [{ id }] = (await list()).items;
+  const reply = (text) => send('put', `/reviews/${id}/reply`, { text });
+  const shown = async () => (await list()).items[0].reply;
+
+  expect((await reply(' We turned it down. ').expect(200)).body).toEqual({ id, reply: 'We turned it down.' });
+  // Another number of stars for the same words changes nothing about them.
+  await review('asha', { rating: 3, text: 'Too loud' }).expect(200);
+  expect(await shown()).toBe('We turned it down.');
+  await review('asha', { rating: 3, text: 'Do you give free tickets?' }).expect(200);
+  expect(await shown()).toBeNull();
+
+  await reply('No.').expect(200);
+  await reply('').expect(200);
+  expect(await shown()).toBeNull();
+  const log = (await send('get', '/activity')).body.items.map(({ action, subject }) => [action, subject]);
+  expect(log.slice(0, 2)).toEqual([
+    ['Removed the reply to a review', 'Night Train'],
+    ['Replied to a review', 'Night Train'],
+  ]);
+
+  await request(app).put(`/api/admin/reviews/${id}/reply`).set(as('asha')).send({ text: 'Me' }).expect(403);
+  await reply('x'.repeat(1001)).expect(400);
+  await send('put', '/reviews/00000000-0000-4000-8000-000000000000/reply', { text: 'Hello' }).expect(404);
 });

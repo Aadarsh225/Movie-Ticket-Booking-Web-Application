@@ -12,6 +12,7 @@ import Pagination from '../ui/Pagination.jsx';
 import Select from '../ui/Select.jsx';
 import Skeleton from '../ui/Skeleton.jsx';
 import { ErrorState } from '../ui/StateMessage.jsx';
+import ReplyReview from './ReplyReview.jsx';
 import ReportReview from './ReportReview.jsx';
 import ReviewItem from './ReviewItem.jsx';
 
@@ -128,6 +129,7 @@ export default function Reviews({ movieId }) {
   const notify = useToast();
   const [removing, setRemoving] = useState(null);
   const [reporting, setReporting] = useState(null);
+  const [replying, setReplying] = useState(null);
   const { hash, pathname } = useLocation();
   const isWanted = hash === '#reviews';
 
@@ -141,6 +143,12 @@ export default function Reviews({ movieId }) {
   function refresh(message) {
     notify(message);
     setPage(1);
+    reload();
+  }
+
+  function finishReply({ reply }) {
+    setReplying(null);
+    notify(reply ? 'The reply was saved.' : 'The reply was removed.');
     reload();
   }
 
@@ -185,11 +193,12 @@ export default function Reviews({ movieId }) {
       {data?.items.length > 0 && (
         <ul className="mt-6 max-w-2xl divide-y divide-velvet">
           {data.items.map((review) => (
-            <ReviewItem key={review.id} review={review} role={user?.role} own={own} onVoted={(isHelpful) => rememberVote(review.id, isHelpful)} onReport={() => setReporting(review)} onRemove={() => setRemoving(review)} />
+            <ReviewItem key={review.id} review={review} role={user?.role} own={own} onVoted={(isHelpful) => rememberVote(review.id, isHelpful)} onReport={() => setReporting(review)} onReply={() => setReplying(review)} onRemove={() => setRemoving(review)} />
           ))}
         </ul>
       )}
       {data && <Pagination page={page} pages={data.pages} onChange={setPage} />}
+      <ReplyReview review={replying} onClose={() => setReplying(null)} onSaved={finishReply} />
       <ReportReview review={reporting} onClose={() => setReporting(null)} />
       <ConfirmDialog
         open={Boolean(removing)}

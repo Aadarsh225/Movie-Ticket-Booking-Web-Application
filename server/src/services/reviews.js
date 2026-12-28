@@ -15,7 +15,7 @@ export async function listReviews(db, movieId, { page, sort }) {
   const where = eq(reviews.movieId, movieId);
   const [rows, ratings] = await Promise.all([
     db
-      .select({ id: reviews.id, rating: reviews.rating, text: reviews.text, createdAt: reviews.createdAt, helpful, name: users.name })
+      .select({ id: reviews.id, rating: reviews.rating, text: reviews.text, reply: reviews.reply, createdAt: reviews.createdAt, helpful, name: users.name })
       .from(reviews)
       .innerJoin(users, eq(users.id, reviews.userId))
       .where(where)
@@ -64,10 +64,12 @@ export async function saveReview(db, user, movieId, { rating, text }) {
   const movie = await db.query.movies.findFirst({ where: and(eq(movies.id, movieId), eq(movies.isActive, true)), columns: { id: true } });
   if (!movie) throw new HttpError(404, 'MOVIE_NOT_FOUND', 'This movie is not available.');
   if (!(await hasSeen(db, user, movieId))) throw new HttpError(403, 'NOT_SEEN', 'You can review a film after watching it with a ticket from this site.');
+  // A reply answers the words it was written for, so it goes when they change.
+  const reply = sql`case when ${reviews.text} = excluded.text then ${reviews.reply} end`;
   await db
     .insert(reviews)
     .values({ movieId, userId: user.id, rating, text })
-    .onConflictDoUpdate({ target: [reviews.movieId, reviews.userId], set: { rating, text, updatedAt: new Date() } });
+    .onConflictDoUpdate({ target: [reviews.movieId, reviews.userId], set: { rating, text, reply, updatedAt: new Date() } });
   return ownReview(db, user, movieId);
 }
 
@@ -76,6 +78,13 @@ export const deleteOwnReview = (db, user, movieId) => db.delete(reviews).where(o
 export async function removeReview(db, id) {
   const [review] = await db.delete(reviews).where(eq(reviews.id, id)).returning({ id: reviews.id });
   if (!review) throw notFound();
+}
+
+// An empty text removes the reply.
+export async function replyToReview(db, id, text) {
+  const [review] = await db.update(reviews).set({ reply: text || null }).where(eq(reviews.id, id)).returning({ id: reviews.id, reply: reviews.reply });
+  if (!review) throw notFound();
+  return review;
 }
 
 // Saves what a customer thinks of the review of someone else.

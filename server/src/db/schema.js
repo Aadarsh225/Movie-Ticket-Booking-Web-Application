@@ -326,6 +326,8 @@ export const reviews = pgTable(
       .references(() => users.id, { onDelete: 'cascade' }),
     rating: integer().notNull(),
     text: text().notNull().default(''),
+    // An answer from the cinema that everyone can read under the review.
+    reply: text(),
     ...timestamps,
   },
   (table) => [unique().on(table.movieId, table.userId), check('reviews_rating_range', sql`${table.rating} between 1 and 5`)],

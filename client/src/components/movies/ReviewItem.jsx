@@ -32,7 +32,7 @@ function HelpfulButton({ review, voted, onVoted }) {
 }
 
 // `role` is that of the reader, or undefined for a visitor. `own` has their review and votes, once these are loaded.
-export default function ReviewItem({ review, role, own, onVoted, onReport, onRemove }) {
+export default function ReviewItem({ review, role, own, onVoted, onReport, onReply, onRemove }) {
   const isOwn = review.id === own?.review?.id;
   const canVote = role && own && !isOwn;
   return (
@@ -43,6 +43,12 @@ export default function ReviewItem({ review, role, own, onVoted, onReport, onRem
         <span className="text-sm text-haze">{formatReleaseDate(indianDate(review.createdAt))}</span>
       </p>
       {review.text && <p className="mt-2 break-words whitespace-pre-line">{review.text}</p>}
+      {review.reply && (
+        <div className="mt-3 border-l-4 border-marquee pl-4">
+          <p className="text-sm text-haze">Reply from the cinema</p>
+          <p className="mt-1 break-words whitespace-pre-line">{review.reply}</p>
+        </div>
+      )}
       {!canVote && review.helpful > 0 && (
         <p className="mt-2 text-sm text-haze">
           {review.helpful} {review.helpful === 1 ? 'person' : 'people'} found this helpful
@@ -57,9 +63,14 @@ export default function ReviewItem({ review, role, own, onVoted, onReport, onRem
             </Button>
           )}
           {role === 'admin' && (
-            <Button variant="quiet" aria-label={`Remove the review by ${review.author}`} onClick={onRemove}>
-              Remove
-            </Button>
+            <>
+              <Button variant="quiet" aria-label={`${review.reply ? 'Change reply' : 'Reply'} to the review by ${review.author}`} onClick={onReply}>
+                {review.reply ? 'Change reply' : 'Reply'}
+              </Button>
+              <Button variant="quiet" aria-label={`Remove the review by ${review.author}`} onClick={onRemove}>
+                Remove
+              </Button>
+            </>
           )}
         </div>
       )}

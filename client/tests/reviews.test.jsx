@@ -179,3 +179,29 @@ test('earlier votes are shown as given', async () => {
   setUp({ role: 'admin', own: { voted: ['r1'] }, items: [{ ...review, helpful: 1 }] });
   expect(await screen.findByRole('button', { name: 'Helpful (1) for the review by Asha' })).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('an administrator replies, and everyone reads the reply', async () => {
+  const server = setUp({ role: 'admin' });
+  const put = vi.spyOn(api, 'put').mockImplementation(async (path, { text }) => {
+    server.items = [{ ...review, reply: text || null }];
+    return { data: { id: 'r1', reply: text || null } };
+  });
+  await userEvent.click(await screen.findByRole('button', { name: 'Reply to the review by Asha' }));
+  await userEvent.type(screen.getByLabelText('Reply'), 'Thank <b>you</b>');
+  await userEvent.click(screen.getByRole('button', { name: 'Save reply' }));
+  expect(put).toHaveBeenCalledWith('/admin/reviews/r1/reply', { text: 'Thank <b>you</b>' });
+  expect(await screen.findByText('Reply from the cinema')).toBeInTheDocument();
+  expect(screen.getByText('Thank <b>you</b>')).toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole('button', { name: 'Change reply to the review by Asha' }));
+  await userEvent.clear(screen.getByLabelText('Reply'));
+  await userEvent.click(screen.getByRole('button', { name: 'Save reply' }));
+  expect(await screen.findByText('The reply was removed.')).toBeInTheDocument();
+  expect(screen.queryByText('Reply from the cinema')).not.toBeInTheDocument();
+});
+
+test('customers cannot reply', async () => {
+  setUp({ role: 'user', items: [{ ...review, reply: 'Thank you' }] });
+  expect(await screen.findByText('Thank you')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /reply/i })).not.toBeInTheDocument();
+});
