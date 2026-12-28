@@ -99,3 +99,20 @@ test('a customer can withdraw their own message until it is answered', async () 
   expect((await withdraw(answered.id).expect(409)).body.error.code).toBe('ALREADY_ANSWERED');
   expect(await own('asha')).toHaveLength(1);
 });
+
+test('staff can search in messages, answers and customers, together with a topic', async () => {
+  await make.user({ clerkId: 'ravi', name: 'Ravi Das', email: 'ravi@example.com' });
+  const { body: first } = await write('Is there parking?').expect(201);
+  await write('My 100% refund', 'ravi').expect(201);
+  await admin('put', `/messages/${first.id}/answer`, { text: 'Behind the cinema' }).expect(200);
+  const found = async (query) => {
+    const { body } = await admin('get', `/messages?${new URLSearchParams(query)}`).expect(200);
+    expect(body.total).toBe(body.items.length);
+    return body.items.map((message) => message.text);
+  };
+  expect(await found({ q: 'PARKING' })).toEqual(['Is there parking?']);
+  expect(await found({ q: 'behind' })).toEqual(['Is there parking?']);
+  expect(await found({ q: 'ravi@' })).toEqual(['My 100% refund']);
+  expect(await found({ q: '%' })).toEqual(['My 100% refund']);
+  expect(await found({ q: 'parking', topic: 'payment' })).toEqual([]);
+});

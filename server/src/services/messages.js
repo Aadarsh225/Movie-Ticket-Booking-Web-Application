@@ -1,6 +1,7 @@
-import { and, asc, count, desc, eq, isNull } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, isNull, or } from 'drizzle-orm';
 import { messages, users } from '../db/schema.js';
 import { HttpError } from '../errors.js';
+import { containsPattern } from './search.js';
 
 const PER_PAGE = 20;
 // Unanswered messages per customer, so that one account cannot flood the staff.
@@ -39,8 +40,9 @@ export async function withdrawMessage(db, user, id) {
 
 // Messages that wait for an answer come first, the oldest at the top; then the latest answers.
 // `waiting` counts every topic.
-export async function listMessages(db, { page, topic }) {
-  const where = topic && eq(messages.topic, topic);
+export async function listMessages(db, { page, topic, q }) {
+  const matches = q ? or(...[messages.text, messages.answer, users.name, users.email].map((column) => ilike(column, containsPattern(q)))) : undefined;
+  const where = and(topic && eq(messages.topic, topic), matches);
   const [items, [{ total }], waiting] = await Promise.all([
     db
       .select({ ...view, user: { name: users.name, email: users.email } })
@@ -50,7 +52,7 @@ export async function listMessages(db, { page, topic }) {
       .orderBy(desc(isNull(messages.answeredAt)), desc(messages.answeredAt), asc(messages.createdAt), messages.id)
       .limit(PER_PAGE)
       .offset((page - 1) * PER_PAGE),
-    db.select({ total: count() }).from(messages).where(where),
+    db.select({ total: count() }).from(messages).innerJoin(users, eq(users.id, messages.userId)).where(where),
     db.$count(messages, isNull(messages.answeredAt)),
   ]);
   return { items, page, pages: Math.ceil(total / PER_PAGE), total, waiting };

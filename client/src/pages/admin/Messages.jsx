@@ -5,6 +5,7 @@ import Button from '../../components/ui/Button.jsx';
 import Input from '../../components/ui/Input.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import Pagination from '../../components/ui/Pagination.jsx';
+import SearchForm from '../../components/ui/SearchForm.jsx';
 import Select from '../../components/ui/Select.jsx';
 import { useToast } from '../../context/toast-context.js';
 import { api, fieldError } from '../../lib/api.js';
@@ -35,7 +36,7 @@ function AnswerForm({ message, onSaved }) {
 }
 
 export default function Messages() {
-  const { values, page, query, change, goTo } = useListParams(['topic']);
+  const { values, page, query, change, goTo } = useListParams(['topic', 'q']);
   const messages = useApi(`/admin/messages?${query}`);
   const notify = useToast();
   const [chosen, setChosen] = useState(null);
@@ -48,11 +49,12 @@ export default function Messages() {
 
   return (
     <AdminPage title="Messages">
+      <SearchForm label="Message, answer, name or email" value={values.q} onSearch={(q) => change({ q })} />
       <Select label="About" options={[['', 'Anything'], ...Object.entries(topics)]} value={values.topic} onChange={(event) => change({ topic: event.target.value })} className="mb-6 max-w-xs" />
       <Loaded request={messages}>
         {({ items, pages, waiting }) =>
           items.length === 0 ? (
-            <p className="text-haze">{values.topic ? 'No message is about this.' : 'No customer has written yet.'}</p>
+            <p className="text-haze">{values.q ? 'No message matches this search.' : values.topic ? 'No message is about this.' : 'No customer has written yet.'}</p>
           ) : (
             <>
               <p className="mb-4">{waiting === 0 ? 'Every message is answered.' : `${waiting} waiting for an answer`}</p>

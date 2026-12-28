@@ -84,3 +84,12 @@ test('a message without an answer can be withdrawn', async () => {
   await waitFor(() => expect(screen.queryByRole('button', { name: /^Withdraw/ })).not.toBeInTheDocument());
   expect(screen.getByText('Older')).toBeInTheDocument();
 });
+
+test('a search by staff keeps the topic', async () => {
+  const get = mockAdminApi(() => ({ ...page([]), waiting: 0 }));
+  const router = open('/admin/messages?topic=payment&page=2');
+  await userEvent.type(await screen.findByLabelText('Message, answer, name or email'), 'refund{Enter}');
+  expect(router.state.location.search).toBe('?topic=payment&q=refund');
+  expect(await screen.findByText('No message matches this search.')).toBeInTheDocument();
+  expect(get.mock.calls.map(([url]) => url)).toContain('/admin/messages?topic=payment&q=refund&page=1');
+});

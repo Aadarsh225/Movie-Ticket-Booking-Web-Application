@@ -6,7 +6,7 @@ import { answerMessage, listMessages } from '../../services/messages.js';
 import { messagesQuery, messageText } from '../messages.js';
 import { idParams } from '../movies.js';
 
-const listQuery = messagesQuery.extend({ topic: z.enum(messageTopic.enumValues).optional() });
+const listQuery = messagesQuery.extend({ topic: z.enum(messageTopic.enumValues).optional(), q: z.string().trim().max(100).optional() });
 
 export function adminMessagesRouter({ db, emails }) {
   const router = Router();
