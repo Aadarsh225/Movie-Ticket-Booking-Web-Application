@@ -2,8 +2,10 @@ import { useSearchParams } from 'react-router';
 import AdminPage from '../../components/admin/AdminPage.jsx';
 import Loaded from '../../components/admin/Loaded.jsx';
 import Table from '../../components/admin/Table.jsx';
+import Button from '../../components/ui/Button.jsx';
 import Input from '../../components/ui/Input.jsx';
 import { EmptyState } from '../../components/ui/StateMessage.jsx';
+import { saveFile } from '../../lib/download.js';
 import { formatPrice, formatReleaseDate, indianDate } from '../../lib/format.js';
 import { useApi } from '../../lib/useApi.js';
 
@@ -25,6 +27,12 @@ function SalesTable({ title, column, rows, nameOf }) {
       </Table>
     </section>
   );
+}
+
+// Only dates and numbers, so nothing needs quotes.
+function daysCsv(days) {
+  const rows = days.map(({ date, bookings, tickets, revenue }) => [date, bookings, tickets, (revenue / 100).toFixed(2)]);
+  return [['Day', 'Bookings', 'Tickets', 'Revenue (INR)'], ...rows].map((row) => `${row.join(',')}\r\n`).join('');
 }
 
 export default function Revenue() {
@@ -55,6 +63,9 @@ export default function Revenue() {
                 <SalesTable title="By movie" column="Movie" rows={movies} nameOf={(row) => row.name} />
                 <SalesTable title="By cinema" column="Cinema" rows={cinemas} nameOf={(row) => `${row.name}, ${row.city}`} />
                 <SalesTable title="By day" column="Day" rows={days} nameOf={(row) => formatReleaseDate(row.date)} />
+                <Button variant="secondary" className="mt-4" onClick={() => saveFile(`revenue-${from}-to-${to}.csv`, 'text/csv', daysCsv(days))}>
+                  Download days as spreadsheet
+                </Button>
               </>
             )
           }

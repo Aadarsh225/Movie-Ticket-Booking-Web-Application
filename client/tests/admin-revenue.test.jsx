@@ -1,8 +1,11 @@
 import { fireEvent, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { saveFile } from '../src/lib/download.js';
 import { clerk } from './clerk-mock.jsx';
 import { mockAdminApi, open } from './helpers.jsx';
 
 vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
+vi.mock('../src/lib/download.js', () => ({ saveFile: vi.fn() }));
 beforeEach(() => {
   clerk.reset();
   clerk.state.signedIn = true;
@@ -34,4 +37,11 @@ test('dates without sales are explained', async () => {
   mockAdminApi(() => ({ total: { revenue: 0, bookings: 0, tickets: 0 }, days: [], movies: [], cinemas: [] }));
   open('/admin/revenue');
   expect(await screen.findByRole('heading', { name: 'No sales in these dates' })).toBeInTheDocument();
+});
+
+test('the days can be downloaded with the numbers of the page', async () => {
+  mockAdminApi(() => ({ ...report, days: [{ date: '2026-03-10', revenue: 80050, bookings: 3, tickets: 4 }, { date: '2026-03-09', revenue: 20000, bookings: 1, tickets: 1 }] }));
+  open('/admin/revenue?from=2026-03-01&to=2026-03-31');
+  await userEvent.click(await screen.findByRole('button', { name: 'Download days as spreadsheet' }));
+  expect(saveFile).toHaveBeenCalledWith('revenue-2026-03-01-to-2026-03-31.csv', 'text/csv', 'Day,Bookings,Tickets,Revenue (INR)\r\n2026-03-10,3,4,800.50\r\n2026-03-09,1,1,200.00\r\n');
 });
