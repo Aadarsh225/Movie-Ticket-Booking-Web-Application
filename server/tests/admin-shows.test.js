@@ -259,3 +259,26 @@ test('a note is seen before and after booking, can change at any time, and is no
   expect(await shown()).toBeNull();
   await create({ startsAt: minutesAfter(500), note: 'x'.repeat(101) }).expect(400);
 });
+
+test('quiet showtimes are the emptiest of the next 48 hours that can still be booked', async () => {
+  const hall = await make.screen(await make.cinema({ name: 'Galaxy' }));
+  const places = await make.seats(hall, [1, 2, 3, 4, 5].map((number) => ({ row: 'A', number })));
+  const at = (hours, values, place = hall) => make.show(movie, place, inHours(hours), values);
+  const buy = async (show, count) => {
+    const { id } = (await request(app).post('/api/bookings').set(as('asha')).send({ showId: show.id, seatIds: places.slice(0, count).map((place) => place.id) }).expect(201)).body;
+    const { orderId } = (await request(app).post(`/api/bookings/${id}/payment`).set(as('asha')).expect(200)).body;
+    await request(app).post('/api/payments/verify').set(as('asha')).send(demoGateway.approve(orderId)).expect(200);
+  };
+  const some = await at(3);
+  await buy(some, 1);
+  await buy(await at(6), 2);
+  const later = await at(12);
+  const sooner = await at(9);
+  await at(15, { cancelledAt: new Date() });
+  await at(-3);
+  await at(60);
+  await at(9, {}, await make.screen(await make.cinema({ name: 'Shut', isActive: false })));
+  const { body } = await send('get', '/shows/quiet').expect(200);
+  expect(body.items.map(({ id, soldSeats }) => [id, soldSeats])).toEqual([[sooner.id, 0], [later.id, 0], [some.id, 1]]);
+  await request(app).get('/api/admin/shows/quiet').set(as('asha')).expect(403);
+});

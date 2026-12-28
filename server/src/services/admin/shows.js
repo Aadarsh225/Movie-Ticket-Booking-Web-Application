@@ -73,6 +73,21 @@ export async function getDayPlan(db, date) {
   return { items: items.filter((hall) => hall.isOpen || hall.shows.length > 0) };
 }
 
+const QUIET_HOURS = 48;
+const QUIET_SHARE = 0.25;
+const MAX_QUIET = 5;
+
+// Shows that begin soon and have sold less than a quarter of their seats, the emptiest first.
+export async function listQuietShows(db) {
+  const end = new Date(Date.now() + QUIET_HOURS * 60 * MINUTE);
+  const soon = await selectShows(db).where(and(gt(shows.startsAt, new Date()), lt(shows.startsAt, end), isNull(shows.cancelledAt), eq(movies.isActive, true), eq(screens.isActive, true), eq(cinemas.isActive, true)));
+  const share = (show) => show.soldSeats / show.seatCount;
+  return soon
+    .filter((show) => share(show) < QUIET_SHARE)
+    .sort((a, b) => share(a) - share(b) || a.startsAt - b.startsAt)
+    .slice(0, MAX_QUIET);
+}
+
 export async function getShow(db, id) {
   const [show] = await selectShows(db).where(eq(shows.id, id));
   if (!show) throw notFound();

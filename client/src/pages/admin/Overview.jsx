@@ -3,7 +3,7 @@ import AdminPage from '../../components/admin/AdminPage.jsx';
 import Loaded from '../../components/admin/Loaded.jsx';
 import NoticeForm from '../../components/admin/NoticeForm.jsx';
 import Table from '../../components/admin/Table.jsx';
-import { formatPrice, formatShowTime, indianDate } from '../../lib/format.js';
+import { formatPrice, formatShowDay, formatShowTime, indianDate } from '../../lib/format.js';
 import { useApi } from '../../lib/useApi.js';
 
 const countFormat = new Intl.NumberFormat('en-IN');
@@ -32,6 +32,34 @@ const weekTiles = [
   ['Tickets sold', 'tickets', countFormat.format],
   ['Paid bookings', 'bookings', countFormat.format],
 ];
+
+// An extra: nothing appears when there are none or when they cannot be loaded.
+function QuietShows() {
+  const { data } = useApi('/admin/shows/quiet');
+  if (!data?.items?.length) return null;
+  return (
+    <>
+      <h2 className="mt-10 mb-2 text-3xl">Quiet showtimes</h2>
+      <p className="mb-4 text-haze">They begin within 48 hours and have sold less than a quarter of their seats.</p>
+      <Table label="Quiet showtimes" columns={['Time', 'Movie', 'Cinema', 'Seats sold']}>
+        {data.items.map((show) => (
+          <tr key={show.id}>
+            <td className="whitespace-nowrap">
+              {formatShowDay(show.startsAt)}, {formatShowTime(show.startsAt)}
+            </td>
+            <td>{show.movie.title}</td>
+            <td>
+              {show.cinema.name}, {show.screen.name}
+            </td>
+            <td>
+              {show.soldSeats} of {show.seatCount}
+            </td>
+          </tr>
+        ))}
+      </Table>
+    </>
+  );
+}
 
 export default function Overview() {
   const stats = useApi('/admin/reports/stats');
@@ -103,6 +131,7 @@ export default function Overview() {
           )
         }
       </Loaded>
+      <QuietShows />
       <h2 className="mt-10 mb-4 text-3xl">Announcement</h2>
       <Loaded request={notice}>{({ text, lastDay }) => <NoticeForm text={text} lastDay={lastDay} />}</Loaded>
     </AdminPage>
