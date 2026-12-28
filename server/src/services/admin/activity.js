@@ -1,5 +1,6 @@
-import { desc, eq } from 'drizzle-orm';
+import { count, desc, eq, ilike, or } from 'drizzle-orm';
 import { activity, bookings, cinemas, messages, movies, promoCodes, questions, reviews, screens, shows, snacks, users } from '../../db/schema.js';
+import { containsPattern } from '../search.js';
 
 const PER_PAGE = 20;
 const showTime = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
@@ -35,16 +36,18 @@ export async function nameOf(db, area, id) {
 
 export const addActivity = (db, entry) => db.insert(activity).values(entry);
 
-export async function listActivity(db, page) {
-  const [items, total] = await Promise.all([
+export async function listActivity(db, { page, q }) {
+  const where = q ? or(...[activity.action, activity.subject, users.name, users.email].map((column) => ilike(column, containsPattern(q)))) : undefined;
+  const [items, [{ total }]] = await Promise.all([
     db
       .select({ id: activity.id, action: activity.action, subject: activity.subject, createdAt: activity.createdAt, user: { name: users.name, email: users.email } })
       .from(activity)
       .innerJoin(users, eq(users.id, activity.userId))
+      .where(where)
       .orderBy(desc(activity.createdAt), activity.id)
       .limit(PER_PAGE)
       .offset((page - 1) * PER_PAGE),
-    db.$count(activity),
+    db.select({ total: count() }).from(activity).innerJoin(users, eq(users.id, activity.userId)).where(where),
   ]);
   return { items, page, pages: Math.ceil(total / PER_PAGE), total };
 }

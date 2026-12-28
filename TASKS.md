@@ -160,7 +160,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T131** Topics for help messages. *Check: staff can narrow the list; older messages keep working.*
 - [x] **T132** Message about one cinema. *Check: seen before choosing seats there, and nowhere else.*
 - [x] **T133** Reason for cancelling a paid booking. *Check: optional; staff read it in the list and the download.*
-- [ ] **T134** Search in the activity log. *Check: change, subject or administrator; works over pages.*
+- [x] **T134** Search in the activity log. *Check: change, subject or administrator; works over pages.*
 - [ ] **T135** Films on the watchlist that can be booked now. *Check: cancelled shows and shows that have begun do not count.*
 - [ ] **T136** Withdraw a help message. *Check: only one's own, and only before it is answered.*
 - [ ] **T137** Best rated films first. *Check: films without a rating come last.*

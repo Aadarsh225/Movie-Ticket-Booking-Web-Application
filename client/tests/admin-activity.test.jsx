@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { clerk } from './clerk-mock.jsx';
 import { mockAdminApi, open, page } from './helpers.jsx';
 
@@ -21,4 +22,13 @@ test('an empty list says so', async () => {
   mockAdminApi(() => page([], 0));
   open('/admin/activity');
   expect(await screen.findByText('Nothing has been changed yet.')).toBeInTheDocument();
+});
+
+test('a search is kept in the address and starts at the first page', async () => {
+  const get = mockAdminApi(() => page([], 0));
+  const router = open('/admin/activity?page=3');
+  await userEvent.type(await screen.findByLabelText('Change, name or administrator'), 'regal{Enter}');
+  expect(router.state.location.search).toBe('?q=regal');
+  expect(await screen.findByText('No change matches this search.')).toBeInTheDocument();
+  expect(get.mock.calls.at(-1)[0]).toBe('/admin/activity?q=regal&page=1');
 });

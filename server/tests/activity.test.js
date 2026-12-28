@@ -86,3 +86,19 @@ test('every admin route that changes something has a description', () => {
   );
   expect(routes.sort()).toEqual(Object.keys(actions).sort());
 });
+
+test('the list can be searched by change, thing and administrator', async () => {
+  await send('post', '/cinemas', cinema).expect(201);
+  await send('put', '/notice', { text: 'Open 100% of the day' }).expect(200);
+  const found = async (q) => {
+    const { body } = await send('get', `/activity?${new URLSearchParams({ q })}`).expect(200);
+    expect(body.total).toBe(body.items.length);
+    return body.items.map(({ action }) => action);
+  };
+  expect(await found('regal')).toEqual(['Added a cinema']);
+  expect(await found('announcement')).toEqual(['Changed the announcement']);
+  expect(await found('boss@')).toHaveLength(2);
+  // Signs have no special meaning.
+  expect(await found('%')).toEqual(['Changed the announcement']);
+  expect(await found('nobody')).toEqual([]);
+});

@@ -7,8 +7,8 @@ import { pageQuery } from './schemas.js';
 export function adminActivityRouter({ db }) {
   const router = Router();
 
-  router.get('/', validate({ query: z.strictObject({ page: pageQuery.page }) }), async (req, res) => {
-    res.json(await listActivity(db, req.valid.query.page));
+  router.get('/', validate({ query: z.strictObject({ page: pageQuery.page, q: z.string().trim().max(100).optional() }) }), async (req, res) => {
+    res.json(await listActivity(db, req.valid.query));
   });
 
   return router;
