@@ -98,3 +98,18 @@ test('films of one actor are named and can be widened to all films again', async
   expect(seen[0]).toEqual({ person: 'Asha Rao', page: '2' });
   expect(screen.queryByText('Asha Rao')).not.toBeInTheDocument();
 });
+
+test('an age is sent, and films without a rating are explained', async () => {
+  const seen = [];
+  mockList((query) => {
+    seen.push(query.get('age'));
+    return list([movie]);
+  });
+  const router = open('/movies?page=2');
+  const field = await screen.findByLabelText('Suitable for');
+  expect(screen.queryByText(/without a known age rating/)).not.toBeInTheDocument();
+  await userEvent.selectOptions(field, 'Age 7 and over');
+  expect(router.state.location.search).toBe('?age=7');
+  await waitFor(() => expect(seen.at(-1)).toBe('7'));
+  expect(screen.getByText('Films without a known age rating are not listed.')).toBeInTheDocument();
+});

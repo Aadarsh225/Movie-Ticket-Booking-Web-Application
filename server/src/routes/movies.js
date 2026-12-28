@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { limitPerUser } from '../middleware/limits.js';
 import { validate } from '../middleware/validate.js';
 import { deleteOwnReview, listReviews, ownReview, saveReview } from '../services/reviews.js';
-import { getMovie, listMovies, listSimilar, movieFilters } from '../services/movies.js';
+import { getMovie, listMovies, listSimilar, movieFilters, suitableFor } from '../services/movies.js';
 import { listMovieShows } from '../services/shows.js';
 
 const listQuery = z.strictObject({
@@ -11,6 +11,7 @@ const listQuery = z.strictObject({
   person: z.string().trim().max(100).optional(),
   genre: z.string().trim().max(50).optional(),
   language: z.string().trim().max(10).optional(),
+  age: z.enum(Object.keys(suitableFor)).optional(),
   date: z.iso.date().optional(),
   section: z.enum(['featured', 'now-showing', 'best-sellers', 'upcoming']).optional(),
   sort: z.enum(['popular', 'newest', 'soonest', 'title']).default('popular'),

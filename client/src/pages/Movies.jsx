@@ -23,7 +23,15 @@ const sorts = [
   ['title', 'Title A to Z'],
 ];
 
-const filterNames = ['q', 'person', 'section', 'date', 'genre', 'language', 'sort'];
+const ages = [
+  ['', 'Any age rating'],
+  ['all', 'All ages'],
+  ['7', 'Age 7 and over'],
+  ['13', 'Age 13 and over'],
+  ['16', 'Age 16 and over'],
+];
+
+const filterNames = ['q', 'person', 'section', 'date', 'genre', 'language', 'age', 'sort'];
 
 // A filter from a shared link stays visible even if no movie has it any more.
 const withCurrent = (values, current) => (current && !values.includes(current) ? [...values, current] : values);
@@ -71,7 +79,7 @@ export default function Movies() {
         </div>
       )}
 
-      <div className="mt-8 grid grid-cols-2 items-end gap-4 lg:grid-cols-5">
+      <div className="mt-8 grid grid-cols-2 items-end gap-4 lg:grid-cols-3 xl:grid-cols-6">
         {/* The key resets the box when the address changes, for example with the back button. */}
         <form key={filters.q} role="search" onSubmit={search} className="col-span-full flex max-w-2xl items-end gap-2">
           <Input label="Movie or actor" name="q" type="search" maxLength={100} defaultValue={filters.q} className="min-w-0 flex-1" />
@@ -85,8 +93,11 @@ export default function Movies() {
           options={[['', 'Any language'], ...withCurrent(choices?.languages ?? [], filters.language).map((code) => [code, formatLanguage(code)])]}
           {...field('language')}
         />
+        <Select label="Suitable for" options={ages} {...field('age')} />
         <Select label="Sort by" options={sorts} {...field('sort')} value={filters.sort || 'popular'} />
       </div>
+
+      {filters.age && <p className="mt-6 text-haze">Films without a known age rating are not listed.</p>}
 
       <div className="mt-10">
         {loading && <MovieCardsLoading count={10} />}

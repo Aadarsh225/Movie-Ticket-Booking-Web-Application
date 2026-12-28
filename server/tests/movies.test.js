@@ -143,3 +143,14 @@ test('films are found by actor, from the search box or by exact name', async () 
   expect(await titles({ person: 'Asha' })).toEqual(['Roads']);
   expect(await titles({ person: "Asha O'Rao" })).toEqual(['Trains']);
 });
+
+test('films suitable for an age follow the marks of the film board', async () => {
+  for (const certificate of ['U', 'UA', 'UA 7+', 'UA 13+', 'UA 16+', 'A', null]) await make.movie({ title: certificate ?? 'Unknown', certificate });
+  await make.movie({ title: 'Hidden', certificate: 'U', isActive: false });
+  expect(await titles('?age=all')).toEqual(['U']);
+  expect(await titles('?age=7&sort=title')).toEqual(['U', 'UA 7+']);
+  expect((await titles('?age=13')).sort()).toEqual(['U', 'UA', 'UA 13+', 'UA 7+']);
+  expect((await titles('?age=16')).sort()).toEqual(['U', 'UA', 'UA 13+', 'UA 16+', 'UA 7+']);
+  expect(await titles()).toHaveLength(7);
+  await request(app).get('/api/movies?age=5').expect(400);
+});

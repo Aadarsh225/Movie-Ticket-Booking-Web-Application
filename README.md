@@ -6,14 +6,14 @@ A full-stack platform for finding movies, choosing cinema seats and paying for t
 
 ## Features
 
-- Browse, filter and search movies by title or actor, also by the day they are showing, and see the best sellers of the week
+- Browse, filter and search movies by title or actor, also by the day they are showing or the age they suit, and see the best sellers of the week
 - See the Indian age rating of each film, with a warning before booking one for adults only
 - See showtimes in your own city, which the site remembers, with your favourite cinemas first, or everything showing at one cinema with its facilities and a map link, with the format (2D, 3D or IMAX), language, subtitles and a note when a show is nearly full; narrow them to a time of day, language or format
 - Choose a cinema, showtime and seats, or let the site pick the best seats together, with protection against double booking; wheelchair spaces are marked on the seat map and the ticket
 - Pay through a demo gateway that takes no money, with real server-side verification
 - Add snacks to a booking before paying; changing seats keeps them
 - See current offers, use promo codes, some of them from a minimum price, and cancel a paid booking for a refund up to 2 hours before the show
-- View booking history and the films you have seen with your ratings, and print a ticket with a QR code add the show to a calendar or tell friends about it
+- View booking history and the films you have seen with your ratings, and print a ticket with a QR code, add the show to a calendar or tell friends about it
 - Get a confirmation email after paying, a reminder 3 hours before the show, a notice if the booking is cancelled, an email when booking opens for a film on your watchlist, one when a sold-out show has a free seat again, and one the day after the show that asks for a review; reminders and review requests can be turned off
 - Return to films you looked at recently, share a film, find similar movies on its page, and save films to a watchlist
 - Rate and review films you have watched, and see how many people gave each number of stars; mark helpful reviews, sort them by date, rating or helpfulness, and report one that does not belong there

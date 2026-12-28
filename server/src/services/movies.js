@@ -1,4 +1,4 @@
-import { and, arrayContains, arrayOverlaps, asc, count, desc, eq, exists, gt, gte, ilike, isNull, lt, ne, or, sql } from 'drizzle-orm';
+import { and, arrayContains, arrayOverlaps, asc, count, desc, eq, exists, gt, gte, ilike, inArray, isNull, lt, ne, or, sql } from 'drizzle-orm';
 import { bookings, bookingSeats, cinemas, movies, screens, shows } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import { indianDate, indianDayRange } from '../time.js';
@@ -25,6 +25,14 @@ const orders = {
   title: [asc(movies.title)],
 };
 
+// The marks that suit a child of this age without a parent; 'all' is for every age. A film without a mark is never included.
+export const suitableFor = {
+  all: ['U'],
+  7: ['U', 'UA 7+'],
+  13: ['U', 'UA 7+', 'UA', 'UA 13+'],
+  16: ['U', 'UA 7+', 'UA', 'UA 13+', 'UA 16+'],
+};
+
 // With a date, only shows that begin on that Indian day count.
 export function hasUpcomingShow(db, date) {
   const day = date && indianDayRange(date);
@@ -43,7 +51,7 @@ const soldThisWeek = sql`(select count(*) from ${bookingSeats} inner join ${book
 
 const hasActorLike = (q) => sql`exists (select from jsonb_array_elements(${movies.cast}) as person where person ->> 'name' ilike ${containsPattern(q)})`;
 
-export async function listMovies(db, { q, person, genre, language, date, section, sort, page, limit }) {
+export async function listMovies(db, { q, person, genre, language, age, date, section, sort, page, limit }) {
   // Only undefined conditions are skipped by and(); false would become part of the query.
   const conditions = [
     eq(movies.isActive, true),
@@ -52,6 +60,7 @@ export async function listMovies(db, { q, person, genre, language, date, section
     person && sql`${movies.cast} @> ${JSON.stringify([{ name: person }])}::jsonb`,
     genre && arrayContains(movies.genres, [genre]),
     language && eq(movies.language, language),
+    age && inArray(movies.certificate, suitableFor[age]),
     date && hasUpcomingShow(db, date),
     section === 'featured' && eq(movies.isFeatured, true),
     section === 'now-showing' && hasUpcomingShow(db),
