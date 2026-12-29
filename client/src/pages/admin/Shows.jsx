@@ -37,7 +37,7 @@ export default function Shows() {
   const shows = useApi(`/admin/shows?${query}`);
   const cinemas = useApi('/admin/cinemas');
   const notify = useToast();
-  // { type: 'add' | 'repeat' | 'edit' | 'cancel' | 'delete', show }
+  // { type: 'add' | 'repeat' | 'week' | 'edit' | 'cancel' | 'delete', show }
   const [dialog, setDialog] = useState({});
   const close = () => setDialog({});
 
@@ -56,6 +56,9 @@ export default function Shows() {
         <div className="flex flex-wrap gap-3">
           <Button variant="secondary" onClick={() => setDialog({ type: 'repeat' })}>
             Repeat a day
+          </Button>
+          <Button variant="secondary" onClick={() => setDialog({ type: 'week' })}>
+            Repeat a week
           </Button>
           <Button onClick={() => setDialog({ type: 'add' })}>Add showtime</Button>
         </div>
@@ -135,6 +138,9 @@ export default function Shows() {
       </Modal>
       <Modal open={dialog.type === 'repeat'} title="Repeat a day" onClose={close}>
         <RepeatShowsForm date={values.date} cinemaId={values.cinemaId} cinemaOptions={cinemaOptions} onDone={finish} />
+      </Modal>
+      <Modal open={dialog.type === 'week'} title="Repeat a week" onClose={close}>
+        <RepeatShowsForm week date={values.date} cinemaId={values.cinemaId} cinemaOptions={cinemaOptions} onDone={finish} />
       </Modal>
       <Modal open={dialog.type === 'edit'} title="Edit showtime" onClose={close}>
         {dialog.type === 'edit' && <EditShowForm show={dialog.show} onSaved={() => finish('The showtime was saved.')} />}

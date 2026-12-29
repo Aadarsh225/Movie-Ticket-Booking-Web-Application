@@ -144,3 +144,16 @@ test('the showtimes of one film are named, keep the other filters and lead back 
   await userEvent.click(screen.getByRole('button', { name: 'Show all films' }));
   expect(router.state.location.search).toBe('?date=2027-01-10');
 });
+
+test('a whole week is repeated for a number of weeks', async () => {
+  mockAdminApi(answer);
+  const post = vi.spyOn(api, 'post').mockResolvedValue({ data: { added: 40, skipped: 0 } });
+  open('/admin/shows?date=2027-01-10');
+  await userEvent.click(await screen.findByRole('button', { name: 'Repeat a week' }));
+  const dialog = within(screen.getByRole('dialog', { name: 'Repeat a week' }));
+  expect(dialog.getByLabelText('First day of the week to repeat')).toHaveValue('2027-01-10');
+  fireEvent.change(dialog.getByLabelText('Number of weeks to fill'), { target: { value: '2' } });
+  await userEvent.click(dialog.getByRole('button', { name: 'Repeat showtimes' }));
+  expect(post).toHaveBeenCalledWith('/admin/shows/repeat', { date: '2027-01-10', week: true, days: 14, cinemaId: undefined });
+  expect(await screen.findByText('40 showtimes added.')).toBeInTheDocument();
+});

@@ -127,8 +127,10 @@ export async function createShow(db, { movieId, screenId, startsAt, format, lang
 }
 
 // Copies the shows of one Indian day to each of the days after it, without their notes, which are about that one day. Copies that do not fit are left out and counted.
-export function repeatShows(db, { date, days, cinemaId }) {
-  const day = indianDayRange(date);
+export function repeatShows(db, { date, days, week, cinemaId }) {
+  const period = week ? 7 : 1;
+  const { start } = indianDayRange(date);
+  const end = new Date(start.getTime() + period * 24 * 60 * MINUTE);
   return db.transaction(async (tx) => {
     const originals = await tx
       .select({ show: shows, runtime: movies.runtime, isOpen: sql`${movies.isActive} and ${screens.isActive} and ${cinemas.isActive}` })
@@ -136,11 +138,11 @@ export function repeatShows(db, { date, days, cinemaId }) {
       .innerJoin(movies, eq(movies.id, shows.movieId))
       .innerJoin(screens, eq(screens.id, shows.screenId))
       .innerJoin(cinemas, eq(cinemas.id, screens.cinemaId))
-      .where(and(gte(shows.startsAt, day.start), lt(shows.startsAt, day.end), isNull(shows.cancelledAt), cinemaId && eq(screens.cinemaId, cinemaId)));
-    if (!originals.length) throw new HttpError(400, 'NO_SHOWS_TO_REPEAT', 'There are no showtimes on this day to repeat.');
+      .where(and(gte(shows.startsAt, start), lt(shows.startsAt, end), isNull(shows.cancelledAt), cinemaId && eq(screens.cinemaId, cinemaId)));
+    if (!originals.length) throw new HttpError(400, 'NO_SHOWS_TO_REPEAT', `There are no showtimes ${week ? 'in this week' : 'on this day'} to repeat.`);
 
     let added = 0;
-    for (let ahead = 1; ahead <= days; ahead += 1) {
+    for (let ahead = period; ahead <= days; ahead += period) {
       const copies = originals
         .map(({ show, runtime, isOpen }) => ({ show, runtime, isOpen, startsAt: new Date(show.startsAt.getTime() + ahead * 24 * 60 * MINUTE) }))
         .filter(({ isOpen, startsAt }) => isOpen && startsAt > new Date())
@@ -148,7 +150,7 @@ export function repeatShows(db, { date, days, cinemaId }) {
       // The rule against overlaps decides here too, so a show added at the same moment cannot collide.
       if (copies.length) added += (await tx.insert(shows).values(copies).onConflictDoNothing().returning({ id: shows.id })).length;
     }
-    return { added, skipped: originals.length * days - added };
+    return { added, skipped: (originals.length * days) / period - added };
   });
 }
 

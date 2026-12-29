@@ -18,7 +18,10 @@ const note = optionalText(100);
 // Without a language the show has the film's own.
 const createBody = z.strictObject({ movieId: z.uuid(), screenId: z.uuid(), startsAt, format: format.default('2D'), language: languageCode.optional(), subtitles: subtitles.default(null), note: note.optional(), prices });
 const updateBody = patchOf(z.strictObject({ startsAt, format, language: languageCode, subtitles, note, prices }));
-const repeatBody = z.strictObject({ date: z.iso.date(), days: z.number().int().min(1).max(14), cinemaId: z.uuid().optional() });
+// `days` is how many to fill. With `week` the seven days from `date` on are copied together.
+const repeatBody = z
+  .strictObject({ date: z.iso.date(), days: z.number().int().min(1).max(28), week: z.boolean().default(false), cinemaId: z.uuid().optional() })
+  .refine(({ days, week }) => (week ? days % 7 === 0 : days <= 14), { path: ['days'], message: 'Fill up to 14 days with one day, or whole weeks with a week' });
 const listQuery = z.strictObject({ date: z.iso.date().optional(), movieId: z.uuid().optional(), cinemaId: z.uuid().optional(), ...pageQuery });
 
 export function adminShowsRouter({ db, gateway, emails }) {

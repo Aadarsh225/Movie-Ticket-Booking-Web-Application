@@ -299,3 +299,17 @@ test('the door list has every paid seat of one showtime, in the order of the hal
   await send('get', '/shows/00000000-0000-4000-8000-000000000000/door').expect(404);
   await request(app).get(`/api/admin/shows/${show.id}/door`).set(as('asha')).expect(403);
 });
+
+test('a whole week is repeated on the weeks after it, each show on its own weekday', async () => {
+  await make.show(movie, screen, START);
+  await make.show(movie, screen, minutesOn(2, 0));
+  // Already the week after, where it is in the way of the first copy.
+  await make.show(movie, screen, minutesOn(7, 30));
+  const repeat = (body) => send('post', '/shows/repeat', { date: indianDate(START), week: true, days: 14, ...body });
+  expect((await repeat().expect(201)).body).toEqual({ added: 3, skipped: 1 });
+  const starts = (await db.query.shows.findMany()).map((show) => show.startsAt.getTime()).sort((a, b) => a - b);
+  expect(starts).toEqual([START, minutesOn(2, 0), minutesOn(7, 30), minutesOn(9, 0), minutesOn(14, 0), minutesOn(16, 0)].map((time) => time.getTime()));
+  await repeat({ days: 8 }).expect(400);
+  await repeat({ week: false, days: 15 }).expect(400);
+  expect((await repeat({ date: '2020-01-01' }).expect(400)).body.error.code).toBe('NO_SHOWS_TO_REPEAT');
+});
