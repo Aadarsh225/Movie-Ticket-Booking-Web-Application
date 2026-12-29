@@ -161,3 +161,17 @@ test('a customer can say why they cancel a paid booking', async () => {
   await userEvent.click(dialog.getByRole('button', { name: 'Cancel booking' }));
   expect(post).toHaveBeenCalledWith('/bookings/b1/cancel', { reason: 'Ill today' });
 });
+
+test('a paid ticket has the phone number of the cinema, and its message until the show', async () => {
+  const paid = { ...booking, status: 'confirmed', secondsLeft: 0, cinemaPhone: '+91 674 123456', cinemaNotice: 'The lift is broken' };
+  let answer = paid;
+  mockBooking(() => answer);
+  open('/bookings/b1');
+  expect(await screen.findByRole('link', { name: 'Call +91 674 123456' })).toHaveAttribute('href', 'tel:+91674123456');
+  expect(screen.getByText('The lift is broken')).toBeInTheDocument();
+  cleanup();
+  answer = { ...paid, startsAt: '2020-01-10T13:00:00.000Z' };
+  open('/bookings/b1');
+  expect(await screen.findByRole('link', { name: /^Call/ })).toBeInTheDocument();
+  expect(screen.queryByText('The lift is broken')).not.toBeInTheDocument();
+});

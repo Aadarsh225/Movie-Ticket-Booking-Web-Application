@@ -11,6 +11,7 @@ import Poster from '../components/movies/Poster.jsx';
 import ShareButton from '../components/movies/ShareButton.jsx';
 import { categories, seatName } from '../components/seats/categories.js';
 import Button from '../components/ui/Button.jsx';
+import CallLink from '../components/ui/CallLink.jsx';
 import MapLink from '../components/ui/MapLink.jsx';
 import Input from '../components/ui/Input.jsx';
 import Modal from '../components/ui/Modal.jsx';
@@ -147,7 +148,15 @@ export default function BookingDetails() {
             <Fact label="Cinema">
               {booking.cinemaName}, {booking.screenName}, {describeVersion(booking)}
               <span className="block font-normal text-haze">{booking.cinemaAddress}</span>
-              {booking.status === 'confirmed' && <MapLink place={`${booking.cinemaName}, ${booking.cinemaAddress}`} />}
+              {booking.status === 'confirmed' && (
+                <>
+                  {booking.cinemaNotice && new Date(booking.startsAt) > new Date() && <span className="mt-1 block text-marquee">{booking.cinemaNotice}</span>}
+                  <span className="flex flex-wrap gap-x-5">
+                    <MapLink place={`${booking.cinemaName}, ${booking.cinemaAddress}`} />
+                    <CallLink phone={booking.cinemaPhone} />
+                  </span>
+                </>
+              )}
             </Fact>
             <Fact label="Status">
               <span className={statuses[booking.status].color}>{statuses[booking.status].label}</span>

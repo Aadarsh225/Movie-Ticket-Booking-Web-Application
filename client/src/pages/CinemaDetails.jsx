@@ -3,6 +3,7 @@ import Poster from '../components/movies/Poster.jsx';
 import ShowsByDay from '../components/movies/ShowsByDay.jsx';
 import ShowtimeLinks from '../components/movies/ShowtimeLinks.jsx';
 import Button from '../components/ui/Button.jsx';
+import CallLink from '../components/ui/CallLink.jsx';
 import MapLink from '../components/ui/MapLink.jsx';
 import Skeleton from '../components/ui/Skeleton.jsx';
 import { EmptyState, ErrorState } from '../components/ui/StateMessage.jsx';
@@ -79,11 +80,7 @@ export default function CinemaDetails() {
       {cinema.notice && <p className="mt-3 max-w-prose text-lg font-semibold break-words text-marquee">{cinema.notice}</p>}
       <div className="flex flex-wrap gap-x-6">
         <MapLink place={`${cinema.name}, ${cinema.address}, ${cinema.city}`} />
-        {cinema.phone && (
-          <a href={`tel:${cinema.phone.replace(/[^\d+]/g, '')}`} className="inline-flex min-h-11 items-center font-semibold text-marquee underline underline-offset-4">
-            Call {cinema.phone}
-          </a>
-        )}
+        <CallLink phone={cinema.phone} />
       </div>
       {cinema.facilities.length > 0 && (
         <ul aria-label="Facilities" className="mt-3 flex flex-wrap gap-2">
