@@ -1,6 +1,6 @@
 import request from 'supertest';
 import { afterAll, beforeEach, expect, test } from 'vitest';
-import { factories } from './factories.js';
+import { factories, inHours } from './factories.js';
 import { adminClient, as, testApp } from './test-app.js';
 import { connectTestDb } from './test-db.js';
 
@@ -68,4 +68,22 @@ test('an age rating is one of the official marks, and customers see it', async (
   expect((await request(app).get('/api/movies')).body.items[0].certificate).toBe('UA 16+');
   expect((await request(app).get(`/api/movies/${movie.id}`)).body.certificate).toBe('UA 16+');
   expect((await send('patch', `/movies/${movie.id}`, { certificate: null }).expect(200)).body.certificate).toBeNull();
+});
+
+test('staff find films without showtimes, featured ones and hidden ones', async () => {
+  const screen = await make.screen(await make.cinema());
+  await make.show(await make.movie({ title: 'Playing', isFeatured: true }), screen, inHours(5));
+  await make.show(await make.movie({ title: 'Finished' }), screen, inHours(-5));
+  await make.show(await make.movie({ title: 'Called off' }), screen, inHours(9), { cancelledAt: new Date() });
+  await make.movie({ title: 'Hidden', isActive: false });
+  const titles = async (query) => {
+    const { body } = await send('get', `/movies?${query}`).expect(200);
+    expect(body.total).toBe(body.items.length);
+    return body.items.map((movie) => movie.title).sort();
+  };
+  expect(await titles('state=unplanned')).toEqual(['Called off', 'Finished']);
+  expect(await titles('state=unplanned&q=fin')).toEqual(['Finished']);
+  expect(await titles('state=featured')).toEqual(['Playing']);
+  expect(await titles('state=hidden')).toEqual(['Hidden']);
+  await send('get', '/movies?state=lost').expect(400);
 });

@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { certificate } from '../../db/schema.js';
 import { validate } from '../../middleware/validate.js';
-import { createMovie, getAnyMovie, listAllMovies, removeMovie, updateMovie } from '../../services/admin/movies.js';
+import { createMovie, getAnyMovie, listAllMovies, removeMovie, states, updateMovie } from '../../services/admin/movies.js';
 import { idParams } from '../movies.js';
 import { languageCode, pageQuery, patchOf } from './schemas.js';
 
@@ -31,7 +31,7 @@ const movieFields = z.strictObject({
   isActive: z.boolean().optional(),
 });
 
-const listQuery = z.strictObject({ q: z.string().trim().max(100).optional(), ...pageQuery });
+const listQuery = z.strictObject({ q: z.string().trim().max(100).optional(), state: z.enum(Object.keys(states)).optional(), ...pageQuery });
 
 export function adminMoviesRouter({ db }) {
   const router = Router();

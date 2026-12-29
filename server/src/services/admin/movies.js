@@ -1,14 +1,22 @@
-import { and, count, desc, eq, ilike, inArray } from 'drizzle-orm';
+import { and, count, desc, eq, ilike, inArray, not } from 'drizzle-orm';
 import { deleteOrArchive, refuse, UNIQUE_VIOLATION } from '../../db/errors.js';
 import { movies } from '../../db/schema.js';
 import { HttpError } from '../../errors.js';
+import { hasUpcomingShow } from '../movies.js';
 import { containsPattern } from '../search.js';
 
 const notFound = () => new HttpError(404, 'MOVIE_NOT_FOUND', 'This movie does not exist.');
 const unique = (query) => refuse(UNIQUE_VIOLATION, query, 409, 'MOVIE_EXISTS', 'This TMDB movie has already been added.');
 
-export async function listAllMovies(db, { q, page, limit }) {
-  const where = and(q ? ilike(movies.title, containsPattern(q)) : undefined);
+export const states = {
+  // Customers see these films but cannot book them.
+  unplanned: (db) => and(eq(movies.isActive, true), not(hasUpcomingShow(db))),
+  featured: () => eq(movies.isFeatured, true),
+  hidden: () => eq(movies.isActive, false),
+};
+
+export async function listAllMovies(db, { q, state, page, limit }) {
+  const where = and(q ? ilike(movies.title, containsPattern(q)) : undefined, states[state]?.(db));
   const [items, [{ total }]] = await Promise.all([
     db.select().from(movies).where(where).orderBy(desc(movies.createdAt), movies.id).limit(limit).offset((page - 1) * limit),
     db.select({ total: count() }).from(movies).where(where),

@@ -96,3 +96,12 @@ test('deleting asks first and says when the movie was only hidden', async () => 
   expect(remove).toHaveBeenCalledWith('/admin/movies/m1');
   expect(await screen.findByText(/hidden instead of deleted/)).toBeInTheDocument();
 });
+
+test('films without showtimes can be listed', async () => {
+  const get = mockAdminApi(() => page([]));
+  const router = open('/admin/movies?page=2');
+  await userEvent.selectOptions(await screen.findByLabelText('Show'), 'Without showtimes');
+  expect(router.state.location.search).toBe('?state=unplanned');
+  expect(await screen.findByText('No movie matches this search.')).toBeInTheDocument();
+  expect(get.mock.lastCall[0]).toBe('/admin/movies?state=unplanned&page=1');
+});

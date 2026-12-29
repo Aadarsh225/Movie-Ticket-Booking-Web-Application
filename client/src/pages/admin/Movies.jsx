@@ -7,6 +7,7 @@ import Button from '../../components/ui/Button.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import Pagination from '../../components/ui/Pagination.jsx';
 import SearchForm from '../../components/ui/SearchForm.jsx';
+import Select from '../../components/ui/Select.jsx';
 import { useToast } from '../../context/toast-context.js';
 import { api } from '../../lib/api.js';
 import { formatReleaseDate } from '../../lib/format.js';
@@ -15,8 +16,15 @@ import { useListParams } from '../../lib/useListParams.js';
 
 const stateOf = (movie) => (!movie.isActive ? 'Hidden' : movie.isFeatured ? 'Featured' : 'Visible');
 
+const states = [
+  ['', 'All movies'],
+  ['unplanned', 'Without showtimes'],
+  ['featured', 'Featured'],
+  ['hidden', 'Hidden'],
+];
+
 export default function Movies() {
-  const { values, page, query, change, goTo } = useListParams(['q']);
+  const { values, page, query, change, goTo } = useListParams(['q', 'state']);
   const movies = useApi(`/admin/movies?${query}`);
   const notify = useToast();
   const [chosen, setChosen] = useState(null);
@@ -38,11 +46,14 @@ export default function Movies() {
         </div>
       }
     >
-      <SearchForm label="Title" value={values.q} onSearch={(q) => change({ q })} />
+      <div className="flex flex-wrap items-start gap-x-4">
+        <SearchForm label="Title" value={values.q} onSearch={(q) => change({ q })} />
+        <Select label="Show" value={values.state} onChange={(event) => change({ state: event.target.value })} options={states} className="mb-6" />
+      </div>
       <Loaded request={movies}>
         {({ items, pages }) =>
           items.length === 0 ? (
-            <p className="text-haze">{values.q ? 'No movie matches this search.' : 'There are no movies yet. Add the first one.'}</p>
+            <p className="text-haze">{values.q || values.state ? 'No movie matches this search.' : 'There are no movies yet. Add the first one.'}</p>
           ) : (
             <>
               <Table label="Movies" columns={['Title', 'Release date', 'State', 'Change']}>
