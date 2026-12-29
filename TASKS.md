@@ -191,7 +191,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T162** Seen films that are not rated yet. *Check: hidden films are left out, because they cannot be rated.*
 - [x] **T163** Repeating a week begins with the last planned days. *Check: the copies follow without a gap.*
 - [x] **T164** Messages that wait for an answer. *Check: together with topic and search; gone once answered.*
-- [ ] **T165** Showtimes with enough free seats. *Check: offered only when some showtime is nearly full.*
+- [x] **T165** Showtimes with enough free seats. *Check: offered only when some showtime is nearly full.*
 - [ ] **T166** Customers who spent the most. *Check: only paid bookings that were not cancelled.*
 - [ ] **T167** Past and cancelled bookings apart. *Check: every booking is in exactly one list.*
 

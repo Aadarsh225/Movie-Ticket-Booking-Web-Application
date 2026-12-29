@@ -50,7 +50,12 @@ const fields = [
   { name: 'format', label: 'Format', any: 'Any format', read: (show) => show.format, format: (value) => value },
 ];
 
-// Narrows the showtimes to a time of day, language and format. A field appears only when there is something to choose.
+// As many as one booking can have.
+const MOST_SEATS = 10;
+const freeSeats = (show) => show.seatCount - show.takenSeats;
+const seatOptions = [['', 'Any number'], ...Array.from({ length: MOST_SEATS - 1 }, (_, index) => [String(index + 2), `At least ${index + 2}`])];
+
+// Narrows the showtimes to a time of day, language, format and number of free seats. A field appears only when there is something to choose.
 function ChosenShowtimes({ shows }) {
   const [chosen, setChosen] = useState({});
   const choices = fields.map((field) => {
@@ -58,7 +63,9 @@ function ChosenShowtimes({ shows }) {
     // A choice from another city does not count when it is not possible here.
     return { ...field, values, value: values.includes(chosen[field.name]) ? chosen[field.name] : '' };
   });
-  const matching = shows.filter((show) => choices.every(({ read, value }) => !value || read(show) === value));
+  const isScarce = shows.some((show) => freeSeats(show) < MOST_SEATS);
+  const needed = isScarce ? Number(chosen.seats ?? 0) : 0;
+  const matching = shows.filter((show) => freeSeats(show) >= needed && choices.every(({ read, value }) => !value || read(show) === value));
 
   return (
     <>
@@ -68,6 +75,7 @@ function ChosenShowtimes({ shows }) {
           .map(({ name, label, any, format, values, value }) => (
             <Select key={name} label={label} value={value} onChange={(event) => setChosen({ ...chosen, [name]: event.target.value })} options={[['', any], ...values.map((option) => [option, format(option)])]} className="mb-6 w-full max-w-xs sm:w-56" />
           ))}
+        {isScarce && <Select label="Free seats" value={chosen.seats ?? ''} onChange={(event) => setChosen({ ...chosen, seats: event.target.value })} options={seatOptions} className="mb-6 w-full max-w-xs sm:w-56" />}
       </div>
       <div aria-live="polite">{matching.length === 0 && <p className="rounded-lg bg-midnight px-5 py-8 text-haze">No showtime matches all of these choices. Change one of them.</p>}</div>
       {matching.length > 0 && <CinemaShowtimes shows={matching} />}

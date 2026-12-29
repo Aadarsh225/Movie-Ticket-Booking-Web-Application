@@ -203,3 +203,21 @@ test('a customer is reminded of paid tickets for this film only', async () => {
   const links = within(await screen.findByRole('region', { name: 'Your tickets for this film' })).getAllByRole('link');
   expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([[expect.stringMatching(/6:30\spm, Regal$/), '/bookings/b1']]);
 });
+
+test('showtimes are narrowed to those with enough free seats, but only when some are nearly full', async () => {
+  const withFree = (id, free) => ({ ...show, id, takenSeats: show.seatCount - free });
+  mockMovie(movie, [withFree('a', 3), withFree('b', 4), withFree('c', 0), withFree('d', 50)]);
+  open('/movies/m1');
+  const links = () => screen.queryAllByRole('link', { name: /from ₹200/ }).map((link) => link.getAttribute('href').at(-1)).sort();
+  const field = await screen.findByLabelText('Free seats');
+  expect(links()).toEqual(['a', 'b', 'c', 'd']);
+  await userEvent.selectOptions(field, 'At least 4');
+  expect(links()).toEqual(['b', 'd']);
+  await userEvent.selectOptions(field, 'Any number');
+  expect(links()).toHaveLength(4);
+  cleanup();
+  mockMovie(movie, [withFree('d', 10)]);
+  open('/movies/m1');
+  await screen.findByRole('heading', { level: 3 });
+  expect(screen.queryByLabelText('Free seats')).not.toBeInTheDocument();
+});
