@@ -6,6 +6,7 @@ import Pagination from '../components/ui/Pagination.jsx';
 import Select from '../components/ui/Select.jsx';
 import { EmptyState, ErrorState } from '../components/ui/StateMessage.jsx';
 import { formatLanguage, indianDate } from '../lib/format.js';
+import { formats } from '../lib/formats.js';
 import { useApi } from '../lib/useApi.js';
 
 const sections = [
@@ -39,7 +40,7 @@ const lengths = [
   ['long', 'Over 2 hours'],
 ];
 
-const filterNames = ['q', 'person', 'section', 'date', 'city', 'genre', 'language', 'age', 'length', 'sort'];
+const filterNames = ['q', 'person', 'section', 'date', 'city', 'format', 'genre', 'language', 'age', 'length', 'sort'];
 
 // A filter from a shared link stays visible even if no movie has it any more.
 const withCurrent = (values, current) => (current && !values.includes(current) ? [...values, current] : values);
@@ -96,6 +97,7 @@ export default function Movies() {
         <Select label="Show" options={sections} {...field('section')} />
         <Input label="Showing on" type="date" min={indianDate(new Date())} {...field('date')} />
         <Select label="Showing in" options={[['', 'Any city'], ...withCurrent(choices?.cities ?? [], filters.city).map((city) => [city, city])]} {...field('city')} />
+        <Select label="Format" options={[['', 'Any format'], ...formats.map((format) => [format, format])]} {...field('format')} />
         <Select label="Genre" options={[['', 'Any genre'], ...withCurrent(choices?.genres ?? [], filters.genre).map((genre) => [genre, genre])]} {...field('genre')} />
         <Select
           label="Language"

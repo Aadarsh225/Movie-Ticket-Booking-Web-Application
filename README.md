@@ -6,7 +6,7 @@ A full-stack platform for finding movies, choosing cinema seats and paying for t
 
 ## Features
 
-- Browse, filter and search movies by title or actor, also by the day they are showing (the next seven are one click away on the home page), the city, the age they suit or their length, sort them by rating, and see the best sellers of the week
+- Browse, filter and search movies by title or actor, also by the day they are showing (the next seven are one click away on the home page), the city, the format such as IMAX, the age they suit or their length, sort them by rating, and see the best sellers of the week
 - See the Indian age rating of each film, with a warning before booking one for adults only
 - See showtimes in your own city, which the site remembers, with your favourite cinemas first, find cinemas with parking or wheelchair access, or everything showing at one cinema with its facilities, a map link, its phone number and any message from the cinema, with the format (2D, 3D or IMAX), language, subtitles, anything special about it such as a talk, and whether it is nearly full; narrow them, for a film or a cinema, to a time of day, language, format or number of free seats
 - See when a show ends, choose a cinema, showtime and seats, or let the site pick the best seats together, with protection against double booking; wheelchair spaces are marked on the seat map and the ticket

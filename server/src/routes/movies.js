@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { showFormat } from '../db/schema.js';
 import { notBlocked } from '../middleware/auth.js';
 import { limitPerUser } from '../middleware/limits.js';
 import { validate } from '../middleware/validate.js';
@@ -16,6 +17,7 @@ const listQuery = z.strictObject({
   length: z.enum(Object.keys(lengths)).optional(),
   date: z.iso.date().optional(),
   city: z.string().trim().max(100).optional(),
+  format: z.enum(showFormat.enumValues).optional(),
   section: z.enum(['featured', 'now-showing', 'best-sellers', 'upcoming']).optional(),
   sort: z.enum(['popular', 'newest', 'soonest', 'title', 'rating']).default('popular'),
   page: z.coerce.number().int().min(1).max(1000).default(1),

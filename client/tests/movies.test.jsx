@@ -148,3 +148,15 @@ test('films are narrowed to a city, which stays in the address', async () => {
   expect(router.state.location.search).toBe('?city=Puri');
   await waitFor(() => expect(seen.at(-1)).toBe('Puri'));
 });
+
+test('films are narrowed to a format', async () => {
+  const seen = [];
+  mockList((query) => {
+    seen.push(query.get('format'));
+    return list([movie]);
+  });
+  const router = open('/movies?city=Puri&page=2');
+  await userEvent.selectOptions(await screen.findByLabelText('Format'), 'IMAX 3D');
+  expect(router.state.location.search).toBe('?city=Puri&format=IMAX+3D');
+  await waitFor(() => expect(seen.at(-1)).toBe('IMAX 3D'));
+});

@@ -183,3 +183,19 @@ test('films are found by the city they are showing in, also on a chosen day', as
   expect(await titles('?city=Delhi')).toEqual([]);
   expect((await titles('?city=')).length).toBe(3);
 });
+
+test('films are found by format, in one show together with the city and day', async () => {
+  const cuttack = await make.screen(await make.cinema({ city: 'Cuttack' }));
+  const puri = await make.screen(await make.cinema({ name: 'Palace', city: 'Puri' }));
+  const big = await make.movie({ title: 'Big' });
+  await make.show(big, cuttack, inHours(5), { format: 'IMAX 3D' });
+  await make.show(big, puri, inHours(5), { format: '2D' });
+  await make.show(await make.movie({ title: 'Plain' }), cuttack, inHours(10));
+  await make.show(await make.movie({ title: 'Called off' }), puri, inHours(10), { format: 'IMAX 3D', cancelledAt: new Date() });
+  const found = (query) => titles(`?${new URLSearchParams(query)}`);
+  expect(await found({ format: 'IMAX 3D' })).toEqual(['Big']);
+  expect(await found({ format: 'IMAX 3D', city: 'Cuttack', date: indianDate(inHours(5)) })).toEqual(['Big']);
+  // Shown in Puri and in this format, but not both at once.
+  expect(await found({ format: 'IMAX 3D', city: 'Puri' })).toEqual([]);
+  await request(app).get('/api/movies?format=4D').expect(400);
+});

@@ -37,8 +37,8 @@ export const suitableFor = {
 // Running times in minutes.
 export const lengths = { 90: lte(movies.runtime, 90), 120: lte(movies.runtime, 120), long: gt(movies.runtime, 120) };
 
-// With a date, only shows that begin on that Indian day count; with a city, only those in its cinemas.
-export function hasUpcomingShow(db, date, city) {
+// With a date, only shows that begin on that Indian day count; with a city, only those in its cinemas; with a format, only those shown in it.
+export function hasUpcomingShow(db, date, city, format) {
   const day = date && indianDayRange(date);
   return exists(
     db
@@ -46,7 +46,7 @@ export function hasUpcomingShow(db, date, city) {
       .from(shows)
       .innerJoin(screens, eq(screens.id, shows.screenId))
       .innerJoin(cinemas, eq(cinemas.id, screens.cinemaId))
-      .where(and(eq(shows.movieId, movies.id), gt(shows.startsAt, new Date()), isNull(shows.cancelledAt), eq(screens.isActive, true), eq(cinemas.isActive, true), day && gte(shows.startsAt, day.start), day && lt(shows.startsAt, day.end), city ? eq(cinemas.city, city) : undefined)),
+      .where(and(eq(shows.movieId, movies.id), gt(shows.startsAt, new Date()), isNull(shows.cancelledAt), eq(screens.isActive, true), eq(cinemas.isActive, true), day && gte(shows.startsAt, day.start), day && lt(shows.startsAt, day.end), city ? eq(cinemas.city, city) : undefined, format && eq(shows.format, format))),
   );
 }
 
@@ -55,7 +55,7 @@ const soldThisWeek = sql`(select count(*) from ${bookingSeats} inner join ${book
 
 const hasActorLike = (q) => sql`exists (select from jsonb_array_elements(${movies.cast}) as person where person ->> 'name' ilike ${containsPattern(q)})`;
 
-export async function listMovies(db, { q, person, genre, language, age, length, date, city, section, sort, page, limit }) {
+export async function listMovies(db, { q, person, genre, language, age, length, date, city, format, section, sort, page, limit }) {
   // Only undefined conditions are skipped by and(); false would become part of the query.
   const conditions = [
     eq(movies.isActive, true),
@@ -66,7 +66,7 @@ export async function listMovies(db, { q, person, genre, language, age, length, 
     language && eq(movies.language, language),
     age && inArray(movies.certificate, suitableFor[age]),
     length && lengths[length],
-    (date || city) && hasUpcomingShow(db, date, city),
+    (date || city || format) && hasUpcomingShow(db, date, city, format),
     section === 'featured' && eq(movies.isFeatured, true),
     section === 'now-showing' && hasUpcomingShow(db),
     section === 'best-sellers' && and(hasUpcomingShow(db), gt(soldThisWeek, 0)),
