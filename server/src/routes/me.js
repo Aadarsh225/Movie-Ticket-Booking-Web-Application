@@ -26,8 +26,8 @@ export function meRouter({ db, loadProfile }) {
     res.json(publicUser(user));
   });
 
-  router.get('/films', validate({ query: z.strictObject({ page: z.coerce.number().int().min(1).max(1000).default(1) }) }), async (req, res) => {
-    res.json(await listSeenFilms(db, req.user, req.valid.query.page));
+  router.get('/films', validate({ query: z.strictObject({ page: z.coerce.number().int().min(1).max(1000).default(1), show: z.enum(['unrated']).optional() }) }), async (req, res) => {
+    res.json(await listSeenFilms(db, req.user, req.valid.query));
   });
 
   router.get('/picks', async (req, res) => {

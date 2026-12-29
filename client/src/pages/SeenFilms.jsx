@@ -1,12 +1,14 @@
-import { Link, useSearchParams } from 'react-router';
+import { Link } from 'react-router';
 import Poster from '../components/movies/Poster.jsx';
 import Stars from '../components/movies/Stars.jsx';
 import Button from '../components/ui/Button.jsx';
+import Checkbox from '../components/ui/Checkbox.jsx';
 import Pagination from '../components/ui/Pagination.jsx';
 import Skeleton from '../components/ui/Skeleton.jsx';
 import { EmptyState, ErrorState } from '../components/ui/StateMessage.jsx';
 import { formatReleaseDate, formatRuntime, indianDate } from '../lib/format.js';
 import { useApi } from '../lib/useApi.js';
+import { useListParams } from '../lib/useListParams.js';
 
 // A film that is no longer on the site has no page to link to.
 function SeenFilm({ film }) {
@@ -44,20 +46,26 @@ function SeenFilm({ film }) {
 }
 
 export default function SeenFilms() {
-  const [params, setParams] = useSearchParams();
-  const page = Math.max(1, Number.parseInt(params.get('page'), 10) || 1);
-  const { data, error, loading, reload } = useApi(`/me/films?page=${page}`);
+  const { values, page, query, change, goTo } = useListParams(['show']);
+  const { data, error, loading, reload } = useApi(`/me/films?${query}`);
+  const unrated = values.show === 'unrated';
 
   return (
     <div className="mx-auto max-w-4xl px-4 pt-10 sm:px-6">
       <title>Films you have seen | Movie Ticket Booking</title>
       <h1 className="text-5xl font-extrabold sm:text-6xl">Films you have seen</h1>
-      {data?.total > 0 && (
+      {data?.total > 0 && !unrated && (
         <p className="mt-3 text-haze">
           {data.total} {data.total === 1 ? 'film' : 'films'}, {formatRuntime(data.minutes)} in the cinema
         </p>
       )}
-      <div className="mt-8">
+      {/* Stays while loading, so that the field keeps the focus. */}
+      {(unrated || data?.total !== 0) && (
+        <div className="mt-4">
+          <Checkbox label="Only films I have not rated" checked={unrated} onChange={(event) => change({ show: event.target.checked ? 'unrated' : '' })} />
+        </div>
+      )}
+      <div className="mt-6">
         {loading && (
           <div role="status" className="space-y-4">
             <span className="sr-only">Loading films</span>
@@ -66,7 +74,8 @@ export default function SeenFilms() {
           </div>
         )}
         {error && <ErrorState message={error.message} onRetry={reload} />}
-        {data?.total === 0 && (
+        {data?.total === 0 && unrated && <EmptyState title="Nothing left to rate" message="You have rated every film you have seen that is still on the site." />}
+        {data?.total === 0 && !unrated && (
           <EmptyState title="No films yet" message="After your first show, the film appears here and you can rate it.">
             <Button to="/movies?section=now-showing">See what is showing</Button>
           </EmptyState>
@@ -78,7 +87,7 @@ export default function SeenFilms() {
             ))}
           </ul>
         )}
-        {data && <Pagination page={page} pages={data.pages} onChange={(next) => setParams({ page: next })} />}
+        {data && <Pagination page={page} pages={data.pages} onChange={goTo} />}
       </div>
     </div>
   );

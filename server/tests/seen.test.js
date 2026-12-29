@@ -12,7 +12,7 @@ afterAll(() => pool.end());
 beforeEach(reset);
 
 const paid = { status: 'confirmed', confirmedAt: new Date() };
-const films = async (customer) => (await request(app).get('/api/me/films').set(as(customer)).expect(200)).body;
+const films = async (customer, query = '') => (await request(app).get(`/api/me/films${query}`).set(as(customer)).expect(200)).body;
 
 test('only paid shows that have begun count, and one show counts once', async () => {
   const asha = await make.user({ clerkId: 'asha' });
@@ -40,4 +40,24 @@ test('only paid shows that have begun count, and one show counts once', async ()
   expect([total, minutes]).toEqual([2, 290]);
   expect(await films('ravi')).toEqual({ items: [], page: 1, pages: 0, total: 0, minutes: 0 });
   await request(app).get('/api/me/films').expect(401);
+});
+
+test('films the customer can still rate are listed apart', async () => {
+  const asha = await make.user({ clerkId: 'asha' });
+  const ravi = await make.user({ clerkId: 'ravi' });
+  const screen = await make.screen(await make.cinema());
+  const rated = await make.movie({ title: 'Rated' });
+  const open = await make.movie({ title: 'Open', runtime: 80 });
+  const gone = await make.movie({ title: 'Gone', isActive: false });
+  for (const [index, movie] of [rated, open, gone].entries()) await make.booking(asha, await make.show(movie, screen, inHours(-10 * (index + 1))), paid);
+  await db.insert(reviews).values([
+    { movieId: rated.id, userId: asha.id, rating: 4 },
+    // Someone else's review changes nothing.
+    { movieId: open.id, userId: ravi.id, rating: 1 },
+  ]);
+  const { items, total, minutes } = await films('asha', '?show=unrated');
+  expect(items.map((film) => film.title)).toEqual(['Open']);
+  expect([total, minutes]).toEqual([1, 80]);
+  expect((await films('asha')).total).toBe(3);
+  await request(app).get('/api/me/films?show=all').set(as('asha')).expect(400);
 });

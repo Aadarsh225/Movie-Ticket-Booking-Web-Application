@@ -34,3 +34,19 @@ test('without films there is a way on, and a failure can be retried', async () =
   await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
   expect(await screen.findByRole('heading', { name: 'No films yet' })).toBeInTheDocument();
 });
+
+test('films without a rating are listed apart, and none left is said', async () => {
+  const get = mockApi((url) => {
+    if (url.pathname === '/me') return { id: 'u1', role: 'user' };
+    return url.searchParams.get('show') === 'unrated' ? { ...page([], 0), minutes: 0 } : { ...page([film]), minutes: 125 };
+  });
+  const router = open('/films-seen');
+  await screen.findByText('1 film, 2 h 5 min in the cinema');
+  const field = screen.getByLabelText('Only films I have not rated');
+  await userEvent.click(field);
+  expect(router.state.location.search).toBe('?show=unrated');
+  expect(await screen.findByRole('heading', { name: 'Nothing left to rate' })).toBeInTheDocument();
+  expect(get.mock.lastCall[0]).toBe('/me/films?show=unrated&page=1');
+  await userEvent.click(screen.getByLabelText('Only films I have not rated'));
+  expect(await screen.findByRole('heading', { name: 'Night Train' })).toBeInTheDocument();
+});
