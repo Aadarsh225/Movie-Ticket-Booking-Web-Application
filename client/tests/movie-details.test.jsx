@@ -221,3 +221,20 @@ test('showtimes are narrowed to those with enough free seats, but only when some
   await screen.findByRole('heading', { level: 3 });
   expect(screen.queryByLabelText('Free seats')).not.toBeInTheDocument();
 });
+
+test('showtimes are narrowed by subtitles, also to those without', async () => {
+  mockMovie(movie, [show, { ...show, id: 's2', subtitles: null }, { ...show, id: 's3', subtitles: 'or' }]);
+  open('/movies/m1');
+  const field = await screen.findByLabelText('Subtitles');
+  const links = () => screen.getAllByRole('link', { name: /from ₹200/ }).map((link) => link.getAttribute('href'));
+  expect([...field.options].map((option) => option.text).sort()).toEqual(['English', 'No subtitles', 'Odia', 'With or without']);
+  await userEvent.selectOptions(field, 'No subtitles');
+  expect(links()).toEqual(['/shows/s2']);
+  await userEvent.selectOptions(field, 'Odia');
+  expect(links()).toEqual(['/shows/s3']);
+  cleanup();
+  mockMovie(movie, [show]);
+  open('/movies/m1');
+  await screen.findByRole('heading', { level: 3 });
+  expect(screen.queryByLabelText('Subtitles')).not.toBeInTheDocument();
+});

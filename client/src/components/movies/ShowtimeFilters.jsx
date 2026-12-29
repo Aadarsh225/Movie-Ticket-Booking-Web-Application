@@ -8,6 +8,7 @@ const timeOrder = Object.keys(times);
 const fields = [
   { name: 'time', label: 'Time of day', any: 'Any time', read: (show) => timeOfDay(show.startsAt), format: (value) => times[value], compare: (a, b) => timeOrder.indexOf(a) - timeOrder.indexOf(b) },
   { name: 'language', label: 'Language', any: 'Any language', read: (show) => show.language, format: formatLanguage },
+  { name: 'subtitles', label: 'Subtitles', any: 'With or without', read: (show) => show.subtitles ?? 'none', format: (value) => (value === 'none' ? 'No subtitles' : formatLanguage(value)) },
   { name: 'format', label: 'Format', any: 'Any format', read: (show) => show.format, format: (value) => value },
 ];
 
@@ -16,7 +17,7 @@ const MOST_SEATS = 10;
 const freeSeats = (show) => show.seatCount - show.takenSeats;
 const seatOptions = [['', 'Any number'], ...Array.from({ length: MOST_SEATS - 1 }, (_, index) => [String(index + 2), `At least ${index + 2}`])];
 
-// Narrows the showtimes to a time of day, language, format and number of free seats. A field appears only when there is something to choose.
+// Narrows the showtimes to a time of day, language, subtitles, format and number of free seats. A field appears only when there is something to choose.
 // `children` renders those that are left.
 export default function ShowtimeFilters({ shows, children }) {
   const [chosen, setChosen] = useState({});
