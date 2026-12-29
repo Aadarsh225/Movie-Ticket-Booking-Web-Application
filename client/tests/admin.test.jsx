@@ -14,8 +14,8 @@ afterEach(() => vi.restoreAllMocks());
 const stats = {
   total: { revenue: 1234567800, bookings: 1500, tickets: 4200 },
   today: { revenue: 50050, bookings: 1, tickets: 2 },
-  week: { revenue: 112500, bookings: 3, tickets: 4 },
-  weekBefore: { revenue: 100000, bookings: 3, tickets: 5 },
+  week: { revenue: 112500, bookings: 3, tickets: 4, customers: 6 },
+  weekBefore: { revenue: 100000, bookings: 3, tickets: 5, customers: 4 },
   customers: 9,
   activeMovies: 12,
   upcomingShows: 40,
@@ -87,10 +87,11 @@ test('the last 7 days are compared with the 7 days before, also when nothing was
   expect(screen.getByText('13% more than in the 7 days before')).toBeInTheDocument();
   expect(screen.getByText('20% less than in the 7 days before')).toBeInTheDocument();
   expect(screen.getByText('The same as in the 7 days before')).toBeInTheDocument();
+  expect(screen.getByText('New customers').parentElement).toHaveTextContent('New customers650% more than in the 7 days before');
   cleanup();
-  shown = { ...stats, week: { revenue: 0, bookings: 0, tickets: 0 }, weekBefore: { revenue: 0, bookings: 0, tickets: 0 } };
+  shown = { ...stats, week: { revenue: 0, bookings: 0, tickets: 0, customers: 0 }, weekBefore: { revenue: 0, bookings: 0, tickets: 0, customers: 0 } };
   open('/admin');
-  expect(await screen.findAllByText('Also nothing in the 7 days before')).toHaveLength(3);
+  expect(await screen.findAllByText('Also nothing in the 7 days before')).toHaveLength(4);
 });
 
 test('quiet showtimes are listed only when there are some', async () => {

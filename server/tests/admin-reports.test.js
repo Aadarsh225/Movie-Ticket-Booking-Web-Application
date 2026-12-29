@@ -43,8 +43,8 @@ test('statistics count only money that was kept', async () => {
   expect(body).toEqual({
     total: { revenue: 70000, bookings: 2, tickets: 3 },
     today: { revenue: 50000, bookings: 1, tickets: 2 },
-    week: { revenue: 70000, bookings: 2, tickets: 3 },
-    weekBefore: { revenue: 0, bookings: 0, tickets: 0 },
+    week: { revenue: 70000, bookings: 2, tickets: 3, customers: 1 },
+    weekBefore: { revenue: 0, bookings: 0, tickets: 0, customers: 0 },
     customers: 1,
     activeMovies: 2,
     upcomingShows: 1,
@@ -144,16 +144,17 @@ test('the seating report groups shows by weekday and time of day in Indian time'
   ]);
 });
 
-test('the last 7 days and the 7 before them share no sale and leave out refunds', async () => {
+test('the last 7 days and the 7 before them share no sale or new customer and leave out refunds', async () => {
   const day = 24;
   await sale(night, 100, inHours(-7 * day + 0.1));
   await sale(night, 200, inHours(-7 * day - 0.1), { tickets: 2 });
   await sale(night, 400, inHours(-14 * day + 0.1));
   await sale(night, 800, inHours(-14 * day - 0.1));
   await sale(night, 1600, inHours(-8 * day), { payment: 'refunded', status: 'cancelled' });
+  for (const [hours, role] of [[-7 * day + 0.1], [-7 * day - 0.1], [-14 * day + 0.1], [-14 * day + 0.2], [-14 * day - 0.1], [-1, 'admin']]) await make.user({ role, createdAt: inHours(hours) });
   const { body } = await send('get', '/reports/stats').expect(200);
-  expect(body.week).toEqual({ revenue: 100, bookings: 1, tickets: 1 });
-  expect(body.weekBefore).toEqual({ revenue: 600, bookings: 2, tickets: 3 });
+  expect(body.week).toEqual({ revenue: 100, bookings: 1, tickets: 1, customers: 2 });
+  expect(body.weekBefore).toEqual({ revenue: 600, bookings: 2, tickets: 3, customers: 3 });
 });
 
 test('the last upcoming showtime leaves out cancelled ones, and is empty without any', async () => {

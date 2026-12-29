@@ -24,6 +24,7 @@ const weekTiles = [
   ['Revenue', 'revenue', formatPrice],
   ['Tickets sold', 'tickets', countFormat.format],
   ['Paid bookings', 'bookings', countFormat.format],
+  ['New customers', 'customers', countFormat.format],
 ];
 
 const WEEK = 7 * 24 * 60 * 60 * 1000;
@@ -110,7 +111,7 @@ export default function Overview() {
               ))}
             </dl>
             <h2 className="mt-10 mb-4 text-3xl">Last 7 days</h2>
-            <dl className="grid gap-6 rounded-xl bg-midnight p-6 sm:grid-cols-3">
+            <dl className="grid gap-6 rounded-xl bg-midnight p-6 sm:grid-cols-2 xl:grid-cols-4">
               {weekTiles.map(([label, field, format]) => (
                 <div key={field}>
                   <dt className="text-haze">{label}</dt>
