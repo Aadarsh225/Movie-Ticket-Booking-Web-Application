@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { validate } from '../../middleware/validate.js';
-import { createPromo, listPromos, updatePromo } from '../../services/promos.js';
+import { createPromo, listPromos, removePromo, updatePromo } from '../../services/promos.js';
 import { promoCode } from '../bookings.js';
 import { idParams } from '../movies.js';
 import { patchOf } from './schemas.js';
@@ -32,6 +32,11 @@ export function adminPromosRouter({ db }) {
 
   router.patch('/:id', validate({ params: idParams, body: patchOf(z.strictObject({ isActive: z.boolean(), isPublic: z.boolean() })) }), async (req, res) => {
     res.json(await updatePromo(db, req.valid.params.id, req.valid.body));
+  });
+
+  router.delete('/:id', validate({ params: idParams }), async (req, res) => {
+    await removePromo(db, req.valid.params.id);
+    res.json({ result: 'deleted' });
   });
 
   return router;

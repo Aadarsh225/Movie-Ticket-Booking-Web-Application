@@ -222,3 +222,16 @@ test('a code that starts later is refused and not offered until its first day', 
   expect(await offers()).toEqual(['SAVE20']);
   await promo({ code: 'OTHER', firstDay: tomorrow, lastDay: indianDate() }).expect(400);
 });
+
+test('only a code that no booking refers to can be deleted', async () => {
+  const { body: unused } = await promo({ code: 'TYPO' }).expect(201);
+  const { body: used } = await promo().expect(201);
+  const id = await book();
+  await apply(id, 'SAVE20').expect(200);
+  await post(`/bookings/${id}/cancel`, {}).expect(200);
+  await send('delete', `/promos/${unused.id}`).expect(200);
+  await send('delete', `/promos/${unused.id}`).expect(404);
+  expect(codeOf(await send('delete', `/promos/${used.id}`).expect(409))).toBe('PROMO_IN_USE');
+  expect((await send('get', '/promos')).body.items.map((item) => item.code)).toEqual(['SAVE20']);
+  await request(app).delete(`/api/admin/promos/${used.id}`).set(as('asha')).expect(403);
+});

@@ -1,5 +1,5 @@
 import { and, count, desc, eq, gte, isNull, lte, or, sql } from 'drizzle-orm';
-import { refuse, UNIQUE_VIOLATION } from '../db/errors.js';
+import { FOREIGN_KEY_VIOLATIONS, refuse, UNIQUE_VIOLATION } from '../db/errors.js';
 import { bookings, promoCodes } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import { formatPrice } from '../money.js';
@@ -47,8 +47,17 @@ export async function createPromo(db, values) {
   return promo;
 }
 
+const notFound = () => new HttpError(404, 'PROMO_NOT_FOUND', 'This promo code does not exist.');
+
+// The database itself refuses while any booking refers to the code, even an unpaid or cancelled one.
+export async function removePromo(db, id) {
+  const removal = db.delete(promoCodes).where(eq(promoCodes.id, id)).returning({ id: promoCodes.id });
+  const [promo] = await refuse(FOREIGN_KEY_VIOLATIONS, removal, 409, 'PROMO_IN_USE', 'A booking has this promo code, so it cannot be deleted. Turn it off instead.');
+  if (!promo) throw notFound();
+}
+
 export async function updatePromo(db, id, values) {
   const [promo] = await db.update(promoCodes).set(values).where(eq(promoCodes.id, id)).returning();
-  if (!promo) throw new HttpError(404, 'PROMO_NOT_FOUND', 'This promo code does not exist.');
+  if (!promo) throw notFound();
   return promo;
 }

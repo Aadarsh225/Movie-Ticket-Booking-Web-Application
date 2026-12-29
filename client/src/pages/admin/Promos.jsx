@@ -72,6 +72,7 @@ export default function Promos() {
   const notify = useToast();
   const [adding, setAdding] = useState(false);
   const [chosen, setChosen] = useState(null);
+  const [deleting, setDeleting] = useState(null);
 
   const asked = chosen && { ...changes[chosen.change](chosen.promo), code: chosen.promo.code, id: chosen.promo.id };
 
@@ -108,7 +109,7 @@ export default function Promos() {
                   <td>{stateOf(promo)}</td>
                   <td>{promo.isPublic ? 'Shown to everyone' : 'Hidden'}</td>
                   <td>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                       {Object.entries(changes).map(([change, describe]) => {
                         const { label } = describe(promo);
                         return (
@@ -117,6 +118,11 @@ export default function Promos() {
                           </Button>
                         );
                       })}
+                      {promo.uses === 0 && (
+                        <Button variant="secondary" aria-label={`Delete ${promo.code}`} onClick={() => setDeleting(promo)}>
+                          Delete
+                        </Button>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -128,6 +134,15 @@ export default function Promos() {
       <Modal open={adding} title="Add promo code" onClose={() => setAdding(false)}>
         <PromoForm onSaved={finish} />
       </Modal>
+      <ConfirmDialog
+        open={Boolean(deleting)}
+        title={`Delete ${deleting?.code}?`}
+        message="It disappears from this list, and nobody can use it any more."
+        confirmLabel="Delete code"
+        send={() => api.delete(`/admin/promos/${deleting.id}`)}
+        onClose={() => setDeleting(null)}
+        onDone={() => finish(`${deleting.code} was deleted.`)}
+      />
       <ConfirmDialog
         open={Boolean(asked)}
         title={`${asked?.label} ${asked?.code}?`}

@@ -87,3 +87,19 @@ test('the home page lists the offers', async () => {
   expect(within(section).getAllByText('On your first booking')).toHaveLength(1);
   expect(within(section).queryByRole('button')).not.toBeInTheDocument();
 });
+
+test('a code without paid bookings can be deleted, and a refusal is explained', async () => {
+  const promo = { id: 'p1', code: 'TYPO', percentOff: 20, lastDay: null, maxUses: null, uses: 0, revenue: 0, discount: 0, isActive: true };
+  mockAdminApi(() => ({ items: [promo, { ...promo, id: 'p2', code: 'USED', uses: 1 }] }));
+  const remove = vi.spyOn(api, 'delete').mockRejectedValueOnce(httpError(409, 'PROMO_IN_USE', 'A booking has this promo code.'));
+  open('/admin/promos');
+  await userEvent.click(await screen.findByRole('button', { name: 'Delete TYPO' }));
+  expect(screen.queryByRole('button', { name: 'Delete USED' })).not.toBeInTheDocument();
+  const dialog = within(screen.getByRole('dialog', { name: 'Delete TYPO?' }));
+  await userEvent.click(dialog.getByRole('button', { name: 'Delete code' }));
+  expect(await dialog.findByRole('alert')).toHaveTextContent('A booking has this promo code.');
+  remove.mockResolvedValue({ data: { result: 'deleted' } });
+  await userEvent.click(dialog.getByRole('button', { name: 'Delete code' }));
+  expect(remove).toHaveBeenLastCalledWith('/admin/promos/p1');
+  expect(await screen.findByText('TYPO was deleted.')).toBeInTheDocument();
+});

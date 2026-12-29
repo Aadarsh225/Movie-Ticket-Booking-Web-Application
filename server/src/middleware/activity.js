@@ -30,6 +30,7 @@ export const actions = {
   'PATCH /snacks/:id': 'Changed a snack',
   'POST /promos': 'Added a promo code',
   'PATCH /promos/:id': 'Changed a promo code',
+  'DELETE /promos/:id': 'Deleted a promo code',
   'PATCH /users/:id': (answer) => (answer.role === 'admin' ? 'Made someone an administrator' : 'Took away administrator rights'),
   'PUT /users/:id/blocked': (answer) => (answer.blockedAt ? 'Blocked a customer' : 'Unblocked a customer'),
   'PUT /messages/:id/answer': 'Answered a message',

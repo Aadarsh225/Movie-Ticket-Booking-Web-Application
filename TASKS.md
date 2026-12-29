@@ -187,7 +187,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T158** Repeat a whole week of showtimes. *Check: every show on its own weekday; copies that do not fit are left out.*
 - [x] **T159** Start an answer from a common question. *Check: nothing that staff already wrote is lost.*
 - [x] **T160** The customer's tickets on the page of a film. *Check: only paid tickets for shows to come of this film.*
-- [ ] **T161** Delete a promo code that nobody used. *Check: one that a booking refers to stays.*
+- [x] **T161** Delete a promo code that nobody used. *Check: one that a booking refers to stays.*
 - [ ] **T162** Seen films that are not rated yet. *Check: hidden films are left out, because they cannot be rated.*
 
 ## Phase 12: Testing and security
