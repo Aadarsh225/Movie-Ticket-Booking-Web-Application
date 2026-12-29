@@ -25,7 +25,7 @@ const linkClass = ({ isActive }) =>
 export default function AdminLayout() {
   return (
     <div className="mx-auto max-w-7xl gap-10 px-4 pt-6 sm:px-6 lg:flex lg:pt-10">
-      <nav aria-label="Admin" className="lg:w-44 lg:shrink-0">
+      <nav aria-label="Admin" className="lg:w-44 lg:shrink-0 print:hidden">
         <ul className="flex flex-wrap gap-1 lg:sticky lg:top-24 lg:flex-col">
           {links.map(({ to, label }) => (
             <li key={to}>

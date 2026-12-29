@@ -113,3 +113,15 @@ test('refunds that have not gone through can be listed from the overview', async
   await userEvent.click(field);
   expect(router.state.location.search).toBe('');
 });
+
+test('the door list of a showtime names every seat and can be printed', async () => {
+  const seats = [{ id: 's1', label: 'A1', wheelchair: true, customer: 'Asha Rao', reference: 'PAID2345', checkedInAt: null }, { id: 's2', label: 'A2', wheelchair: false, customer: 'Ravi Das', reference: 'PAID6789', checkedInAt: '2027-01-10T13:00:00Z' }];
+  mockAdminApi((url) => (url.pathname.endsWith('/door') ? { show: adminShow, items: seats } : url.pathname.startsWith('/admin/shows/') ? adminShow : page([])));
+  window.print = vi.fn();
+  open('/admin/bookings?showId=s1');
+  await userEvent.click(await screen.findByRole('link', { name: 'Door list' }));
+  const table = within(await screen.findByRole('region', { name: 'Door list' }));
+  expect(table.getAllByRole('row').slice(1).map((row) => row.textContent)).toEqual(['A1 (wheelchair space)Asha RaoPAID2345Not yet', expect.stringMatching(/^A2Ravi DasPAID67896:30\spm$/)]);
+  await userEvent.click(screen.getByRole('button', { name: 'Print list' }));
+  expect(window.print).toHaveBeenCalledOnce();
+});

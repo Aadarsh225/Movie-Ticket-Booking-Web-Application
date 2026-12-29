@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeEach, expect, test, vi } from 'vitest';
-import { bookings, payments, shows } from '../src/db/schema.js';
+import { bookings, bookingSeats, payments, shows } from '../src/db/schema.js';
 import { createEmails } from '../src/services/emails.js';
 import { cancelBookingsOfCancelledShows } from '../src/services/payments.js';
 import { indianDate } from '../src/time.js';
@@ -281,4 +281,21 @@ test('quiet showtimes are the emptiest of the next 48 hours that can still be bo
   const { body } = await send('get', '/shows/quiet').expect(200);
   expect(body.items.map(({ id, soldSeats }) => [id, soldSeats])).toEqual([[sooner.id, 0], [later.id, 0], [some.id, 1]]);
   await request(app).get('/api/admin/shows/quiet').set(as('asha')).expect(403);
+});
+
+test('the door list has every paid seat of one showtime, in the order of the hall', async () => {
+  const show = await make.show(movie, screen, START);
+  const places = await make.seats(screen, [['AA', 1], ['B', 10], ['B', 2]].map(([row, number]) => ({ row, number })));
+  const buy = async (name, bought, values) => {
+    const booking = await make.booking(await make.user({ name }), show, { reference: name, status: 'confirmed', confirmedAt: new Date(), ...values });
+    await db.insert(bookingSeats).values(bought.map((place) => ({ bookingId: booking.id, seatId: place.id, label: `${place.row}${place.number}`, category: 'standard', price: 100 })));
+  };
+  await buy('Asha', [places[0], places[1]]);
+  await buy('Ravi', [places[2]], { checkedInAt: new Date() });
+  await buy('Meera', [seat], { status: 'cancelled' });
+  const { body } = await send('get', `/shows/${show.id}/door`).expect(200);
+  expect(body.show).toMatchObject({ id: show.id, movie: { title: 'Night Train' } });
+  expect(body.items.map(({ label, customer, checkedInAt }) => [label, customer, Boolean(checkedInAt)])).toEqual([['B2', 'Ravi', true], ['B10', 'Asha', false], ['AA1', 'Asha', false]]);
+  await send('get', '/shows/00000000-0000-4000-8000-000000000000/door').expect(404);
+  await request(app).get(`/api/admin/shows/${show.id}/door`).set(as('asha')).expect(403);
 });

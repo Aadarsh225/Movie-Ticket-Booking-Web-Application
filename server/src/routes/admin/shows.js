@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { showFormat } from '../../db/schema.js';
 import { validate } from '../../middleware/validate.js';
-import { cancelShow, createShow, getDayPlan, getShow, listQuietShows, listShows, removeShow, repeatShows, updateShow } from '../../services/admin/shows.js';
+import { cancelShow, createShow, getDayPlan, getDoorList, getShow, listQuietShows, listShows, removeShow, repeatShows, updateShow } from '../../services/admin/shows.js';
 import { idParams } from '../movies.js';
 import { languageCode, optionalText, pageQuery, patchOf } from './schemas.js';
 
@@ -50,6 +50,10 @@ export function adminShowsRouter({ db, gateway, emails }) {
 
   router.get('/:id', validate({ params: idParams }), async (req, res) => {
     res.json(await getShow(db, req.valid.params.id));
+  });
+
+  router.get('/:id/door', validate({ params: idParams }), async (req, res) => {
+    res.json(await getDoorList(db, req.valid.params.id));
   });
 
   router.patch('/:id', validate({ params: idParams, body: updateBody }), async (req, res) => {

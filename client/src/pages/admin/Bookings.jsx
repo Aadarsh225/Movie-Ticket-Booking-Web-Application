@@ -91,6 +91,9 @@ function ShowFilter({ id, onClear }) {
           'Bookings for one showtime'
         )}
       </p>
+      <Button variant="secondary" to={`/admin/shows/${id}/door`}>
+        Door list
+      </Button>
       <Button variant="secondary" onClick={onClear}>
         Show all bookings
       </Button>

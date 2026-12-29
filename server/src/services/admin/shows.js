@@ -1,6 +1,6 @@
 import { and, asc, count, eq, gt, gte, inArray, isNull, lt, sql } from 'drizzle-orm';
 import { EXCLUSION_VIOLATION, FOREIGN_KEY_VIOLATIONS, refuse } from '../../db/errors.js';
-import { bookings, cinemas, movies, screens, seats, shows } from '../../db/schema.js';
+import { bookings, bookingSeats, cinemas, movies, screens, seats, shows, users } from '../../db/schema.js';
 import { HttpError } from '../../errors.js';
 import { indianDayRange } from '../../time.js';
 import { cancelBookingsOfCancelledShows } from '../payments.js';
@@ -92,6 +92,21 @@ export async function getShow(db, id) {
   const [show] = await selectShows(db).where(eq(shows.id, id));
   if (!show) throw notFound();
   return show;
+}
+
+// Every paid seat with its customer, in the order of the hall. For staff at the door when the site cannot be reached there.
+export async function getDoorList(db, id) {
+  const show = await getShow(db, id);
+  const items = await db
+    .select({ id: seats.id, label: bookingSeats.label, wheelchair: seats.wheelchair, customer: users.name, reference: bookings.reference, checkedInAt: bookings.checkedInAt })
+    .from(bookingSeats)
+    .innerJoin(bookings, eq(bookings.id, bookingSeats.bookingId))
+    .innerJoin(users, eq(users.id, bookings.userId))
+    .innerJoin(seats, eq(seats.id, bookingSeats.seatId))
+    .where(and(eq(bookings.showId, id), eq(bookings.status, 'confirmed')))
+    // Row Z comes before row AA.
+    .orderBy(sql`length(${seats.row})`, asc(seats.row), asc(seats.number));
+  return { show, items };
 }
 
 export async function createShow(db, { movieId, screenId, startsAt, format, language, subtitles, note, prices }) {
