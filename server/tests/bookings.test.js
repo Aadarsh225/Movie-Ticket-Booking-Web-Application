@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeEach, expect, test } from 'vitest';
-import { bookings, bookingSeats, cinemas, seatHolds } from '../src/db/schema.js';
+import { bookings, bookingSeats, cinemas, movies, seatHolds } from '../src/db/schema.js';
 import { factories, inHours } from './factories.js';
 import { as, testApp } from './test-app.js';
 import { connectTestDb } from './test-db.js';
@@ -122,4 +122,11 @@ test('a booking has the current phone number and message of its cinema', async (
   expect((await get(`/${booking.id}`).expect(200)).body).toMatchObject({ cinemaPhone: null, cinemaNotice: null });
   await db.update(cinemas).set({ phone: '0674 123456', notice: 'The lift is broken' });
   expect((await get(`/${booking.id}`).expect(200)).body).toMatchObject({ cinemaPhone: '0674 123456', cinemaNotice: 'The lift is broken' });
+});
+
+test('a booking says whether its film still has a page', async () => {
+  const booking = await held();
+  expect((await get(`/${booking.id}`).expect(200)).body).toMatchObject({ movieId: future.movieId, isFilmListed: true });
+  await db.update(movies).set({ isActive: false });
+  expect((await get(`/${booking.id}`).expect(200)).body.isFilmListed).toBe(false);
 });

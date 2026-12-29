@@ -482,7 +482,7 @@ export const bookingSnackRelations = relations(bookingSnacks, ({ one }) => ({
   booking: one(bookings, { fields: [bookingSnacks.bookingId], references: [bookings.id] }),
 }));
 
-export const showRelations = relations(shows, ({ one }) => ({ screen: one(screens, { fields: [shows.screenId], references: [screens.id] }) }));
+export const showRelations = relations(shows, ({ one }) => ({ movie: one(movies, { fields: [shows.movieId], references: [movies.id] }), screen: one(screens, { fields: [shows.screenId], references: [screens.id] }) }));
 export const cinemaRelations = relations(cinemas, ({ many }) => ({ screens: many(screens) }));
 export const screenRelations = relations(screens, ({ one, many }) => ({
   cinema: one(cinemas, { fields: [screens.cinemaId], references: [cinemas.id] }),

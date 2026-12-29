@@ -181,3 +181,18 @@ test('the ticket says when the show ends', async () => {
   open('/bookings/b1');
   expect(await screen.findByText(/^Ends about 8:35\spm$/)).toBeInTheDocument();
 });
+
+test('a film can be rated from its ticket once the show is over, while it has a page', async () => {
+  const seen = { ...booking, status: 'confirmed', movieId: 'm1', isFilmListed: true, startsAt: '2026-01-10T13:00:00.000Z', endsAt: '2026-01-10T15:05:00.000Z' };
+  let answer = seen;
+  mockBooking(() => answer);
+  open('/bookings/b1');
+  expect(await screen.findByRole('link', { name: 'Rate this film' })).toHaveAttribute('href', '/movies/m1#reviews');
+  for (const other of [{ isFilmListed: false }, { endsAt: '2099-01-10T15:05:00.000Z' }, { status: 'cancelled' }]) {
+    cleanup();
+    answer = { ...seen, ...other };
+    open('/bookings/b1');
+    await screen.findByText('ABCD2345');
+    expect(screen.queryByRole('link', { name: 'Rate this film' })).not.toBeInTheDocument();
+  }
+});
