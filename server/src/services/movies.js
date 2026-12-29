@@ -18,7 +18,7 @@ export const movieSummary = {
   overview: movies.overview,
 };
 
-const orders = {
+export const orders = {
   popular: [desc(movies.popularity)],
   newest: [desc(movies.releaseDate)],
   soonest: [asc(movies.releaseDate)],

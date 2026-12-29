@@ -64,3 +64,13 @@ test('the watchlist can be narrowed to films that can be booked', async () => {
   await userEvent.click(screen.getByLabelText('Only films I can book now'));
   expect(await screen.findByText('Nothing saved yet')).toBeInTheDocument();
 });
+
+test('the watchlist is sorted, and keeps the choice of films that can be booked', async () => {
+  clerk.state.signedIn = true;
+  const get = answers({}, [movie]);
+  const router = open('/watchlist?bookable=true&page=2');
+  await userEvent.selectOptions(await screen.findByLabelText('Sort by'), 'Best rated first');
+  expect(router.state.location.search).toBe('?bookable=true&sort=rating');
+  expect(await screen.findByRole('link', { name: 'Night Train' })).toBeInTheDocument();
+  expect(get.mock.calls.map(([url]) => url)).toContain('/watchlist?bookable=true&sort=rating&page=1');
+});

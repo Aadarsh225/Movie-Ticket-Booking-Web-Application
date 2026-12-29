@@ -4,7 +4,7 @@ import { validate } from '../middleware/validate.js';
 import { forgetMovie, isSaved, listWatchlist, saveMovie } from '../services/watchlist.js';
 import { idParams } from './movies.js';
 
-const listQuery = z.strictObject({ page: z.coerce.number().int().min(1).max(1000).default(1), bookable: z.enum(['true']).optional() });
+const listQuery = z.strictObject({ page: z.coerce.number().int().min(1).max(1000).default(1), bookable: z.enum(['true']).optional(), sort: z.enum(['rating', 'title']).optional() });
 
 // The ids here are those of movies; every request concerns only the signed-in customer.
 export function watchlistRouter({ db }) {

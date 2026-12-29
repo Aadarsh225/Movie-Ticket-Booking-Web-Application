@@ -60,3 +60,17 @@ test('the list can be narrowed to films that can be booked now', async () => {
   expect(await titles()).toHaveLength(4);
   await call('get', '?bookable=yes').expect(400);
 });
+
+test('the list can be sorted by rating or title, also with only films that can be booked', async () => {
+  const screen = await make.screen(await make.cinema());
+  for (const [title, rating, hours] of [['Moons', 9, 5], ['Alibi', null, 10], ['Reel', 7]]) {
+    const movie = await make.movie({ title, rating });
+    if (hours) await make.show(movie, screen, inHours(hours));
+    await call('put', `/${movie.id}`).expect(200);
+  }
+  const sorted = async (query) => (await call('get', query).expect(200)).body.items.map((movie) => movie.title);
+  expect(await sorted('')).toEqual(['Reel', 'Alibi', 'Moons']);
+  expect(await sorted('?sort=rating')).toEqual(['Moons', 'Reel', 'Alibi']);
+  expect(await sorted('?sort=title&bookable=true')).toEqual(['Alibi', 'Moons']);
+  await call('get', '?sort=popular').expect(400);
+});
