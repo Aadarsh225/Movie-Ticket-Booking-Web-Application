@@ -35,6 +35,7 @@ test('shows stand at their time, and the days can be stepped through', async () 
   expect(late).toHaveStyle({ left: '0%', width: '5%' });
   expect(evening).toHaveStyle({ left: '92.5%', width: '7.5%' });
   expect(evening).toHaveTextContent('6:30 pm to 8:00 pm, 3D, Hindi, English subtitles, 23 of 126 sold');
+  expect(within(late).getByRole('link', { name: /^Late Show/ })).toHaveAttribute('href', '/admin/shows/s0/door');
   expect(screen.getByText('No showtimes')).toBeInTheDocument();
 
   await userEvent.click(screen.getByRole('button', { name: 'Day after' }));

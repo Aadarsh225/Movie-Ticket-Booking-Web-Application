@@ -30,6 +30,7 @@ test('administrators see the admin link and the shows of today', async () => {
   const table = await screen.findByRole('region', { name: 'Showing today' });
   expect(within(table).getByText('23 of 126')).toBeInTheDocument();
   expect(within(table).getByText('6:30 pm')).toBeInTheDocument();
+  expect(within(table).getByRole('link', { name: 'Door list for Night Train, 6:30 pm, Regal, Screen 1' })).toHaveAttribute('href', '/admin/shows/s1/door');
   expect(screen.getByText('Revenue today').parentElement).toHaveTextContent('₹500.50');
   expect(screen.getByText('Total revenue').parentElement).toHaveTextContent('₹1,23,45,678');
   expect(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Admin' })).toBeInTheDocument();

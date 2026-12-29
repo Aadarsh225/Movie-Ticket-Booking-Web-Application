@@ -129,7 +129,7 @@ export default function Overview() {
           items.length === 0 ? (
             <p className="text-haze">There are no showtimes today.</p>
           ) : (
-            <Table label="Showing today" columns={['Time', 'Movie', 'Cinema', 'Seats sold']}>
+            <Table label="Showing today" columns={['Time', 'Movie', 'Cinema', 'Seats sold', 'Entrance']}>
               {items.map((show) => (
                 <tr key={show.id}>
                   <td className="whitespace-nowrap">{formatShowTime(show.startsAt)}</td>
@@ -139,6 +139,11 @@ export default function Overview() {
                   </td>
                   <td>
                     {show.soldSeats} of {show.seatCount}
+                  </td>
+                  <td>
+                    <Link to={`/admin/shows/${show.id}/door`} className="inline-flex min-h-11 items-center font-semibold whitespace-nowrap text-marquee underline underline-offset-4">
+                      Door list <span className="sr-only">for {show.movie.title}, {formatShowTime(show.startsAt)}, {show.cinema.name}, {show.screen.name}</span>
+                    </Link>
                   </td>
                 </tr>
               ))}

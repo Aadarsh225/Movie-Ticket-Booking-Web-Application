@@ -1,4 +1,4 @@
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import AdminPage from '../../components/admin/AdminPage.jsx';
 import Loaded from '../../components/admin/Loaded.jsx';
 import Button from '../../components/ui/Button.jsx';
@@ -20,17 +20,20 @@ function hoursOf(shows, midnight) {
   return { start: midnight + first * HOUR, length: last - first };
 }
 
+// Leads to the door list.
 function ShowBlock({ show, hours }) {
   const percent = (from, to) => `${((to - from) / (hours.length * HOUR)) * 100}%`;
   const start = Math.max(time(show.startsAt), hours.start);
   const details = `${formatShowTime(show.startsAt)} to ${formatShowTime(show.endsAt)}, ${describeVersion(show)}, ${show.soldSeats} of ${show.seatCount} sold`;
   return (
-    <li title={`${show.movie.title}, ${details}`} style={{ left: percent(hours.start, start), width: percent(start, time(show.endsAt)) }} className="absolute inset-y-0 overflow-hidden rounded-md border-l-4 border-marquee bg-velvet px-2 py-1.5">
-      <span className="block truncate text-sm font-semibold">{show.movie.title}</span>
-      <span aria-hidden="true" className="block truncate text-sm text-haze">
-        {formatShowTime(show.startsAt)}
-      </span>
-      <span className="sr-only">{details}</span>
+    <li title={`${show.movie.title}, ${details}`} style={{ left: percent(hours.start, start), width: percent(start, time(show.endsAt)) }} className="absolute inset-y-0 overflow-hidden rounded-md border-l-4 border-marquee bg-velvet hover:bg-seam">
+      <Link to={`/admin/shows/${show.id}/door`} className="block size-full px-2 py-1.5 -outline-offset-3">
+        <span className="block truncate text-sm font-semibold">{show.movie.title}</span>
+        <span aria-hidden="true" className="block truncate text-sm text-haze">
+          {formatShowTime(show.startsAt)}
+        </span>
+        <span className="sr-only">{details}</span>
+      </Link>
     </li>
   );
 }
