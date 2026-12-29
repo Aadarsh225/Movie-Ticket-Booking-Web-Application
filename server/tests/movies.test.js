@@ -18,7 +18,7 @@ test('hidden movies never appear in lists, filters or details', async () => {
   const hidden = await make.movie({ title: 'Hidden', genres: ['Secret'], language: 'xx', isActive: false });
   await make.movie({ title: 'Shown', genres: ['Drama'] });
   expect(await titles()).toEqual(['Shown']);
-  expect((await request(app).get('/api/movies/filters')).body).toEqual({ genres: ['Drama'], languages: ['en'] });
+  expect((await request(app).get('/api/movies/filters')).body).toEqual({ genres: ['Drama'], languages: ['en'], cities: [] });
   const { body } = await request(app).get(`/api/movies/${hidden.id}`).expect(404);
   expect(body.error.code).toBe('MOVIE_NOT_FOUND');
 });
@@ -167,4 +167,19 @@ test('films are found by length, also together with another filter', async () =>
 test('the best rated films come first, and those without a rating last', async () => {
   for (const [title, rating] of [['Unknown', null], ['Good', 7.5], ['Best', 9.1], ['Bad', 2]]) await make.movie({ title, rating });
   expect(await titles('?sort=rating')).toEqual(['Best', 'Good', 'Bad', 'Unknown']);
+});
+
+test('films are found by the city they are showing in, also on a chosen day', async () => {
+  const cuttack = await make.screen(await make.cinema({ city: 'Cuttack' }));
+  const puri = await make.screen(await make.cinema({ name: 'Palace', city: 'Puri' }));
+  await make.cinema({ name: 'Shut', city: 'Delhi', isActive: false });
+  await make.show(await make.movie({ title: 'Near' }), cuttack, inHours(5));
+  await make.show(await make.movie({ title: 'Far' }), puri, inHours(5));
+  await make.show(await make.movie({ title: 'Over' }), cuttack, inHours(-5));
+  expect((await request(app).get('/api/movies/filters')).body.cities).toEqual(['Cuttack', 'Puri']);
+  expect(await titles('?city=Cuttack')).toEqual(['Near']);
+  expect(await titles(`?city=Cuttack&date=${indianDate(inHours(5))}`)).toEqual(['Near']);
+  expect(await titles(`?city=Cuttack&date=${indianDate(inHours(72))}`)).toEqual([]);
+  expect(await titles('?city=Delhi')).toEqual([]);
+  expect((await titles('?city=')).length).toBe(3);
 });

@@ -39,7 +39,7 @@ const lengths = [
   ['long', 'Over 2 hours'],
 ];
 
-const filterNames = ['q', 'person', 'section', 'date', 'genre', 'language', 'age', 'length', 'sort'];
+const filterNames = ['q', 'person', 'section', 'date', 'city', 'genre', 'language', 'age', 'length', 'sort'];
 
 // A filter from a shared link stays visible even if no movie has it any more.
 const withCurrent = (values, current) => (current && !values.includes(current) ? [...values, current] : values);
@@ -95,6 +95,7 @@ export default function Movies() {
         </form>
         <Select label="Show" options={sections} {...field('section')} />
         <Input label="Showing on" type="date" min={indianDate(new Date())} {...field('date')} />
+        <Select label="Showing in" options={[['', 'Any city'], ...withCurrent(choices?.cities ?? [], filters.city).map((city) => [city, city])]} {...field('city')} />
         <Select label="Genre" options={[['', 'Any genre'], ...withCurrent(choices?.genres ?? [], filters.genre).map((genre) => [genre, genre])]} {...field('genre')} />
         <Select
           label="Language"

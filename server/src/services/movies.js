@@ -37,8 +37,8 @@ export const suitableFor = {
 // Running times in minutes.
 export const lengths = { 90: lte(movies.runtime, 90), 120: lte(movies.runtime, 120), long: gt(movies.runtime, 120) };
 
-// With a date, only shows that begin on that Indian day count.
-export function hasUpcomingShow(db, date) {
+// With a date, only shows that begin on that Indian day count; with a city, only those in its cinemas.
+export function hasUpcomingShow(db, date, city) {
   const day = date && indianDayRange(date);
   return exists(
     db
@@ -46,7 +46,7 @@ export function hasUpcomingShow(db, date) {
       .from(shows)
       .innerJoin(screens, eq(screens.id, shows.screenId))
       .innerJoin(cinemas, eq(cinemas.id, screens.cinemaId))
-      .where(and(eq(shows.movieId, movies.id), gt(shows.startsAt, new Date()), isNull(shows.cancelledAt), eq(screens.isActive, true), eq(cinemas.isActive, true), day && gte(shows.startsAt, day.start), day && lt(shows.startsAt, day.end))),
+      .where(and(eq(shows.movieId, movies.id), gt(shows.startsAt, new Date()), isNull(shows.cancelledAt), eq(screens.isActive, true), eq(cinemas.isActive, true), day && gte(shows.startsAt, day.start), day && lt(shows.startsAt, day.end), city ? eq(cinemas.city, city) : undefined)),
   );
 }
 
@@ -55,7 +55,7 @@ const soldThisWeek = sql`(select count(*) from ${bookingSeats} inner join ${book
 
 const hasActorLike = (q) => sql`exists (select from jsonb_array_elements(${movies.cast}) as person where person ->> 'name' ilike ${containsPattern(q)})`;
 
-export async function listMovies(db, { q, person, genre, language, age, length, date, section, sort, page, limit }) {
+export async function listMovies(db, { q, person, genre, language, age, length, date, city, section, sort, page, limit }) {
   // Only undefined conditions are skipped by and(); false would become part of the query.
   const conditions = [
     eq(movies.isActive, true),
@@ -66,7 +66,7 @@ export async function listMovies(db, { q, person, genre, language, age, length, 
     language && eq(movies.language, language),
     age && inArray(movies.certificate, suitableFor[age]),
     length && lengths[length],
-    date && hasUpcomingShow(db, date),
+    (date || city) && hasUpcomingShow(db, date, city),
     section === 'featured' && eq(movies.isFeatured, true),
     section === 'now-showing' && hasUpcomingShow(db),
     section === 'best-sellers' && and(hasUpcomingShow(db), gt(soldThisWeek, 0)),
@@ -93,11 +93,12 @@ export async function listMovies(db, { q, person, genre, language, age, length, 
 
 export async function movieFilters(db) {
   const active = eq(movies.isActive, true);
-  const [genres, languages] = await Promise.all([
+  const [genres, languages, cities] = await Promise.all([
     db.selectDistinct({ value: sql`unnest(${movies.genres})`.as('value') }).from(movies).where(active).orderBy(sql`value`),
     db.selectDistinct({ value: movies.language }).from(movies).where(active).orderBy(movies.language),
+    db.selectDistinct({ value: cinemas.city }).from(cinemas).where(eq(cinemas.isActive, true)).orderBy(cinemas.city),
   ]);
-  return { genres: genres.map((row) => row.value), languages: languages.map((row) => row.value) };
+  return { genres: genres.map((row) => row.value), languages: languages.map((row) => row.value), cities: cities.map((row) => row.value) };
 }
 
 export async function getMovie(db, id) {

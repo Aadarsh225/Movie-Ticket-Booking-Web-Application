@@ -15,6 +15,7 @@ const listQuery = z.strictObject({
   age: z.enum(Object.keys(suitableFor)).optional(),
   length: z.enum(Object.keys(lengths)).optional(),
   date: z.iso.date().optional(),
+  city: z.string().trim().max(100).optional(),
   section: z.enum(['featured', 'now-showing', 'best-sellers', 'upcoming']).optional(),
   sort: z.enum(['popular', 'newest', 'soonest', 'title', 'rating']).default('popular'),
   page: z.coerce.number().int().min(1).max(1000).default(1),

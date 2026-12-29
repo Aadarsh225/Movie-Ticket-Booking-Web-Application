@@ -8,7 +8,7 @@ beforeEach(() => clerk.reset());
 afterEach(() => vi.restoreAllMocks());
 
 const list = (items, extra) => ({ items, page: 1, pages: 1, total: items.length, ...extra });
-const filters = { genres: ['Drama', 'Thriller'], languages: ['en', 'hi'] };
+const filters = { genres: ['Drama', 'Thriller'], languages: ['en', 'hi'], cities: ['Cuttack', 'Puri'] };
 
 function mockList(answer) {
   return mockApi((url) => (url.pathname === '/movies/filters' ? filters : answer(url.searchParams)));
@@ -135,4 +135,16 @@ test('films can be sorted by rating', async () => {
   open('/movies');
   await userEvent.selectOptions(await screen.findByLabelText('Sort by'), 'Best rated');
   await waitFor(() => expect(seen.at(-1)).toBe('rating'));
+});
+
+test('films are narrowed to a city, which stays in the address', async () => {
+  const seen = [];
+  mockList((query) => {
+    seen.push(query.get('city'));
+    return list([movie]);
+  });
+  const router = open('/movies');
+  await userEvent.selectOptions(await screen.findByLabelText('Showing in'), await screen.findByRole('option', { name: 'Puri' }));
+  expect(router.state.location.search).toBe('?city=Puri');
+  await waitFor(() => expect(seen.at(-1)).toBe('Puri'));
 });
