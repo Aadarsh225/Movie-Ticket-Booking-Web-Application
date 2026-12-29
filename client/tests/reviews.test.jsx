@@ -248,3 +248,13 @@ test('staff list reviews without a reply and answer one', async () => {
   expect(put).toHaveBeenCalledWith('/admin/reviews/r1/reply', { text: 'Thank you' });
   expect(await screen.findByText('Every review with a text has a reply.')).toBeInTheDocument();
 });
+
+test('a search by staff stays in the chosen list', async () => {
+  clerk.state.signedIn = true;
+  const get = mockAdminApi(() => page([]));
+  const router = open('/admin/reviews?show=all&page=2');
+  await userEvent.type(await screen.findByLabelText('Film, customer or text'), 'night{Enter}');
+  expect(router.state.location.search).toBe('?show=all&q=night');
+  expect(await screen.findByText('No review in this list matches the search.')).toBeInTheDocument();
+  expect(get.mock.calls.map(([url]) => url)).toContain('/admin/reviews?show=all&q=night&page=1');
+});

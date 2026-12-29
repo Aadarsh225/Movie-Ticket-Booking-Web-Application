@@ -249,3 +249,28 @@ test('staff see all reviews, newest first, and those that still need a reply', a
   expect((await seen('all'))[1]).toEqual(['Ravi Das', 'We turned it down', []]);
   await send('get', '/reviews?show=some').expect(400);
 });
+
+test('staff search reviews by film, customer and text within the chosen list', async () => {
+  const asha = await viewer('asha');
+  await viewer('ravi', 'Ravi Das');
+  await review('asha', { rating: 4, text: 'Lovely, 100% worth it' });
+  await review('ravi', { rating: 2, text: 'Too loud' });
+  const other = await make.movie({ title: 'Paper Moons' });
+  await make.booking(asha, await make.show(other, await make.screen(await make.cinema({ name: 'Galaxy' })), inHours(-3)), confirmed);
+  await review('asha', { rating: 5, text: '' }, other.id);
+  const found = async (q, show = 'all') => {
+    const { body } = await send('get', `/reviews?${new URLSearchParams({ q, show })}`).expect(200);
+    expect(body.total).toBe(body.items.length);
+    return body.items.map(({ movie: { title }, user: { name } }) => `${name}: ${title}`);
+  };
+  expect(await found('night')).toEqual(['Ravi Das: Night Train', 'Asha Rao: Night Train']);
+  expect(await found('asha')).toEqual(['Asha Rao: Paper Moons', 'Asha Rao: Night Train']);
+  expect(await found('asha', 'unanswered')).toEqual(['Asha Rao: Night Train']);
+  expect(await found('LOUD')).toEqual(['Ravi Das: Night Train']);
+  expect(await found('%')).toEqual(['Asha Rao: Night Train']);
+  const loud = (await list()).items.find((item) => item.text === 'Too loud');
+  // Two reports are still one review.
+  for (const clerkId of ['asha', 'kiran']) await request(app).post(`/api/reviews/${loud.id}/report`).set(as(clerkId)).send({ reason: 'spam' }).expect(200);
+  expect(await found('ravi', 'reported')).toEqual(['Ravi Das: Night Train']);
+  expect(await found('asha', 'reported')).toEqual([]);
+});

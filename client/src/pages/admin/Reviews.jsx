@@ -7,6 +7,7 @@ import Stars from '../../components/movies/Stars.jsx';
 import Button from '../../components/ui/Button.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import Pagination from '../../components/ui/Pagination.jsx';
+import SearchForm from '../../components/ui/SearchForm.jsx';
 import Select from '../../components/ui/Select.jsx';
 import { useToast } from '../../context/toast-context.js';
 import { api } from '../../lib/api.js';
@@ -87,7 +88,7 @@ const lists = [
 const nothing = { '': 'There are no reported reviews.', unanswered: 'Every review with a text has a reply.', all: 'Nobody has written a review yet.' };
 
 export default function Reviews() {
-  const { values, page, query, change, goTo } = useListParams(['show']);
+  const { values, page, query, change, goTo } = useListParams(['show', 'q']);
   const reviews = useApi(`/admin/reviews?${query}`);
   const notify = useToast();
   const [removing, setRemoving] = useState(null);
@@ -105,11 +106,14 @@ export default function Reviews() {
   return (
     <AdminPage title="Reviews">
       <p className="mb-6 max-w-prose text-haze">Everyone can read a reply. Keep a reported review to clear its reports, or remove it for everyone.</p>
-      <Select label="Show" value={values.show} onChange={(event) => change({ show: event.target.value })} options={lists} className="mb-6 max-w-xs" />
+      <div className="flex flex-wrap items-start gap-x-4">
+        <SearchForm label="Film, customer or text" value={values.q} onSearch={(q) => change({ q })} />
+        <Select label="Show" value={values.show} onChange={(event) => change({ show: event.target.value })} options={lists} className="mb-6" />
+      </div>
       <Loaded request={reviews}>
         {({ items, pages }) =>
           items.length === 0 ? (
-            <p className="text-haze">{nothing[values.show]}</p>
+            <p className="text-haze">{values.q ? 'No review in this list matches the search.' : nothing[values.show]}</p>
           ) : (
             <>
               <ul className="space-y-4">

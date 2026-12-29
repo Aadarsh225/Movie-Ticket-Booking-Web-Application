@@ -1,7 +1,8 @@
-import { and, asc, count, countDistinct, desc, eq, gt, isNull, lte, ne, sql } from 'drizzle-orm';
+import { and, asc, count, countDistinct, desc, eq, gt, ilike, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import { FOREIGN_KEY_VIOLATIONS, refuse } from '../db/errors.js';
 import { bookings, movies, reviewReports, reviews, reviewVotes, shows, users } from '../db/schema.js';
 import { HttpError } from '../errors.js';
+import { containsPattern } from './search.js';
 
 const PER_PAGE = 10;
 
@@ -119,8 +120,9 @@ export async function reportReview(db, user, id, reason) {
 }
 
 // 'reported' has only those that customers reported, the most reported first. 'unanswered' has those with a text and no reply.
-export async function listForStaff(db, { show, page, limit }) {
-  const where = show === 'unanswered' ? and(isNull(reviews.reply), ne(reviews.text, '')) : undefined;
+export async function listForStaff(db, { show, q, page, limit }) {
+  const matches = q ? or(...[movies.title, users.name, reviews.text].map((column) => ilike(column, containsPattern(q)))) : undefined;
+  const where = and(show === 'unanswered' ? and(isNull(reviews.reply), ne(reviews.text, '')) : undefined, matches);
   const reports = count(reviewReports.userId);
   const [items, [{ total }]] = await Promise.all([
     db
@@ -144,7 +146,13 @@ export async function listForStaff(db, { show, page, limit }) {
       .orderBy(...(show === 'reported' ? [desc(reports)] : []), desc(reviews.createdAt), reviews.id)
       .limit(limit)
       .offset((page - 1) * limit),
-    show === 'reported' ? db.select({ total: countDistinct(reviewReports.reviewId) }).from(reviewReports) : db.select({ total: count() }).from(reviews).where(where),
+    db
+      .select({ total: countDistinct(show === 'reported' ? reviewReports.reviewId : reviews.id) })
+      .from(reviews)
+      .innerJoin(movies, eq(movies.id, reviews.movieId))
+      .innerJoin(users, eq(users.id, reviews.userId))
+      .leftJoin(reviewReports, eq(reviewReports.reviewId, reviews.id))
+      .where(where),
   ]);
   return { items, page, pages: Math.ceil(total / limit), total };
 }
