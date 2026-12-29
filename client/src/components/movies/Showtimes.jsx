@@ -4,6 +4,7 @@ import { groupBy } from '../../lib/groupBy.js';
 import { useApi } from '../../lib/useApi.js';
 import { cityOptions, useCity } from '../../lib/useCity.js';
 import { favouritesFirst, useFavourites } from '../../lib/useFavourites.js';
+import Checkbox from '../ui/Checkbox.jsx';
 import Select from '../ui/Select.jsx';
 import Skeleton from '../ui/Skeleton.jsx';
 import { ErrorState } from '../ui/StateMessage.jsx';
@@ -43,8 +44,14 @@ function CinemaShowtimes({ shows }) {
 
 function CityShowtimes({ shows }) {
   const [city, chooseCity] = useCity();
+  const [favourites] = useFavourites();
+  const [onlyFavourites, setOnlyFavourites] = useState(false);
   const options = cityOptions(shows.map((show) => show.cinema.city), city);
   const nearby = city ? shows.filter((show) => show.cinema.city === city) : shows;
+  const isFavourite = (show) => favourites.includes(show.cinema.id);
+  // Without a favourite here, or with nothing else, the choice would change nothing.
+  const canNarrow = nearby.some(isFavourite) && !nearby.every(isFavourite);
+  const wanted = canNarrow && onlyFavourites ? nearby.filter(isFavourite) : nearby;
 
   // Decided once, so the field does not vanish while it is being used.
   const [hasChoice] = useState(options.length > 2 || nearby.length === 0);
@@ -52,8 +59,13 @@ function CityShowtimes({ shows }) {
   return (
     <>
       {hasChoice && <Select label="City" value={city} onChange={(event) => chooseCity(event.target.value)} options={options} className="mb-6 max-w-xs" />}
+      {canNarrow && (
+        <div className="mb-4">
+          <Checkbox label="Only my favourite cinemas" checked={onlyFavourites} onChange={(event) => setOnlyFavourites(event.target.checked)} />
+        </div>
+      )}
       <div aria-live="polite">{nearby.length === 0 && <p className="rounded-lg bg-midnight px-5 py-8 text-haze">This film has no showtimes in {city}. Choose another city to see where it is showing.</p>}</div>
-      {nearby.length > 0 && <ShowtimeFilters shows={nearby}>{(matching) => <CinemaShowtimes shows={matching} />}</ShowtimeFilters>}
+      {nearby.length > 0 && <ShowtimeFilters shows={wanted}>{(matching) => <CinemaShowtimes shows={matching} />}</ShowtimeFilters>}
     </>
   );
 }

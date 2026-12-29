@@ -231,7 +231,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T202** Why customers cancelled, for staff. *Check: only bookings with a reason, also in the download.*
 - [x] **T203** Titles suggested while typing in the film search. *Check: one request after a pause; the search works without them.*
 - [x] **T204** When the next show starts at each cinema. *Check: only shows that can still be booked count.*
-- [ ] **T205** Showtimes at favourite cinemas only. *Check: offered only when it changes something.*
+- [x] **T205** Showtimes at favourite cinemas only. *Check: offered only when it changes something.*
 - [ ] **T206** New customers of the week on the overview. *Check: compared with the week before, without administrators.*
 - [ ] **T207** Raise or remove the limit of a promo code. *Check: a used-up code works again.*
 - [ ] **T208** Cancel a whole day at one cinema. *Check: everyone is refunded; other days, cinemas and started shows stay.*

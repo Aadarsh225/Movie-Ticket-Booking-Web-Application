@@ -170,3 +170,18 @@ test('a cinema can be shared by name', async () => {
   expect(share).toHaveBeenCalledWith(expect.objectContaining({ title: 'Regal, Cuttack' }));
   delete navigator.share;
 });
+
+test('the showtimes of a film can be narrowed to favourite cinemas, when there are others too', async () => {
+  localStorage.setItem('favourite-cinemas', '["k2"]');
+  mockApi((url) => {
+    if (url.pathname === '/movies/m1/shows') return { items: [{ ...show, cinema: regal }, { ...show, id: 's2', cinema: palace }] };
+    return url.pathname === '/movies/m1' ? movie : { items: [], total: 0, pages: 0 };
+  });
+  open('/movies/m1');
+  await userEvent.click(await screen.findByLabelText('Only my favourite cinemas'));
+  expect(screen.getByRole('link', { name: 'Palace' })).toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: 'Regal' })).not.toBeInTheDocument();
+  await userEvent.selectOptions(screen.getByLabelText('City'), 'Cuttack');
+  expect(screen.queryByLabelText('Only my favourite cinemas')).not.toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Regal' })).toBeInTheDocument();
+});
