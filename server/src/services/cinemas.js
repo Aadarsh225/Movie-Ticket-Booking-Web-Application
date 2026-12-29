@@ -1,11 +1,20 @@
-import { and, asc, eq } from 'drizzle-orm';
-import { cinemas } from '../db/schema.js';
+import { and, asc, countDistinct, eq, sql } from 'drizzle-orm';
+import { cinemas, shows } from '../db/schema.js';
 import { HttpError } from '../errors.js';
-import { listCinemaShows } from './shows.js';
+import { bookable, listCinemaShows, selectShows } from './shows.js';
 
 const details = { id: cinemas.id, name: cinemas.name, city: cinemas.city, address: cinemas.address, facilities: cinemas.facilities, phone: cinemas.phone, notice: cinemas.notice };
 
-export const listCinemas = (db) => db.select(details).from(cinemas).where(eq(cinemas.isActive, true)).orderBy(asc(cinemas.city), asc(cinemas.name), asc(cinemas.id));
+// With the number of different films that can be booked there.
+export function listCinemas(db) {
+  const playing = selectShows(db, { cinemaId: cinemas.id, films: countDistinct(shows.movieId).as('films') }).where(bookable()).groupBy(cinemas.id).as('playing');
+  return db
+    .select({ ...details, films: sql`coalesce(${playing.films}, 0)`.mapWith(Number) })
+    .from(cinemas)
+    .leftJoin(playing, eq(playing.cinemaId, cinemas.id))
+    .where(eq(cinemas.isActive, true))
+    .orderBy(asc(cinemas.city), asc(cinemas.name), asc(cinemas.id));
+}
 
 // The cinema with every show that can still be booked there.
 export async function getCinema(db, id) {

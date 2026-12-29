@@ -150,3 +150,11 @@ test('the showtimes of a cinema are narrowed like those of a film', async () => 
   // Both have the same format, so there is nothing to choose.
   expect(screen.queryByLabelText('Format')).not.toBeInTheDocument();
 });
+
+test('each cinema says how many films it shows', async () => {
+  mockApi(() => ({ items: [{ ...regal, films: 1 }, { ...palace, films: 12 }, { ...palace, id: 'k3', name: 'Quiet', films: 0 }] }));
+  open('/cinemas');
+  expect(await screen.findByText('1 film showing')).toBeInTheDocument();
+  expect(screen.getByText('12 films showing')).toBeInTheDocument();
+  expect(screen.getByText('No showtimes yet')).toBeInTheDocument();
+});

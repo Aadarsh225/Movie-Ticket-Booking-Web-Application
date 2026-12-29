@@ -17,7 +17,7 @@ test('open cinemas are listed by city and name', async () => {
   await make.cinema({ name: 'Shut', isActive: false });
   const { body } = await request(app).get('/api/cinemas').expect(200);
   expect(body.items.map((cinema) => cinema.name)).toEqual(['Galaxy', 'Regal', 'Palace']);
-  expect(Object.keys(body.items[0]).sort()).toEqual(['address', 'city', 'facilities', 'id', 'name', 'notice', 'phone']);
+  expect(Object.keys(body.items[0]).sort()).toEqual(['address', 'city', 'facilities', 'films', 'id', 'name', 'notice', 'phone']);
 });
 
 test('a cinema has its own bookable shows only, soonest first', async () => {
@@ -41,4 +41,19 @@ test('closed and unknown cinemas are not found', async () => {
   await request(app).get(`/api/cinemas/${closed.id}`).expect(404);
   await request(app).get('/api/cinemas/6a8c1f0e-1111-4111-8111-111111111111').expect(404);
   await request(app).get('/api/cinemas/regal').expect(400);
+});
+
+test('each cinema says how many different films can be booked there', async () => {
+  const [train, moons] = [await make.movie(), await make.movie({ title: 'Paper Moons' })];
+  const regal = await make.cinema();
+  const screen = await make.screen(regal);
+  const second = await make.screen(regal, { name: 'Screen 2' });
+  await make.show(train, screen, inHours(5));
+  await make.show(train, second, inHours(5));
+  await make.show(moons, screen, inHours(10));
+  await make.show(await make.movie({ title: 'Begun' }), screen, inHours(-1));
+  await make.show(await make.movie({ title: 'Called off' }), screen, inHours(20), { cancelledAt: new Date() });
+  await make.cinema({ name: 'Quiet' });
+  const { body } = await request(app).get('/api/cinemas').expect(200);
+  expect(body.items.map(({ name, films }) => [name, films])).toEqual([['Quiet', 0], ['Regal', 2]]);
 });

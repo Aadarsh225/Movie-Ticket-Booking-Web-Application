@@ -39,6 +39,7 @@ function CinemaList({ cinemas }) {
             <p className="mt-1 text-haze">
               {cinema.address}, {cinema.city}
             </p>
+            <p className="mt-2">{cinema.films > 0 ? `${cinema.films} ${cinema.films === 1 ? 'film' : 'films'} showing` : 'No showtimes yet'}</p>
             {cinema.facilities.length > 0 && <p className="mt-2 text-sm">{cinema.facilities.map((name) => facilities[name]).join(', ')}</p>}
           </li>
         ))}
