@@ -17,17 +17,26 @@ import { useSubmit } from '../../lib/useSubmit.js';
 
 function AnswerForm({ message, onSaved }) {
   const { busy, error, submit } = useSubmit();
+  const [text, setText] = useState('');
+  // An extra: without common questions staff simply write.
+  const common = useApi('/questions').data?.items ?? [];
+
+  // Added below what is already written, so nothing is lost.
+  function insert(id) {
+    const { answer } = common.find((item) => item.id === id);
+    setText((written) => (written.trim() ? `${written.trimEnd()}\n\n${answer}` : answer));
+  }
 
   async function save(event) {
     event.preventDefault();
-    const text = new FormData(event.currentTarget).get('text');
     if (await submit(() => api.put(`/admin/messages/${message.id}/answer`, { text }))) onSaved();
   }
 
   return (
     <form onSubmit={save} className="space-y-4">
       <p className="max-h-48 overflow-y-auto break-words whitespace-pre-line text-haze">{message.text}</p>
-      <Input label="Answer" name="text" multiline rows={6} required maxLength={2000} hint="The customer gets it by email. It cannot be changed afterwards." error={fieldError(error, 'text') ?? error?.message} />
+      {common.length > 0 && <Select label="Insert the answer to a common question" value="" onChange={(event) => insert(event.target.value)} options={[['', 'Choose a question'], ...common.map(({ id, question }) => [id, question])]} />}
+      <Input label="Answer" name="text" multiline rows={6} value={text} onChange={(event) => setText(event.target.value)} required maxLength={2000} hint="The customer gets it by email. It cannot be changed afterwards." error={fieldError(error, 'text') ?? error?.message} />
       <Button type="submit" loading={busy}>
         Send answer
       </Button>

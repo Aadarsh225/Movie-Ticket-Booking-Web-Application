@@ -185,7 +185,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T156** All reviews for staff. *Check: reported ones first to see; those without a reply can be listed and answered.*
 - [x] **T157** The cinema's phone number and message on the ticket. *Check: only on paid tickets; the message only before the show.*
 - [x] **T158** Repeat a whole week of showtimes. *Check: every show on its own weekday; copies that do not fit are left out.*
-- [ ] **T159** Start an answer from a common question. *Check: nothing that staff already wrote is lost.*
+- [x] **T159** Start an answer from a common question. *Check: nothing that staff already wrote is lost.*
 - [ ] **T160** The customer's tickets on the page of a film. *Check: only paid tickets for shows to come of this film.*
 - [ ] **T161** Delete a promo code that nobody used. *Check: one that a booking refers to stays.*
 - [ ] **T162** Seen films that are not rated yet. *Check: hidden films are left out, because they cannot be rated.*

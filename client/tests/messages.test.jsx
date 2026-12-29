@@ -93,3 +93,16 @@ test('a search by staff keeps the topic', async () => {
   expect(await screen.findByText('No message matches this search.')).toBeInTheDocument();
   expect(get.mock.calls.map(([url]) => url)).toContain('/admin/messages?topic=payment&q=refund&page=1');
 });
+
+test('the answer to a common question is added below what staff already wrote', async () => {
+  const from = { ...message, user: { name: 'Asha Rao', email: 'asha@example.com' } };
+  mockAdminApi((url) => (url.pathname === '/questions' ? { items: [{ id: 'c1', question: 'Where can I park?', answer: 'Behind the cinema.' }] } : { ...page([from]), waiting: 1 }));
+  const put = vi.spyOn(api, 'put').mockResolvedValue({ data: from });
+  open('/admin/messages');
+  await userEvent.click(await screen.findByRole('button', { name: 'Answer Asha Rao' }));
+  const dialog = within(screen.getByRole('dialog'));
+  await userEvent.type(dialog.getByLabelText('Answer'), 'Hello Asha,');
+  await userEvent.selectOptions(await dialog.findByLabelText('Insert the answer to a common question'), 'Where can I park?');
+  await userEvent.click(dialog.getByRole('button', { name: 'Send answer' }));
+  expect(put).toHaveBeenCalledWith('/admin/messages/q1/answer', { text: 'Hello Asha,\n\nBehind the cinema.' });
+});
