@@ -41,9 +41,10 @@ function SeenFilm({ film }) {
             Your rating <Stars rating={film.myRating} />
           </p>
         )}
-        {!film.myRating && film.isActive && (
+        {film.myReview && <p className="mt-2 max-w-prose break-words whitespace-pre-line">{film.myReview}</p>}
+        {film.isActive && (
           <Link to={`${path}#reviews`} className="mt-1 inline-flex min-h-11 items-center font-semibold text-marquee underline underline-offset-4">
-            Rate <span className="sr-only">{film.title}</span>
+            {film.myRating ? 'Change your review' : 'Rate'} <span className="sr-only">{film.myRating ? `of ${film.title}` : film.title}</span>
           </Link>
         )}
       </div>

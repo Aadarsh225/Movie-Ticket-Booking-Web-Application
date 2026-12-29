@@ -62,3 +62,12 @@ test('films are sorted by the own rating, which makes no sense for those without
   expect(router.state.location.search).toBe('?show=unrated');
   expect(screen.queryByLabelText('Sort by')).not.toBeInTheDocument();
 });
+
+test('the own review is shown as plain text and can be changed while the film is on the site', async () => {
+  mockFilms(() => ({ ...page([{ ...film, myReview: 'So <b>quiet</b>' }, { ...film, id: 'm3', title: 'Gone', isActive: false, myReview: 'Loved it' }]), minutes: 250 }));
+  open('/films-seen');
+  expect(await screen.findByText('So <b>quiet</b>')).toBeInTheDocument();
+  expect(screen.getByText('Loved it')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Change your review of Night Train' })).toHaveAttribute('href', '/movies/m1#reviews');
+  expect(screen.queryByRole('link', { name: /Gone/ })).not.toBeInTheDocument();
+});

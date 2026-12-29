@@ -19,7 +19,7 @@ export async function listSeenFilms(db, user, { page, show, sort }) {
   const lastSeen = max(shows.startsAt);
   const [items, [{ total, minutes }]] = await Promise.all([
     db
-      .select({ id: movies.id, title: movies.title, posterUrl: movies.posterUrl, isActive: movies.isActive, visits: countDistinct(shows.id), lastSeen, myRating: reviews.rating })
+      .select({ id: movies.id, title: movies.title, posterUrl: movies.posterUrl, isActive: movies.isActive, visits: countDistinct(shows.id), lastSeen, myRating: reviews.rating, myReview: reviews.text })
       .from(bookings)
       .innerJoin(shows, eq(shows.id, bookings.showId))
       .innerJoin(movies, eq(movies.id, shows.movieId))

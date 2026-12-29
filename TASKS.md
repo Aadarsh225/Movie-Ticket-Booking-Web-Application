@@ -211,7 +211,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T182** Changes by administrators on one day. *Check: Indian days; together with the search.*
 - [x] **T183** Films by format, such as IMAX. *Check: one show must fit the format, city and day together.*
 - [x] **T184** How many films each cinema shows. *Check: each film once; only shows that can be booked.*
-- [ ] **T185** The customer's own review beside a film they have seen. *Check: nobody else's text; leads to changing it.*
+- [x] **T185** The customer's own review beside a film they have seen. *Check: nobody else's text; leads to changing it.*
 - [ ] **T186** Films with missing details, for staff. *Check: poster, age rating or description; says which.*
 - [ ] **T187** Delete a snack that nobody ordered. *Check: one that a booking refers to stays.*
 

@@ -28,14 +28,14 @@ test('only paid shows that have begun count, and one show counts once', async ()
   await make.booking(ravi, other, { status: 'cancelled' });
   await make.booking(ravi, other, { status: 'expired' });
   await db.insert(reviews).values([
-    { movieId: train.id, userId: asha.id, rating: 4 },
-    { movieId: reel.id, userId: ravi.id, rating: 1 },
+    { movieId: train.id, userId: asha.id, rating: 4, text: 'So quiet' },
+    { movieId: reel.id, userId: ravi.id, rating: 1, text: 'Not for Asha to see here' },
   ]);
 
   const { items, total, minutes } = await films('asha');
   expect(items).toEqual([
-    { id: train.id, title: 'Night Train', posterUrl: null, isActive: true, visits: 2, lastSeen: late.startsAt.toISOString(), myRating: 4 },
-    { id: reel.id, title: 'Last Reel', posterUrl: null, isActive: false, visits: 1, lastSeen: other.startsAt.toISOString(), myRating: null },
+    { id: train.id, title: 'Night Train', posterUrl: null, isActive: true, visits: 2, lastSeen: late.startsAt.toISOString(), myRating: 4, myReview: 'So quiet' },
+    { id: reel.id, title: 'Last Reel', posterUrl: null, isActive: false, visits: 1, lastSeen: other.startsAt.toISOString(), myRating: null, myReview: null },
   ]);
   expect([total, minutes]).toEqual([2, 290]);
   expect(await films('ravi')).toEqual({ items: [], page: 1, pages: 0, total: 0, minutes: 0 });
