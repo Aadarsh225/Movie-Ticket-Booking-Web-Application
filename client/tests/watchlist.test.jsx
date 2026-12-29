@@ -74,3 +74,19 @@ test('the watchlist is sorted, and keeps the choice of films that can be booked'
   expect(await screen.findByRole('link', { name: 'Night Train' })).toBeInTheDocument();
   expect(get.mock.calls.map(([url]) => url)).toContain('/watchlist?bookable=true&sort=rating&page=1');
 });
+
+test('a film is removed on the watchlist page, and an emptied page leads to the one before', async () => {
+  clerk.state.signedIn = true;
+  answers({}, [movie]);
+  const remove = vi.spyOn(api, 'delete').mockRejectedValueOnce(httpError(500, 'X', 'Broken'));
+  const router = open('/watchlist?page=2');
+  await userEvent.click(await screen.findByRole('button', { name: 'Remove Night Train' }));
+  expect(await screen.findByText('Broken')).toBeInTheDocument();
+  expect(router.state.location.search).toBe('?page=2');
+  remove.mockResolvedValue({ data: { saved: false } });
+  await userEvent.click(screen.getByRole('button', { name: 'Remove Night Train' }));
+  expect(remove).toHaveBeenLastCalledWith('/watchlist/m1');
+  expect(await screen.findByText('Night Train was removed from your watchlist.')).toBeInTheDocument();
+  expect(router.state.location.search).toBe('?page=1');
+  expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
+});

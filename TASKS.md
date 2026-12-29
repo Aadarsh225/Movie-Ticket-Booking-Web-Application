@@ -215,7 +215,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T186** Films with missing details, for staff. *Check: poster, age rating or description; says which.*
 - [x] **T187** Delete a snack that nobody ordered. *Check: one that a booking refers to stays.*
 - [x] **T188** People waiting for a seat, for staff. *Check: counted for each showtime.*
-- [ ] **T189** Remove films on the watchlist page. *Check: an emptied page leads to the one before; the focus is not lost.*
+- [x] **T189** Remove films on the watchlist page. *Check: an emptied page leads to the one before; the focus is not lost.*
 - [ ] **T190** The reviews a customer wrote, for staff. *Check: only theirs, the latest first.*
 - [ ] **T191** Share a cinema. *Check: leads to its own page.*
 - [ ] **T192** Showtimes by subtitles. *Check: also those without; hidden when all are the same.*
