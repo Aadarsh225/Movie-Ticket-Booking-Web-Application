@@ -51,15 +51,16 @@ test('administrators add snacks and take them off the menu', async () => {
   fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Cola' } });
   fireEvent.change(screen.getByLabelText('Price in rupees'), { target: { value: '90.5' } });
   await userEvent.selectOptions(screen.getByLabelText('Food mark'), 'Vegetarian');
+  fireEvent.change(screen.getByLabelText('Allergens'), { target: { value: 'milk' } });
   await userEvent.click(screen.getByRole('button', { name: 'Save snack' }));
-  expect(post).toHaveBeenCalledWith('/admin/snacks', { name: 'Cola', price: 9050, vegetarian: true, isActive: true });
+  expect(post).toHaveBeenCalledWith('/admin/snacks', { name: 'Cola', price: 9050, vegetarian: true, allergens: 'milk', isActive: true });
   expect(await screen.findByText('Cola was saved.')).toBeInTheDocument();
 
   await userEvent.click(await screen.findByRole('button', { name: 'Edit Popcorn' }));
   const dialog = within(screen.getByRole('dialog', { name: 'Edit snack' }));
   await userEvent.click(dialog.getByLabelText('On the menu'));
   await userEvent.click(dialog.getByRole('button', { name: 'Save snack' }));
-  expect(patch).toHaveBeenCalledWith('/admin/snacks/n1', { name: 'Popcorn', price: 15000, vegetarian: null, isActive: false });
+  expect(patch).toHaveBeenCalledWith('/admin/snacks/n1', { name: 'Popcorn', price: 15000, vegetarian: null, allergens: null, isActive: false });
 });
 
 test('staff hand over the snacks once, and the row then says so', async () => {
@@ -89,5 +90,12 @@ test('food marks are part of the name of a snack, but only when they are known',
   open('/bookings/b1');
   expect(await screen.findByRole('combobox', { name: 'Samosa, ₹150 Vegetarian' })).toBeInTheDocument();
   expect(screen.getByRole('combobox', { name: 'Chicken roll, ₹150 Not vegetarian' })).toBeInTheDocument();
+  expect(screen.getByRole('combobox', { name: 'Popcorn, ₹150' })).toBeInTheDocument();
+});
+
+test('allergens are part of the name of a snack, but only when they are stated', async () => {
+  answer([popcorn, { ...popcorn, id: 'n2', name: 'Samosa', vegetarian: true, allergens: 'gluten, nuts' }], booking);
+  open('/bookings/b1');
+  expect(await screen.findByRole('combobox', { name: 'Samosa, ₹150 Vegetarian Allergens: gluten, nuts' })).toBeInTheDocument();
   expect(screen.getByRole('combobox', { name: 'Popcorn, ₹150' })).toBeInTheDocument();
 });

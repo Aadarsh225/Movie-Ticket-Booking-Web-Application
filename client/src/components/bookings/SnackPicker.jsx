@@ -36,14 +36,14 @@ export default function SnackPicker({ booking, onChanged }) {
       <h2 id="snacks" className="text-3xl">
         Add snacks
       </h2>
-      <p className="mt-1 text-haze">Pay now and collect them at the snack counter with your ticket.</p>
+      <p className="mt-1 text-haze">Pay now and collect them at the snack counter with your ticket. If you have an allergy, ask there first: a snack without allergens listed may still contain some.</p>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         {data.items.map((snack) => (
           <Select
             key={snack.id}
             label={
               <span className="flex flex-wrap items-center gap-x-3">
-                {snack.name}, {formatPrice(snack.price)} <Diet vegetarian={snack.vegetarian} />
+                {snack.name}, {formatPrice(snack.price)} <Diet vegetarian={snack.vegetarian} /> {snack.allergens && <span className="min-w-0 text-sm font-normal wrap-anywhere text-haze">Allergens: {snack.allergens}</span>}
               </span>
             }
             value={amounts[snack.id] ?? 0}

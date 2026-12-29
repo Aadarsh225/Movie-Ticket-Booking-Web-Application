@@ -27,7 +27,7 @@ function SnackForm({ snack, onSaved }) {
   async function save(event) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const values = { name: data.get('name'), price: Math.round(Number(data.get('price')) * 100), vegetarian: JSON.parse(data.get('vegetarian')), isActive: data.has('isActive') };
+    const values = { name: data.get('name'), price: Math.round(Number(data.get('price')) * 100), vegetarian: JSON.parse(data.get('vegetarian')), allergens: data.get('allergens') || null, isActive: data.has('isActive') };
     const saved = await submit(() => (snack.id ? api.patch(`/admin/snacks/${snack.id}`, values) : api.post('/admin/snacks', values)));
     if (saved) onSaved(saved);
   }
@@ -37,6 +37,7 @@ function SnackForm({ snack, onSaved }) {
       <Input label="Name" name="name" required maxLength={60} autoComplete="off" defaultValue={snack.name} hint="Include the size, such as Large popcorn" error={fieldError(error, 'name')} />
       <Input label="Price in rupees" type="number" name="price" required min={1} max={10000} step="0.01" defaultValue={snack.price && snack.price / 100} error={fieldError(error, 'price')} />
       <Select label="Food mark" name="vegetarian" options={diets} defaultValue={String(snack.vegetarian ?? null)} />
+      <Input label="Allergens" name="allergens" maxLength={120} autoComplete="off" defaultValue={snack.allergens ?? ''} hint="Such as milk, nuts. Leave empty when they are not known" error={fieldError(error, 'allergens')} />
       <Checkbox label="On the menu" name="isActive" defaultChecked={snack.isActive ?? true} />
       {error && (
         <p role="alert" className="text-blush">
@@ -73,7 +74,10 @@ export default function Snacks() {
             <Table label="Snacks" columns={['Name', 'Price', 'Food mark', 'On the menu', 'Sold', 'Income', 'Change']}>
               {items.map((snack) => (
                 <tr key={snack.id}>
-                  <td>{snack.name}</td>
+                  <td className="wrap-anywhere">
+                    {snack.name}
+                    {snack.allergens && <span className="block text-sm text-haze">Allergens: {snack.allergens}</span>}
+                  </td>
                   <td>{formatPrice(snack.price)}</td>
                   <td>{snack.vegetarian == null ? 'Not stated' : <Diet vegetarian={snack.vegetarian} />}</td>
                   <td>{snack.isActive ? 'Yes' : 'No'}</td>

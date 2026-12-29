@@ -316,6 +316,13 @@
       "when": 1798537599324,
       "tag": "0044_promo-first-day",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1798537782747,
+      "tag": "0045_snack-allergens",
+      "breakpoints": true
     }
   ]
 }

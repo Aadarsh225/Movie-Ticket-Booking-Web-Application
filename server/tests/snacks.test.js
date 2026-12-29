@@ -154,3 +154,13 @@ test('staff see how much of each snack was sold, at the price it was sold for', 
   await post(`/bookings/${id}/cancel`).expect(200);
   expect(await sales()).toEqual([['Cola', 0, 0], ['Popcorn', 0, 0]]);
 });
+
+test('customers see the allergens that staff stated, and none are claimed otherwise', async () => {
+  await send('patch', `/snacks/${popcorn.id}`, { allergens: ' milk, nuts ' }).expect(200);
+  await send('patch', `/snacks/${popcorn.id}`, { price: 16000 }).expect(200);
+  const stated = async () => (await request(app).get('/api/snacks').expect(200)).body.items.map(({ name, allergens }) => [name, allergens]);
+  expect(await stated()).toEqual([['Cola', null], ['Popcorn', 'milk, nuts']]);
+  await send('patch', `/snacks/${popcorn.id}`, { allergens: '' }).expect(200);
+  expect((await stated())[1]).toEqual(['Popcorn', null]);
+  await send('patch', `/snacks/${popcorn.id}`, { allergens: 'x'.repeat(121) }).expect(400);
+});

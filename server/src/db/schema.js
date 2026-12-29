@@ -261,6 +261,8 @@ export const snacks = pgTable(
     price: integer().notNull(),
     // Null means that nobody has said so yet, and customers are not told anything.
     vegetarian: boolean(),
+    // Such as milk, nuts. Null means that nobody has said so yet, not that there are none.
+    allergens: text(),
     isActive: boolean().notNull().default(true),
     ...timestamps,
   },
