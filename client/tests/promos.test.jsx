@@ -104,26 +104,27 @@ test('a code without paid bookings can be deleted, and a refusal is explained', 
   expect(await screen.findByText('TYPO was deleted.')).toBeInTheDocument();
 });
 
-test('the last day of a code can be moved or removed, and a refusal is explained', async () => {
-  const promo = { id: 'p1', code: 'SAVE20', percentOff: 20, lastDay: '2099-01-05', maxUses: null, uses: 1, revenue: 0, discount: 0, isActive: true };
+test('the limits of a code can be changed or removed, and a refusal is explained', async () => {
+  const promo = { id: 'p1', code: 'SAVE20', percentOff: 20, lastDay: '2099-01-05', maxUses: 5, uses: 5, revenue: 0, discount: 0, isActive: true };
   mockAdminApi(() => ({ items: [promo] }));
   const patch = vi.spyOn(api, 'patch').mockRejectedValueOnce(httpError(409, 'PROMO_DAYS', 'The last day cannot be before the first day.'));
   open('/admin/promos');
-  const change = async (value) => {
-    await userEvent.click(await screen.findByRole('button', { name: 'Change last day of SAVE20' }));
-    const dialog = within(screen.getByRole('dialog', { name: 'Change last day of SAVE20' }));
+  const change = async (lastDay, maxUses) => {
+    await userEvent.click(await screen.findByRole('button', { name: 'Change limits of SAVE20' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Change limits of SAVE20' }));
     expect(dialog.getByLabelText('Last day')).toHaveValue('2099-01-05');
-    fireEvent.change(dialog.getByLabelText('Last day'), { target: { value } });
-    await userEvent.click(dialog.getByRole('button', { name: 'Save last day' }));
+    expect(dialog.getByLabelText('Number of bookings')).toHaveValue(5);
+    fireEvent.change(dialog.getByLabelText('Last day'), { target: { value: lastDay } });
+    fireEvent.change(dialog.getByLabelText('Number of bookings'), { target: { value: maxUses } });
+    await userEvent.click(dialog.getByRole('button', { name: 'Save limits' }));
     return dialog;
   };
-  const dialog = await change('2099-02-10');
+  const dialog = await change('2099-02-10', '8');
   expect(await dialog.findByText('The last day cannot be before the first day.')).toBeInTheDocument();
   patch.mockResolvedValue({ data: promo });
-  await userEvent.click(dialog.getByRole('button', { name: 'Save last day' }));
-  expect(patch).toHaveBeenLastCalledWith('/admin/promos/p1', { lastDay: '2099-02-10' });
-  expect(await screen.findByText('SAVE20 works until 10 February 2099.')).toBeInTheDocument();
-  await change('');
-  expect(patch).toHaveBeenLastCalledWith('/admin/promos/p1', { lastDay: null });
-  expect(await screen.findByText('SAVE20 has no end.')).toBeInTheDocument();
+  await userEvent.click(dialog.getByRole('button', { name: 'Save limits' }));
+  expect(patch).toHaveBeenLastCalledWith('/admin/promos/p1', { lastDay: '2099-02-10', maxUses: 8 });
+  expect(await screen.findByText('The limits of SAVE20 were changed.')).toBeInTheDocument();
+  await change('', '');
+  expect(patch).toHaveBeenLastCalledWith('/admin/promos/p1', { lastDay: null, maxUses: null });
 });

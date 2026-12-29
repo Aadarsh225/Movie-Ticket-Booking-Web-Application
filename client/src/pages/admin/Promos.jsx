@@ -47,22 +47,29 @@ function PromoForm({ onSaved }) {
   );
 }
 
-function LastDayForm({ promo, onSaved }) {
+function LimitsForm({ promo, onSaved }) {
   const { busy, error, submit } = useSubmit();
   const today = indianDate(new Date());
 
   async function save(event) {
     event.preventDefault();
-    const lastDay = new FormData(event.currentTarget).get('lastDay') || null;
-    if (await submit(() => api.patch(`/admin/promos/${promo.id}`, { lastDay }))) onSaved(lastDay ? `${promo.code} works until ${formatReleaseDate(lastDay)}.` : `${promo.code} has no end.`);
+    const data = new FormData(event.currentTarget);
+    const values = { lastDay: data.get('lastDay') || null, maxUses: Number(data.get('maxUses')) || null };
+    if (await submit(() => api.patch(`/admin/promos/${promo.id}`, values))) onSaved(`The limits of ${promo.code} were changed.`);
   }
 
   return (
     <form onSubmit={save} className="space-y-4">
       <p>Bookings that already have the discount keep it.</p>
-      <Input label="Last day" name="lastDay" type="date" min={promo.firstDay > today ? promo.firstDay : today} defaultValue={promo.lastDay ?? ''} hint="Leave empty for no end" error={error?.message} />
+      <Input label="Last day" name="lastDay" type="date" min={promo.firstDay > today ? promo.firstDay : today} defaultValue={promo.lastDay ?? ''} hint="Leave empty for no end" error={fieldError(error, 'lastDay')} />
+      <Input label="Number of bookings" name="maxUses" type="number" min={1} defaultValue={promo.maxUses ?? ''} hint={`${promo.uses} paid so far. Leave empty for no limit`} error={fieldError(error, 'maxUses')} />
+      {error && (
+        <p role="alert" className="text-blush">
+          {error.message}
+        </p>
+      )}
       <Button type="submit" loading={busy}>
-        Save last day
+        Save limits
       </Button>
     </form>
   );
@@ -94,13 +101,13 @@ export default function Promos() {
   const [adding, setAdding] = useState(false);
   const [chosen, setChosen] = useState(null);
   const [deleting, setDeleting] = useState(null);
-  const [moving, setMoving] = useState(null);
+  const [limiting, setLimiting] = useState(null);
 
   const asked = chosen && { ...changes[chosen.change](chosen.promo), code: chosen.promo.code, id: chosen.promo.id };
 
   function finish(message) {
     setAdding(false);
-    setMoving(null);
+    setLimiting(null);
     notify(message);
     promos.reload();
   }
@@ -141,8 +148,8 @@ export default function Promos() {
                           </Button>
                         );
                       })}
-                      <Button variant="secondary" className="whitespace-nowrap" aria-label={`Change last day of ${promo.code}`} onClick={() => setMoving(promo)}>
-                        Change last day
+                      <Button variant="secondary" className="whitespace-nowrap" aria-label={`Change limits of ${promo.code}`} onClick={() => setLimiting(promo)}>
+                        Change limits
                       </Button>
                       {promo.uses === 0 && (
                         <Button variant="secondary" aria-label={`Delete ${promo.code}`} onClick={() => setDeleting(promo)}>
@@ -160,8 +167,8 @@ export default function Promos() {
       <Modal open={adding} title="Add promo code" onClose={() => setAdding(false)}>
         <PromoForm onSaved={finish} />
       </Modal>
-      <Modal open={Boolean(moving)} title={`Change last day of ${moving?.code}`} onClose={() => setMoving(null)}>
-        {moving && <LastDayForm promo={moving} onSaved={finish} />}
+      <Modal open={Boolean(limiting)} title={`Change limits of ${limiting?.code}`} onClose={() => setLimiting(null)}>
+        {limiting && <LimitsForm promo={limiting} onSaved={finish} />}
       </Modal>
       <ConfirmDialog
         open={Boolean(deleting)}

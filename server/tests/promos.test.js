@@ -249,3 +249,16 @@ test('the last day of a code can move, but never before its first day', async ()
   await send('patch', `/promos/${later.id}`, { lastDay: 'soon' }).expect(400);
   await send('patch', `/promos/${later.id}`, { percentOff: 50 }).expect(400);
 });
+
+test('a used-up code works again when its limit is raised or removed', async () => {
+  const { body: code } = await promo({ maxUses: 1 }).expect(201);
+  const ids = [await book('a', seats[0]), await book('b', seats[1]), await book('c', seats[2])];
+  await apply(ids[0], 'SAVE20', 'a').expect(200);
+  expect(codeOf(await apply(ids[1], 'SAVE20', 'b').expect(409))).toBe('PROMO_USED_UP');
+  await send('patch', `/promos/${code.id}`, { maxUses: 2 }).expect(200);
+  await apply(ids[1], 'SAVE20', 'b').expect(200);
+  await apply(ids[2], 'SAVE20', 'c').expect(409);
+  expect((await send('patch', `/promos/${code.id}`, { maxUses: null }).expect(200)).body.maxUses).toBeNull();
+  await apply(ids[2], 'SAVE20', 'c').expect(200);
+  await send('patch', `/promos/${code.id}`, { maxUses: 0 }).expect(400);
+});
