@@ -160,3 +160,13 @@ test('films are narrowed to a format', async () => {
   expect(router.state.location.search).toBe('?city=Puri&format=IMAX+3D');
   await waitFor(() => expect(seen.at(-1)).toBe('IMAX 3D'));
 });
+
+test('all filters can be cleared while films are listed, and the order stays', async () => {
+  mockList(() => list([movie]));
+  const router = open('/movies?genre=Drama&city=Puri&sort=title&page=2');
+  await screen.findByRole('link', { name: 'Night Train' });
+  await userEvent.click(screen.getByRole('button', { name: 'Clear all filters' }));
+  expect(router.state.location.search).toBe('?sort=title');
+  expect(screen.queryByRole('button', { name: 'Clear all filters' })).not.toBeInTheDocument();
+  expect(screen.getByRole('heading', { level: 1, name: 'Movies' })).toHaveFocus();
+});

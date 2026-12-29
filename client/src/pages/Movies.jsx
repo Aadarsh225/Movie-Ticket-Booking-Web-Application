@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { useSearchParams } from 'react-router';
 import MovieCard, { movieGrid, MovieCardsLoading } from '../components/movies/MovieCard.jsx';
 import Button from '../components/ui/Button.jsx';
@@ -56,6 +57,7 @@ export default function Movies() {
 
   const { data, error, loading, reload } = useApi(`/movies?${query}`);
   const { data: choices } = useApi('/movies/filters');
+  const heading = useRef(null);
 
   function change(name, value) {
     const next = new URLSearchParams(params);
@@ -63,6 +65,13 @@ export default function Movies() {
     else next.delete(name);
     if (name !== 'page') next.delete('page');
     setParams(next);
+  }
+
+  // The order is not a filter, so it stays.
+  function clear() {
+    setParams(filters.sort ? { sort: filters.sort } : {});
+    // The button goes, so the focus needs another place.
+    heading.current.focus();
   }
 
   function search(event) {
@@ -75,7 +84,9 @@ export default function Movies() {
   return (
     <div className="mx-auto max-w-7xl px-4 pt-10 sm:px-6">
       <title>Movies | Movie Ticket Booking</title>
-      <h1 className="text-5xl font-extrabold sm:text-6xl">Movies</h1>
+      <h1 ref={heading} tabIndex={-1} className="text-5xl font-extrabold outline-none sm:text-6xl">
+        Movies
+      </h1>
 
       {filters.person && (
         <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
@@ -107,6 +118,11 @@ export default function Movies() {
         <Select label="Suitable for" options={ages} {...field('age')} />
         <Select label="Length" options={lengths} {...field('length')} />
         <Select label="Sort by" options={sorts} {...field('sort')} value={filters.sort || 'popular'} />
+        {filterNames.some((name) => name !== 'sort' && filters[name]) && (
+          <Button variant="secondary" className="justify-self-start" onClick={clear}>
+            Clear all filters
+          </Button>
+        )}
       </div>
 
       {filters.age && <p className="mt-6 text-haze">Films without a known age rating are not listed.</p>}
@@ -114,13 +130,7 @@ export default function Movies() {
       <div className="mt-10">
         {loading && <MovieCardsLoading count={10} />}
         {error && <ErrorState message={error.message} onRetry={reload} />}
-        {data && data.items.length === 0 && (
-          <EmptyState title="No movies found" message="Try a different title or fewer filters.">
-            <Button variant="secondary" onClick={() => setParams({})}>
-              Clear all filters
-            </Button>
-          </EmptyState>
-        )}
+        {data && data.items.length === 0 && <EmptyState title="No movies found" message="Try a different title or fewer filters." />}
         {data && data.items.length > 0 && (
           <>
             <p role="status" className="mb-5 text-haze">
