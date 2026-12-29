@@ -1,11 +1,42 @@
+import { useState } from 'react';
 import { useParams } from 'react-router';
 import AdminPage from '../../components/admin/AdminPage.jsx';
 import Loaded from '../../components/admin/Loaded.jsx';
 import Table from '../../components/admin/Table.jsx';
 import { seatName } from '../../components/seats/categories.js';
 import Button from '../../components/ui/Button.jsx';
+import Checkbox from '../../components/ui/Checkbox.jsx';
 import { formatShowDay, formatShowTime } from '../../lib/format.js';
 import { useApi } from '../../lib/useApi.js';
+
+function Seats({ items }) {
+  const [onlyMissing, setOnlyMissing] = useState(false);
+  const missing = items.filter((seat) => !seat.checkedInAt);
+  return (
+    <>
+      <p className="mb-2">
+        {items.length - missing.length} of {items.length} sold seats checked in
+      </p>
+      <div className="mb-4 print:hidden">
+        <Checkbox label="Only seats not checked in yet" checked={onlyMissing} onChange={(event) => setOnlyMissing(event.target.checked)} />
+      </div>
+      {onlyMissing && missing.length === 0 ? (
+        <p className="text-haze">Everyone has arrived.</p>
+      ) : (
+        <Table label="Door list" columns={['Seat', 'Customer', 'Reference', 'Checked in']}>
+          {(onlyMissing ? missing : items).map((seat) => (
+            <tr key={seat.id}>
+              <td className="font-semibold">{seatName(seat)}</td>
+              <td className="break-words">{seat.customer}</td>
+              <td className="tracking-wider">{seat.reference}</td>
+              <td>{seat.checkedInAt ? formatShowTime(seat.checkedInAt) : 'Not yet'}</td>
+            </tr>
+          ))}
+        </Table>
+      )}
+    </>
+  );
+}
 
 export default function DoorList() {
   const { id } = useParams();
@@ -25,20 +56,7 @@ export default function DoorList() {
             <p className="mb-6">
               <strong>{show.movie.title}</strong>, {formatShowDay(show.startsAt)}, {formatShowTime(show.startsAt)}, {show.cinema.name}, {show.screen.name}
             </p>
-            {items.length === 0 ? (
-              <p className="text-haze">No seats are sold yet.</p>
-            ) : (
-              <Table label="Door list" columns={['Seat', 'Customer', 'Reference', 'Checked in']}>
-                {items.map((seat) => (
-                  <tr key={seat.id}>
-                    <td className="font-semibold">{seatName(seat)}</td>
-                    <td className="break-words">{seat.customer}</td>
-                    <td className="tracking-wider">{seat.reference}</td>
-                    <td>{seat.checkedInAt ? formatShowTime(seat.checkedInAt) : 'Not yet'}</td>
-                  </tr>
-                ))}
-              </Table>
-            )}
+            {items.length === 0 ? <p className="text-haze">No seats are sold yet.</p> : <Seats items={items} />}
           </>
         )}
       </Loaded>

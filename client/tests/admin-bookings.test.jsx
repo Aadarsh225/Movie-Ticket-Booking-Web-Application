@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { api } from '../src/lib/api.js';
 import { saveFile } from '../src/lib/download.js';
@@ -124,4 +124,20 @@ test('the door list of a showtime names every seat and can be printed', async ()
   expect(table.getAllByRole('row').slice(1).map((row) => row.textContent)).toEqual(['A1 (wheelchair space)Asha RaoPAID2345Not yet', expect.stringMatching(/^A2Ravi DasPAID67896:30\spm$/)]);
   await userEvent.click(screen.getByRole('button', { name: 'Print list' }));
   expect(window.print).toHaveBeenCalledOnce();
+});
+
+test('the door list can show only the seats that are not checked in', async () => {
+  const arrived = { id: 's1', label: 'A1', wheelchair: false, customer: 'Asha Rao', reference: 'PAID2345', checkedInAt: '2027-01-10T13:00:00Z' };
+  let items = [arrived, { ...arrived, id: 's2', label: 'B7', customer: 'Ravi Das', checkedInAt: null }];
+  mockAdminApi(() => ({ show: adminShow, items }));
+  open('/admin/shows/s1/door');
+  expect(await screen.findByText('1 of 2 sold seats checked in')).toBeInTheDocument();
+  await userEvent.click(screen.getByLabelText('Only seats not checked in yet'));
+  expect(screen.getByText('Ravi Das')).toBeInTheDocument();
+  expect(screen.queryByText('Asha Rao')).not.toBeInTheDocument();
+  cleanup();
+  items = [arrived];
+  open('/admin/shows/s1/door');
+  await userEvent.click(await screen.findByLabelText('Only seats not checked in yet'));
+  expect(screen.getByText('Everyone has arrived.')).toBeInTheDocument();
 });
