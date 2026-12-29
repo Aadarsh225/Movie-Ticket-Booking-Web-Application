@@ -114,3 +114,18 @@ test('the next film is the earliest paid one, and leads to its ticket', async ()
   await screen.findByText('No movies have been added yet.');
   expect(screen.queryByRole('region', { name: 'Your next film' })).not.toBeInTheDocument();
 });
+
+test('the next seven days lead to their films, in the days of the cinema', async () => {
+  mockHome({});
+  // Already 1 January in India.
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-31T19:00:00Z') });
+  try {
+    open('/');
+    const days = within(await screen.findByRole('navigation', { name: 'Films by day' })).getAllByRole('link');
+    expect(days.map((link) => link.getAttribute('href').slice(-10))).toEqual(['2027-01-01', '2027-01-02', '2027-01-03', '2027-01-04', '2027-01-05', '2027-01-06', '2027-01-07']);
+    expect(days.slice(0, 3).map((link) => link.textContent)).toEqual(['Today', 'Tomorrow', 'Sun, 3 Jan']);
+    expect(days[0]).toHaveAttribute('href', '/movies?date=2027-01-01');
+  } finally {
+    vi.useRealTimers();
+  }
+});

@@ -11,7 +11,7 @@ import Input from '../components/ui/Input.jsx';
 import Skeleton from '../components/ui/Skeleton.jsx';
 import { ErrorState } from '../components/ui/StateMessage.jsx';
 import { useUser } from '../context/user-context.js';
-import { formatRuntime } from '../lib/format.js';
+import { formatRuntime, formatShowDay, indianDate } from '../lib/format.js';
 import { useApi } from '../lib/useApi.js';
 
 function Welcome() {
@@ -88,6 +88,27 @@ function Search() {
   );
 }
 
+const DAY = 24 * 60 * 60 * 1000;
+
+// The next seven days in cinema time, each leading to the films of that day.
+function Days() {
+  const now = new Date();
+  const days = Array.from({ length: 7 }, (_, index) => new Date(now.getTime() + index * DAY));
+  return (
+    <nav aria-label="Films by day" className="mx-auto max-w-7xl px-4 pt-10 sm:px-6">
+      <ul className="flex flex-wrap justify-center gap-2">
+        {days.map((day, index) => (
+          <li key={index}>
+            <Link to={`/movies?date=${indianDate(day)}`} className="flex min-h-11 items-center rounded-md bg-midnight px-4 font-semibold hover:bg-velvet">
+              {['Today', 'Tomorrow'][index] ?? formatShowDay(day)}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
 // Without an `empty` message the section only appears once it has films.
 function MovieSection({ title, query, empty }) {
   const { data, error, loading, reload } = useApi(`/movies?${query}&limit=5`);
@@ -126,6 +147,7 @@ export default function Home() {
       <Hero />
       {status === 'ready' && <HomeBookings />}
       <Search />
+      <Days />
       <Offers title="Offers" className="mx-auto max-w-7xl px-4 pt-14 sm:px-6" />
       <MovieSection title="Now showing" query="section=now-showing" empty="No showtimes are open for booking yet. Check back soon." />
       {status === 'ready' && <PickedForYou />}
