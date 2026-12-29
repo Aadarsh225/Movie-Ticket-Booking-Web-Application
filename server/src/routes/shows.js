@@ -1,13 +1,18 @@
 import { getAuth } from '@clerk/express';
 import { Router } from 'express';
+import { z } from 'zod';
 import { validate } from '../middleware/validate.js';
 import { listSeats } from '../services/seats.js';
-import { getBookableShow } from '../services/shows.js';
+import { getBookableShow, listSoonShows } from '../services/shows.js';
 import { isWaiting, startWaiting, stopWaiting } from '../services/alerts.js';
 import { idParams } from './movies.js';
 
 export function showsRouter({ db, signedIn }) {
   const router = Router();
+
+  router.get('/soon', validate({ query: z.strictObject({ city: z.string().trim().max(100).optional() }) }), async (req, res) => {
+    res.json({ items: await listSoonShows(db, req.valid.query.city) });
+  });
 
   router.get('/:id', validate({ params: idParams }), async (req, res) => {
     res.json(await getBookableShow(db, req.valid.params.id));

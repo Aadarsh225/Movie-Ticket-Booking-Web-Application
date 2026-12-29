@@ -6,6 +6,7 @@ import MovieCard, { movieGrid, MovieCardsLoading } from '../components/movies/Mo
 import PickedForYou from '../components/movies/PickedForYou.jsx';
 import RecentMovies from '../components/movies/RecentMovies.jsx';
 import Rating from '../components/movies/Rating.jsx';
+import StartingSoon from '../components/movies/StartingSoon.jsx';
 import Button from '../components/ui/Button.jsx';
 import Input from '../components/ui/Input.jsx';
 import Skeleton from '../components/ui/Skeleton.jsx';
@@ -148,6 +149,7 @@ export default function Home() {
       {status === 'ready' && <HomeBookings />}
       <Search />
       <Days />
+      <StartingSoon />
       <Offers title="Offers" className="mx-auto max-w-7xl px-4 pt-14 sm:px-6" />
       <MovieSection title="Now showing" query="section=now-showing" empty="No showtimes are open for booking yet. Check back soon." />
       {status === 'ready' && <PickedForYou />}

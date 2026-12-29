@@ -1,7 +1,7 @@
 import { cleanup, screen, waitForElementToBeRemoved, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { clerk } from './clerk-mock.jsx';
-import { booking, httpError, mockApi, movie, open } from './helpers.jsx';
+import { booking, httpError, mockApi, movie, open, show } from './helpers.jsx';
 
 vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
 beforeEach(() => clerk.reset());
@@ -128,4 +128,19 @@ test('the next seven days lead to their films, in the days of the cinema', async
   } finally {
     vi.useRealTimers();
   }
+});
+
+test('shows that begin soon lead to their seats, for the remembered city', async () => {
+  const get = mockApi(() => list([]), '', [], [show]);
+  open('/');
+  const soon = within(await screen.findByRole('region', { name: 'Starting soon' }));
+  expect(soon.getByRole('link', { name: 'Night Train' })).toHaveAttribute('href', '/shows/s1');
+  expect(soon.getByText('6:30 pm')).toBeInTheDocument();
+  expect(soon.getByText('Regal, Bhubaneswar')).toBeInTheDocument();
+  cleanup();
+  localStorage.setItem('city', 'Puri');
+  open('/');
+  expect(await screen.findByRole('region', { name: 'Starting soon in Puri' })).toBeInTheDocument();
+  expect(get.mock.calls.map(([url]) => url)).toContain('/shows/soon?city=Puri');
+  localStorage.clear();
 });

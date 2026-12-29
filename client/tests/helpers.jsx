@@ -15,10 +15,10 @@ export function open(path) {
   return router;
 }
 
-// Answers each address with a function of its URL; `httpError` makes a failure. The announcement and the offers appear on so many pages that they are answered here.
-export function mockApi(answer, notice = '', offers = []) {
-  const shared = { '/notice': { text: notice }, '/offers': { items: offers } };
-  return vi.spyOn(api, 'get').mockImplementation(async (url) => ({ data: shared[url] ?? (await answer(new URL(url, 'http://api'))) }));
+// Answers each address with a function of its URL; `httpError` makes a failure. The announcement, the offers and the shows that begin soon appear on so many pages that they are answered here.
+export function mockApi(answer, notice = '', offers = [], soon = []) {
+  const shared = { '/notice': { text: notice }, '/offers': { items: offers }, '/shows/soon': { items: soon } };
+  return vi.spyOn(api, 'get').mockImplementation(async (url) => ({ data: shared[url.split('?')[0]] ?? (await answer(new URL(url, 'http://api'))) }));
 }
 
 export function httpError(status, code = 'ERROR', message = 'Failed') {

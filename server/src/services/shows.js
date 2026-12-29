@@ -46,6 +46,9 @@ export async function listMovieShows(db, movieId, date) {
 
 export const hasFreeSeats = sql`${showDetails.seatCount} > ${showDetails.takenSeats}`;
 
+const SOON = 3 * 60 * 60 * 1000;
+const MAX_SOON = 6;
+
 export const showWithMovie = {
   ...showDetails,
   movie: { id: movies.id, title: movies.title, posterUrl: movies.posterUrl, runtime: movies.runtime, language: movies.language, certificate: movies.certificate },
@@ -55,6 +58,13 @@ export const listCinemaShows = (db, cinemaId) =>
   selectShows(db, showWithMovie)
     .where(and(eq(cinemas.id, cinemaId), bookable()))
     .orderBy(asc(shows.startsAt), asc(shows.id));
+
+// What someone can still catch now, in one city or everywhere.
+export const listSoonShows = (db, city) =>
+  selectShows(db, showWithMovie)
+    .where(and(bookable(), lt(shows.startsAt, new Date(Date.now() + SOON)), hasFreeSeats, city ? eq(cinemas.city, city) : undefined))
+    .orderBy(asc(shows.startsAt), asc(shows.id))
+    .limit(MAX_SOON);
 
 export async function getBookableShow(db, id) {
   const [show] = await selectShows(db, showWithMovie).where(and(eq(shows.id, id), bookable()));

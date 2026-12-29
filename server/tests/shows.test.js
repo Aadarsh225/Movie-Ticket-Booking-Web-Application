@@ -84,3 +84,21 @@ test('a showtime tells how many seats are taken, without holds that have ended',
   const { body } = await request(app).get(`/api/movies/${movie.id}/shows`).expect(200);
   expect(body.items).toMatchObject([{ seatCount: 4, takenSeats: 2 }]);
 });
+
+test('shows that begin within three hours and have a free seat are listed, also for one city', async () => {
+  const movie = await make.movie();
+  const near = await make.screen(await make.cinema());
+  const far = await make.screen(await make.cinema({ name: 'Palace', city: 'Puri' }));
+  const [seat] = await make.seats(near, [{ row: 'A', number: 1 }]);
+  await make.seats(far, [{ row: 'A', number: 1 }]);
+  const soldOut = await make.show(movie, near, inHours(0.2));
+  await db.insert(seatHolds).values({ showId: soldOut.id, seatId: seat.id, bookingId: (await make.booking(await make.user(), soldOut)).id, heldUntil: null });
+  const last = await make.show(movie, near, inHours(2.9));
+  const first = await make.show(movie, far, inHours(0.5));
+  await make.show(movie, far, inHours(3.1));
+  const soon = async (query) => (await request(app).get(`/api/shows/soon${query}`).expect(200)).body.items;
+  expect(await soon('')).toMatchObject([{ id: first.id, movie: { title: 'Night Train' }, cinema: { city: 'Puri' } }, { id: last.id }]);
+  expect((await soon('?city=Puri')).map((show) => show.id)).toEqual([first.id]);
+  expect(await soon('?city=Cuttack')).toEqual([]);
+  await request(app).get('/api/shows/soon?when=now').expect(400);
+});
