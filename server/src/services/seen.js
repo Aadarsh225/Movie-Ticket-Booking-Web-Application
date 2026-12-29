@@ -1,11 +1,11 @@
-import { and, countDistinct, desc, eq, isNull, lte, max, sum } from 'drizzle-orm';
+import { and, countDistinct, desc, eq, isNull, lte, max, sql, sum } from 'drizzle-orm';
 import { bookings, movies, reviews, shows } from '../db/schema.js';
 
 const PER_PAGE = 20;
 
 // Films with a paid show that has begun, the latest first. Two bookings for the same show are one visit.
 // 'unrated' has only those the customer can still rate, so no film that has left the site.
-export async function listSeenFilms(db, user, { page, show }) {
+export async function listSeenFilms(db, user, { page, show, sort }) {
   const ownReview = and(eq(reviews.movieId, movies.id), eq(reviews.userId, user.id));
   const seen = and(eq(bookings.userId, user.id), eq(bookings.status, 'confirmed'), lte(shows.startsAt, new Date()), show === 'unrated' ? and(isNull(reviews.id), eq(movies.isActive, true)) : undefined);
   const visits = db
@@ -26,7 +26,7 @@ export async function listSeenFilms(db, user, { page, show }) {
       .leftJoin(reviews, ownReview)
       .where(seen)
       .groupBy(movies.id, reviews.id)
-      .orderBy(desc(lastSeen), movies.id)
+      .orderBy(...(sort === 'rating' ? [sql`${reviews.rating} desc nulls last`] : []), desc(lastSeen), movies.id)
       .limit(PER_PAGE)
       .offset((page - 1) * PER_PAGE),
     db.select({ total: countDistinct(visits.movieId), minutes: sum(visits.runtime).mapWith(Number) }).from(visits),

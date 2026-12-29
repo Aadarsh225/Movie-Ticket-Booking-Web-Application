@@ -50,3 +50,15 @@ test('films without a rating are listed apart, and none left is said', async () 
   await userEvent.click(screen.getByLabelText('Only films I have not rated'));
   expect(await screen.findByRole('heading', { name: 'Night Train' })).toBeInTheDocument();
 });
+
+test('films are sorted by the own rating, which makes no sense for those without one', async () => {
+  const get = mockApi((url) => (url.pathname === '/me' ? { id: 'u1', role: 'user' } : { ...page([film]), minutes: 125 }));
+  const router = open('/films-seen');
+  await userEvent.selectOptions(await screen.findByLabelText('Sort by'), 'My best rated first');
+  expect(router.state.location.search).toBe('?sort=rating');
+  await screen.findByRole('heading', { name: 'Night Train' });
+  expect(get.mock.lastCall[0]).toBe('/me/films?sort=rating&page=1');
+  await userEvent.click(screen.getByLabelText('Only films I have not rated'));
+  expect(router.state.location.search).toBe('?show=unrated');
+  expect(screen.queryByLabelText('Sort by')).not.toBeInTheDocument();
+});

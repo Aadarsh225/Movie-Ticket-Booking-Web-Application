@@ -4,11 +4,17 @@ import Stars from '../components/movies/Stars.jsx';
 import Button from '../components/ui/Button.jsx';
 import Checkbox from '../components/ui/Checkbox.jsx';
 import Pagination from '../components/ui/Pagination.jsx';
+import Select from '../components/ui/Select.jsx';
 import Skeleton from '../components/ui/Skeleton.jsx';
 import { EmptyState, ErrorState } from '../components/ui/StateMessage.jsx';
 import { formatReleaseDate, formatRuntime, indianDate } from '../lib/format.js';
 import { useApi } from '../lib/useApi.js';
 import { useListParams } from '../lib/useListParams.js';
+
+const sorts = [
+  ['', 'Seen last first'],
+  ['rating', 'My best rated first'],
+];
 
 // A film that is no longer on the site has no page to link to.
 function SeenFilm({ film }) {
@@ -46,7 +52,7 @@ function SeenFilm({ film }) {
 }
 
 export default function SeenFilms() {
-  const { values, page, query, change, goTo } = useListParams(['show']);
+  const { values, page, query, change, goTo } = useListParams(['show', 'sort']);
   const { data, error, loading, reload } = useApi(`/me/films?${query}`);
   const unrated = values.show === 'unrated';
 
@@ -61,8 +67,9 @@ export default function SeenFilms() {
       )}
       {/* Stays while loading, so that the field keeps the focus. */}
       {(unrated || data?.total !== 0) && (
-        <div className="mt-4">
-          <Checkbox label="Only films I have not rated" checked={unrated} onChange={(event) => change({ show: event.target.checked ? 'unrated' : '' })} />
+        <div className="mt-4 flex flex-wrap items-end gap-x-8 gap-y-3">
+          {!unrated && <Select label="Sort by" value={values.sort} onChange={(event) => change({ sort: event.target.value })} options={sorts} />}
+          <Checkbox label="Only films I have not rated" checked={unrated} onChange={(event) => change({ show: event.target.checked ? 'unrated' : '', sort: '' })} />
         </div>
       )}
       <div className="mt-6">

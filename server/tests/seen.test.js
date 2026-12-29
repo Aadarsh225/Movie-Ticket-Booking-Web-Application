@@ -61,3 +61,20 @@ test('films the customer can still rate are listed apart', async () => {
   expect((await films('asha')).total).toBe(3);
   await request(app).get('/api/me/films?show=all').set(as('asha')).expect(400);
 });
+
+test('the films the customer rated best can come first, those without a rating last', async () => {
+  const asha = await make.user({ clerkId: 'asha' });
+  const ravi = await make.user({ clerkId: 'ravi' });
+  const screen = await make.screen(await make.cinema());
+  const ratings = { Fine: 3, Unrated: null, Best: 5, 'Also fine': 3 };
+  for (const [index, [title, rating]] of Object.entries(ratings).entries()) {
+    const movie = await make.movie({ title });
+    await make.booking(asha, await make.show(movie, screen, inHours(-10 * (index + 1))), paid);
+    if (rating) await db.insert(reviews).values({ movieId: movie.id, userId: asha.id, rating });
+    // What someone else thinks changes nothing.
+    else await db.insert(reviews).values({ movieId: movie.id, userId: ravi.id, rating: 5 });
+  }
+  expect((await films('asha', '?sort=rating')).items.map((film) => film.title)).toEqual(['Best', 'Fine', 'Also fine', 'Unrated']);
+  expect((await films('asha')).items.map((film) => film.title)).toEqual(Object.keys(ratings));
+  await request(app).get('/api/me/films?sort=title').set(as('asha')).expect(400);
+});
