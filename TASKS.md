@@ -192,7 +192,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T163** Repeating a week begins with the last planned days. *Check: the copies follow without a gap.*
 - [x] **T164** Messages that wait for an answer. *Check: together with topic and search; gone once answered.*
 - [x] **T165** Showtimes with enough free seats. *Check: offered only when some showtime is nearly full.*
-- [ ] **T166** Customers who spent the most. *Check: only paid bookings that were not cancelled.*
+- [x] **T166** Customers who spent the most. *Check: only paid bookings that were not cancelled.*
 - [ ] **T167** Past and cancelled bookings apart. *Check: every booking is in exactly one list.*
 
 ## Phase 12: Testing and security

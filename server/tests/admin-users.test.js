@@ -141,3 +141,25 @@ test('the list can show only administrators or only blocked customers, together 
   expect(await names('group=blocked&q=meera')).toEqual([]);
   await send('get', '/users?group=others').expect(400);
 });
+
+test('customers can be sorted by what they paid, without refunded and unpaid bookings', async () => {
+  const show = await make.show(await make.movie(), await make.screen(await make.cinema()));
+  const paid = { status: 'confirmed', confirmedAt: new Date() };
+  const ravi = await make.user({ name: 'Ravi' });
+  const meera = await make.user({ name: 'Meera' });
+  await make.user({ name: 'New' });
+  await make.booking(ravi, show, { ...paid, total: 20000 });
+  await make.booking(ravi, show, { ...paid, total: 25000 });
+  await make.booking(ravi, show, { status: 'cancelled', total: 90000 });
+  await make.booking(meera, show, { ...paid, total: 50000 });
+  await make.booking(meera, show, { total: 90000 });
+  const seen = async (query) => {
+    const { body } = await send('get', `/users?${query}`).expect(200);
+    expect(body.total).toBe(body.items.length);
+    return body.items.map(({ name, spent }) => [name, spent]);
+  };
+  expect(await seen('sort=spent')).toEqual([['Meera', 50000], ['Ravi', 45000], ['New', 0], ['Boss', 0]]);
+  expect((await seen(''))[0]).toEqual(['Boss', 0]);
+  expect(await seen('sort=spent&q=rav')).toEqual([['Ravi', 45000]]);
+  await send('get', '/users?sort=name').expect(400);
+});

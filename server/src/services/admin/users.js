@@ -1,4 +1,4 @@
-import { and, count, desc, eq, ilike, isNotNull, or, sum } from 'drizzle-orm';
+import { and, count, desc, eq, ilike, isNotNull, or, sql, sum } from 'drizzle-orm';
 import { bookings, users } from '../../db/schema.js';
 import { HttpError } from '../../errors.js';
 import { bookingView, present } from '../bookings.js';
@@ -8,15 +8,25 @@ import { containsPattern } from '../search.js';
 const userNotFound = () => new HttpError(404, 'USER_NOT_FOUND', 'This user does not exist.');
 const view = { id: users.id, name: users.name, email: users.email, imageUrl: users.imageUrl, role: users.role, blockedAt: users.blockedAt, createdAt: users.createdAt };
 
-export async function listUsers(db, { q, group, page, limit }) {
+export async function listUsers(db, { q, group, sort, page, limit }) {
+  // Refunded bookings are not confirmed, so they do not count.
+  const paid = db.select({ userId: bookings.userId, amount: sum(bookings.total).as('amount') }).from(bookings).where(eq(bookings.status, 'confirmed')).groupBy(bookings.userId).as('paid');
+  const spent = sql`coalesce(${paid.amount}, 0)`.mapWith(Number);
   const where = and(
     q ? or(ilike(users.name, containsPattern(q)), ilike(users.email, containsPattern(q))) : undefined,
     group === 'admins' ? eq(users.role, 'admin') : undefined,
     group === 'blocked' ? isNotNull(users.blockedAt) : undefined,
   );
   const [items, [{ total }]] = await Promise.all([
-    // Administrators come first.
-    db.select(view).from(users).where(where).orderBy(desc(users.role), desc(users.createdAt), users.id).limit(limit).offset((page - 1) * limit),
+    db
+      .select({ ...view, spent })
+      .from(users)
+      .leftJoin(paid, eq(paid.userId, users.id))
+      .where(where)
+      // Otherwise administrators come first.
+      .orderBy(sort === 'spent' ? desc(spent) : desc(users.role), desc(users.createdAt), users.id)
+      .limit(limit)
+      .offset((page - 1) * limit),
     db.select({ total: count() }).from(users).where(where),
   ]);
   return { items, page, pages: Math.ceil(total / limit), total };

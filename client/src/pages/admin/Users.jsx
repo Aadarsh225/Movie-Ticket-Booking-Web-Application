@@ -11,7 +11,7 @@ import Select from '../../components/ui/Select.jsx';
 import { useToast } from '../../context/toast-context.js';
 import { useUser } from '../../context/user-context.js';
 import { api } from '../../lib/api.js';
-import { formatReleaseDate, indianDate } from '../../lib/format.js';
+import { formatPrice, formatReleaseDate, indianDate } from '../../lib/format.js';
 import { useApi } from '../../lib/useApi.js';
 import { useListParams } from '../../lib/useListParams.js';
 
@@ -21,8 +21,13 @@ const groups = [
   ['blocked', 'Blocked customers'],
 ];
 
+const sorts = [
+  ['', 'Administrators first'],
+  ['spent', 'Most spent first'],
+];
+
 export default function Users() {
-  const { values, page, query, change, goTo } = useListParams(['q', 'group']);
+  const { values, page, query, change, goTo } = useListParams(['q', 'group', 'sort']);
   const users = useApi(`/admin/users?${query}`);
   const me = useUser();
   const notify = useToast();
@@ -41,6 +46,7 @@ export default function Users() {
       <div className="flex flex-wrap items-start gap-x-4">
         <SearchForm label="Name or email" value={values.q} onSearch={(q) => change({ q })} />
         <Select label="Show" value={values.group} onChange={(event) => change({ group: event.target.value })} options={groups} className="mb-6" />
+        <Select label="Sort by" value={values.sort} onChange={(event) => change({ sort: event.target.value })} options={sorts} className="mb-6" />
       </div>
       <Loaded request={users}>
         {({ items, pages }) =>
@@ -48,7 +54,7 @@ export default function Users() {
             <p className="text-haze">{values.q ? 'No user matches this search.' : 'No customer is blocked.'}</p>
           ) : (
             <>
-              <Table label="Users" columns={['Name', 'Email', 'Role', 'Joined', 'Change']}>
+              <Table label="Users" columns={['Name', 'Email', 'Role', 'Paid', 'Joined', 'Change']}>
                 {items.map((user) => (
                   <tr key={user.id}>
                     <td>
@@ -58,6 +64,7 @@ export default function Users() {
                     </td>
                     <td>{user.email}</td>
                     <td className={user.role === 'admin' ? 'text-marquee' : ''}>{user.role === 'admin' ? 'Administrator' : user.blockedAt ? 'Blocked customer' : 'Customer'}</td>
+                    <td>{formatPrice(user.spent)}</td>
                     <td className="whitespace-nowrap">{formatReleaseDate(indianDate(user.createdAt))}</td>
                     <td>
                       <Button variant="secondary" className="whitespace-nowrap" aria-label={`${user.role === 'admin' ? 'Remove admin access' : 'Make admin'}: ${user.name}`} onClick={() => setChosen(user)}>

@@ -11,8 +11,8 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-const boss = { id: 'u1', name: 'Boss', email: 'boss@example.com', role: 'admin', createdAt: '2026-01-05T20:00:00Z' };
-const ravi = { id: 'u2', name: 'Ravi', email: 'ravi@example.com', role: 'user', createdAt: '2026-02-05T10:00:00Z' };
+const boss = { id: 'u1', name: 'Boss', email: 'boss@example.com', role: 'admin', spent: 0, createdAt: '2026-01-05T20:00:00Z' };
+const ravi = { id: 'u2', name: 'Ravi', email: 'ravi@example.com', role: 'user', spent: 125050, createdAt: '2026-02-05T10:00:00Z' };
 
 test('a user is promoted only after confirming', async () => {
   mockAdminApi(() => page([boss, ravi]));
@@ -102,4 +102,14 @@ test('only blocked customers are listed, and an empty list says so', async () =>
   expect(router.state.location.search).toBe('?group=blocked');
   expect(await screen.findByText('No customer is blocked.')).toBeInTheDocument();
   expect(get.mock.lastCall[0]).toBe('/admin/users?group=blocked&page=1');
+});
+
+test('the list shows what each customer paid and can begin with the most', async () => {
+  const get = mockAdminApi(() => page([ravi]));
+  const router = open('/admin/users?group=blocked');
+  expect(await screen.findByRole('row', { name: /^Ravi/ })).toHaveTextContent('₹1,250.50');
+  await userEvent.selectOptions(screen.getByLabelText('Sort by'), 'Most spent first');
+  expect(router.state.location.search).toBe('?group=blocked&sort=spent');
+  await screen.findByRole('row', { name: /^Ravi/ });
+  expect(get.mock.lastCall[0]).toBe('/admin/users?group=blocked&sort=spent&page=1');
 });
