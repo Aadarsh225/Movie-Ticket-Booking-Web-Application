@@ -231,3 +231,14 @@ test('the end of the show is told before choosing seats', async () => {
   open('/shows/s1');
   expect(await screen.findByText(/^Ends about 8:35\spm$/)).toBeInTheDocument();
 });
+
+test('all chosen seats can be cleared at once, and the focus stays near', async () => {
+  mockShow([seat('A1'), seat('A2')]);
+  open('/shows/s1');
+  await userEvent.click(await screen.findByRole('button', { name: /^A1/ }));
+  await userEvent.click(screen.getByRole('button', { name: /^A2/ }));
+  await userEvent.click(screen.getByRole('button', { name: 'Clear seats' }));
+  expect(screen.getByText('Choose a seat to see the price.')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /^A1/ })).toHaveAttribute('aria-pressed', 'false');
+  expect(screen.getByRole('region', { name: 'Your seats' })).toHaveFocus();
+});

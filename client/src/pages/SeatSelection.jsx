@@ -149,7 +149,7 @@ function SeatSelectionForShow({ showId, path }) {
           <SeatLegend seats={seats.data.items} prices={prices} />
         </div>
       </section>
-      <PriceSummary seats={selected} prices={prices}>
+      <PriceSummary seats={selected} prices={prices} onClear={() => setSelectedIds([])}>
         <p role="status" className="text-marquee not-empty:mb-4">
           {selected.some((seat) => seat.wheelchair) && 'A wheelchair space has no fixed seat. Choose it only if someone in your group uses a wheelchair.'}
         </p>

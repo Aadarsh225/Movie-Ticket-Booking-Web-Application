@@ -205,7 +205,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T176** Quick dates for the revenue report. *Check: whole months, also over the new year.*
 - [x] **T177** Seen films with the best rated first. *Check: the customer's own stars; films without come last.*
 - [x] **T178** When a show ends. *Check: before choosing seats and on the ticket, in cinema time.*
-- [ ] **T179** Clear all chosen seats at once. *Check: the keyboard focus is not lost.*
+- [x] **T179** Clear all chosen seats at once. *Check: the keyboard focus is not lost.*
 - [ ] **T180** Narrow the showtimes of one cinema. *Check: time, language, format and free seats, as on the page of a film.*
 - [ ] **T181** Quick dates for the report of seats sold. *Check: also the seven days to come.*
 - [ ] **T182** Changes by administrators on one day. *Check: Indian days; together with the search.*
