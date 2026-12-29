@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gt, gte, isNull, lt, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, gte, isNull, lt, max, sql } from 'drizzle-orm';
 import { bookings, bookingSeats, cinemas, movies, payments, screens, seatHolds, seats, shows, users } from '../../db/schema.js';
 import { indianDate, indianDayRange } from '../../time.js';
 
@@ -20,16 +20,16 @@ export async function getStats(db) {
   const now = Date.now();
   const [weekStart, weekBeforeStart] = [new Date(now - WEEK), new Date(now - 2 * WEEK)];
   const today = indianDayRange(indianDate());
-  const [[all], [day], [week], [weekBefore], customers, activeMovies, upcomingShows] = await Promise.all([
+  const [[all], [day], [week], [weekBefore], customers, activeMovies, [upcoming]] = await Promise.all([
     sales(db).where(earned),
     sales(db).where(and(earned, gte(bookings.confirmedAt, today.start), lt(bookings.confirmedAt, today.end))),
     sales(db).where(and(earned, gte(bookings.confirmedAt, weekStart))),
     sales(db).where(and(earned, gte(bookings.confirmedAt, weekBeforeStart), lt(bookings.confirmedAt, weekStart))),
     db.$count(users, eq(users.role, 'user')),
     db.$count(movies, eq(movies.isActive, true)),
-    db.$count(shows, and(gt(shows.startsAt, new Date()), isNull(shows.cancelledAt))),
+    db.select({ shows: count(), last: max(shows.startsAt) }).from(shows).where(and(gt(shows.startsAt, new Date()), isNull(shows.cancelledAt))),
   ]);
-  return { total: all, today: day, week, weekBefore, customers, activeMovies, upcomingShows };
+  return { total: all, today: day, week, weekBefore, customers, activeMovies, upcomingShows: upcoming.shows, lastShowAt: upcoming.last };
 }
 
 // Both dates are included. Days are Indian days, counted from when the booking was confirmed.

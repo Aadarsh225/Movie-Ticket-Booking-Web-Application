@@ -19,6 +19,7 @@ const stats = {
   customers: 9,
   activeMovies: 12,
   upcomingShows: 40,
+  lastShowAt: '2099-01-10T13:00:00Z',
 };
 const answer = (url) => (url.pathname === '/admin/reports/stats' ? stats : page([adminShow]));
 
@@ -101,4 +102,20 @@ test('quiet showtimes are listed only when there are some', async () => {
   open('/admin');
   await screen.findByText('There are no showtimes today.');
   expect(screen.queryByRole('region', { name: 'Quiet showtimes' })).not.toBeInTheDocument();
+});
+
+test('staff are told when the showtimes run out within a week, or are all over', async () => {
+  let shown = stats;
+  mockAdminApi((url) => (url.pathname === '/admin/reports/stats' ? shown : page([])));
+  open('/admin');
+  await screen.findByText('Total revenue');
+  expect(screen.queryByRole('link', { name: /Plan/ })).not.toBeInTheDocument();
+  cleanup();
+  shown = { ...stats, lastShowAt: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString() };
+  open('/admin');
+  expect(await screen.findByRole('link', { name: /^The last showtime is on .+\. Plan more$/ })).toHaveAttribute('href', '/admin/shows');
+  cleanup();
+  shown = { ...stats, upcomingShows: 0, lastShowAt: null };
+  open('/admin');
+  expect(await screen.findByRole('link', { name: 'There are no upcoming showtimes. Plan some' })).toBeInTheDocument();
 });

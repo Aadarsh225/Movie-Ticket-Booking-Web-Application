@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeEach, expect, test } from 'vitest';
-import { bookingSeats, movies, screens, seatHolds } from '../src/db/schema.js';
+import { bookingSeats, movies, screens, seatHolds, shows } from '../src/db/schema.js';
 import { indianDate } from '../src/time.js';
 import { factories, inHours } from './factories.js';
 import { adminClient, as, testApp } from './test-app.js';
@@ -48,6 +48,7 @@ test('statistics count only money that was kept', async () => {
     customers: 1,
     activeMovies: 2,
     upcomingShows: 1,
+    lastShowAt: night.startsAt.toISOString(),
   });
 });
 
@@ -152,4 +153,9 @@ test('the last 7 days and the 7 before them share no sale and leave out refunds'
   const { body } = await send('get', '/reports/stats').expect(200);
   expect(body.week).toEqual({ revenue: 100, bookings: 1, tickets: 1 });
   expect(body.weekBefore).toEqual({ revenue: 600, bookings: 2, tickets: 3 });
+});
+
+test('the last upcoming showtime leaves out cancelled ones, and is empty without any', async () => {
+  await db.update(shows).set({ cancelledAt: new Date() }).where(eq(shows.id, night.id));
+  expect((await send('get', '/reports/stats')).body).toMatchObject({ upcomingShows: 0, lastShowAt: null });
 });

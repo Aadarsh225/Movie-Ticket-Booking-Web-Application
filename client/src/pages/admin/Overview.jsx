@@ -33,6 +33,20 @@ const weekTiles = [
   ['Paid bookings', 'bookings', countFormat.format],
 ];
 
+const WEEK = 7 * 24 * 60 * 60 * 1000;
+
+// Customers can only book what is planned, so staff hear about it a week before the plan ends.
+function PlanEnding({ lastShowAt }) {
+  if (lastShowAt && new Date(lastShowAt) - new Date() > WEEK) return null;
+  return (
+    <p className="mb-6">
+      <Link to="/admin/shows" className="inline-flex min-h-11 items-center font-semibold text-marquee underline underline-offset-4">
+        {lastShowAt ? `The last showtime is on ${formatShowDay(lastShowAt)}. Plan more` : 'There are no upcoming showtimes. Plan some'}
+      </Link>
+    </p>
+  );
+}
+
 // An extra: nothing appears when there are none or when they cannot be loaded.
 function QuietShows() {
   const { data } = useApi('/admin/shows/quiet');
@@ -86,6 +100,7 @@ export default function Overview() {
       <Loaded request={stats}>
         {(data) => (
           <>
+            <PlanEnding lastShowAt={data.lastShowAt} />
             <dl className="grid grid-cols-2 gap-x-4 gap-y-6 rounded-xl bg-midnight p-6 xl:grid-cols-4">
               {tiles(data).map(([label, value]) => (
                 <div key={label} className="flex flex-col-reverse justify-end">
