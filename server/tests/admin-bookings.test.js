@@ -1,6 +1,6 @@
 import request from 'supertest';
 import { afterAll, beforeEach, expect, test, vi } from 'vitest';
-import { payments, seatHolds, seats, shows } from '../src/db/schema.js';
+import { bookingSnacks, payments, seatHolds, seats, shows, snacks } from '../src/db/schema.js';
 import { bookingsCsv, MAX_ROWS } from '../src/services/admin/export.js';
 import { factories, inHours } from './factories.js';
 import { adminClient, as, demoGateway, testApp } from './test-app.js';
@@ -198,4 +198,27 @@ test('bookings for the shows of one Indian day are listed and downloaded', async
   expect(text).toContain('LAST2222');
   expect(text).not.toContain('AFTER222');
   await send('get', '/bookings?date=10-01-2027').expect(400);
+});
+
+test('snacks still to hand over are listed until they are given', async () => {
+  const user = await make.user({ name: 'Ravi', email: 'ravi@example.com' });
+  const paid = { status: 'confirmed', confirmedAt: new Date() };
+  const [soon, later] = [await make.show(await make.movie(), await make.screen(await make.cinema({ name: 'Galaxy' })), inHours(2)), show];
+  const add = async (reference, values, at = soon) => {
+    const booking = await make.booking(user, at, { reference, ...values });
+    await db.insert(bookingSnacks).values({ bookingId: booking.id, snackId: popcorn.id, name: 'Popcorn', price: 15000, quantity: 1 });
+    return booking;
+  };
+  const [popcorn] = await db.insert(snacks).values({ name: 'Popcorn', price: 15000 }).returning();
+  const first = await add('FIRST222', paid);
+  await add('LATER222', paid, later);
+  await add('UNPAID22', {});
+  await add('CANCEL22', { status: 'cancelled' });
+  await make.booking(user, soon, { reference: 'NOSNACKS', ...paid });
+  const waiting = async (query = '') => (await send('get', `/bookings?snacks=waiting${query}`).expect(200)).body.items.map((item) => item.reference).sort();
+  expect(await waiting()).toEqual(['FIRST222', 'LATER222']);
+  expect(await waiting(`&showId=${later.id}`)).toEqual(['LATER222']);
+  await send('post', `/bookings/${first.id}/give-snacks`).expect(200);
+  expect(await waiting()).toEqual(['LATER222']);
+  await send('get', '/bookings?snacks=given').expect(400);
 });

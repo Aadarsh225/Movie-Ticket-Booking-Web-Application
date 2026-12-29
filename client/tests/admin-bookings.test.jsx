@@ -152,3 +152,12 @@ test('bookings are narrowed to the day of the show, also in the download', async
   await userEvent.click(screen.getByRole('button', { name: 'Download as spreadsheet' }));
   expect(get.mock.calls.map(([url]) => url)).toContain('/admin/bookings/export?status=confirmed&date=2027-01-10');
 });
+
+test('staff list the snacks still to hand over, together with the day', async () => {
+  const get = mockAdminApi(() => page([]));
+  const router = open('/admin/bookings?date=2027-01-10');
+  await userEvent.click(await screen.findByLabelText('Only snacks still to hand over'));
+  expect(router.state.location.search).toBe('?date=2027-01-10&snacks=waiting');
+  expect(await screen.findByText('No booking matches these filters.')).toBeInTheDocument();
+  expect(get.mock.calls.map(([url]) => url)).toContain('/admin/bookings?date=2027-01-10&snacks=waiting&page=1');
+});

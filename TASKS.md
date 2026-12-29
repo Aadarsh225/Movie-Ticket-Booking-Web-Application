@@ -197,7 +197,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T168** Search in the common questions. *Check: question and answer; says when nothing matches.*
 - [x] **T169** Who has not arrived yet, on the door list. *Check: counts seats; prints what is shown.*
 - [x] **T170** Bookings for the shows of one day, for staff. *Check: Indian days; also in the download.*
-- [ ] **T171** Snacks still to hand over. *Check: only paid bookings; gone once handed over.*
+- [x] **T171** Snacks still to hand over. *Check: only paid bookings; gone once handed over.*
 - [ ] **T172** How many people saved each film. *Check: most wanted first; works with search and state.*
 
 ## Phase 12: Testing and security

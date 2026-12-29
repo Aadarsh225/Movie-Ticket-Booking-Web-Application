@@ -103,7 +103,7 @@ function ShowFilter({ id, onClear }) {
 }
 
 export default function Bookings() {
-  const { values, page, query, change, goTo } = useListParams(['q', 'status', 'showId', 'refund', 'date']);
+  const { values, page, query, change, goTo } = useListParams(['q', 'status', 'showId', 'refund', 'date', 'snacks']);
   const bookings = useApi(`/admin/bookings?${query}`);
   const notify = useToast();
   const [chosen, setChosen] = useState(null);
@@ -132,7 +132,8 @@ export default function Bookings() {
         <Select label="Status" value={values.status} onChange={(event) => change({ status: event.target.value })} options={statusOptions} className="mb-6" />
         <Input label="Day of the show" type="date" value={values.date} onChange={(event) => change({ date: event.target.value })} className="mb-6" />
       </div>
-      <div className="-mt-3 mb-4">
+      <div className="-mt-3 mb-4 flex flex-wrap gap-x-6">
+        <Checkbox label="Only snacks still to hand over" checked={values.snacks === 'waiting'} onChange={(event) => change({ snacks: event.target.checked ? 'waiting' : '' })} />
         <Checkbox label="Only refunds that have not gone through" checked={values.refund === 'due'} onChange={(event) => change({ refund: event.target.checked ? 'due' : '' })} />
       </div>
       <Loaded request={bookings}>
