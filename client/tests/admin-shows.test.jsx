@@ -132,3 +132,15 @@ test('the sold seats lead to the bookings of that showtime', async () => {
   open('/admin/shows');
   expect(await screen.findByRole('link', { name: `23 of 126, bookings for ${NAME}` })).toHaveAttribute('href', '/admin/bookings?showId=s1');
 });
+
+test('the showtimes of one film are named, keep the other filters and lead back to all', async () => {
+  const get = mockAdminApi((url) => (url.pathname === '/admin/movies/m1' ? movie : answer(url)));
+  const router = open('/admin/movies');
+  await userEvent.click(await screen.findByRole('link', { name: 'Showtimes of Night Train' }));
+  expect((await screen.findByText('Night Train', { selector: 'strong' })).parentElement).toHaveTextContent('Only showtimes of Night Train');
+  fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2027-01-10' } });
+  await screen.findByRole('region', { name: 'Showtimes' });
+  expect(get.mock.calls.map(([url]) => url)).toContain('/admin/shows?date=2027-01-10&movieId=m1&page=1');
+  await userEvent.click(screen.getByRole('button', { name: 'Show all films' }));
+  expect(router.state.location.search).toBe('?date=2027-01-10');
+});

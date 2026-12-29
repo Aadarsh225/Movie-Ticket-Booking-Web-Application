@@ -67,9 +67,14 @@ export default function Movies() {
                     <td className="whitespace-nowrap">{formatReleaseDate(movie.releaseDate)}</td>
                     <td className={movie.isActive ? '' : 'text-haze'}>{stateOf(movie)}</td>
                     <td>
-                      <Button variant="secondary" aria-label={`Delete ${movie.title}`} onClick={() => setChosen(movie)}>
-                        Delete
-                      </Button>
+                      <div className="flex gap-2">
+                        <Button variant="secondary" to={`/admin/shows?movieId=${movie.id}`} aria-label={`Showtimes of ${movie.title}`}>
+                          Showtimes
+                        </Button>
+                        <Button variant="secondary" aria-label={`Delete ${movie.title}`} onClick={() => setChosen(movie)}>
+                          Delete
+                        </Button>
+                      </div>
                     </td>
                   </tr>
                 ))}

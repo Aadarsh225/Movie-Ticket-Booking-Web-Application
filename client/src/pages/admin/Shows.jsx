@@ -20,8 +20,20 @@ import { useListParams } from '../../lib/useListParams.js';
 
 const nameOf = (show) => `${show.movie.title}, ${formatShowDay(show.startsAt)}, ${formatShowTime(show.startsAt)}`;
 
+function MovieFilter({ id, onClear }) {
+  const { data: movie } = useApi(`/admin/movies/${encodeURIComponent(id)}`);
+  return (
+    <div className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl bg-midnight p-4">
+      <p className="min-w-0 wrap-anywhere">Only showtimes of {movie ? <strong>{movie.title}</strong> : 'one film'}</p>
+      <Button variant="secondary" onClick={onClear}>
+        Show all films
+      </Button>
+    </div>
+  );
+}
+
 export default function Shows() {
-  const { values, page, query, change, goTo } = useListParams(['date', 'cinemaId']);
+  const { values, page, query, change, goTo } = useListParams(['date', 'cinemaId', 'movieId']);
   const shows = useApi(`/admin/shows?${query}`);
   const cinemas = useApi('/admin/cinemas');
   const notify = useToast();
@@ -49,6 +61,7 @@ export default function Shows() {
         </div>
       }
     >
+      {values.movieId && <MovieFilter key={values.movieId} id={values.movieId} onClear={() => change({ movieId: '' })} />}
       <div className="mb-6 flex flex-wrap items-end gap-4">
         <Input label="Date" type="date" value={values.date} onChange={(event) => change({ date: event.target.value })} />
         <Select
