@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
+import HomeBookings from '../components/bookings/HomeBookings.jsx';
 import Offers from '../components/bookings/Offers.jsx';
-import UnfinishedBooking from '../components/bookings/UnfinishedBooking.jsx';
 import MovieCard, { movieGrid, MovieCardsLoading } from '../components/movies/MovieCard.jsx';
 import PickedForYou from '../components/movies/PickedForYou.jsx';
 import RecentMovies from '../components/movies/RecentMovies.jsx';
@@ -124,7 +124,7 @@ export default function Home() {
     <>
       <title>Movie Ticket Booking</title>
       <Hero />
-      {status === 'ready' && <UnfinishedBooking />}
+      {status === 'ready' && <HomeBookings />}
       <Search />
       <Offers title="Offers" className="mx-auto max-w-7xl px-4 pt-14 sm:px-6" />
       <MovieSection title="Now showing" query="section=now-showing" empty="No showtimes are open for booking yet. Check back soon." />

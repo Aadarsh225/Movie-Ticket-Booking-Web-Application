@@ -98,3 +98,19 @@ test('films picked for a customer appear only when there are some', async () => 
   await screen.findByText('No movies have been added yet.');
   expect(screen.queryByRole('region', { name: 'Picked for you' })).not.toBeInTheDocument();
 });
+
+test('the next film is the earliest paid one, and leads to its ticket', async () => {
+  clerk.state.signedIn = true;
+  let bookings = [booking, { ...booking, id: 'b2', movieTitle: 'Salt Road', status: 'confirmed' }, { ...booking, id: 'b3', movieTitle: 'Later', status: 'confirmed' }];
+  mockApi((url) => ({ '/me': { id: 'u1', role: 'user' }, '/bookings': list(bookings) })[url.pathname] ?? list([]));
+  open('/');
+  const section = await screen.findByRole('region', { name: 'Your next film' });
+  expect(within(section).getByRole('heading', { name: 'Your next film: Salt Road' })).toBeInTheDocument();
+  expect(within(section).getByRole('link', { name: 'Show ticket' })).toHaveAttribute('href', '/bookings/b2');
+  expect(screen.getByRole('region', { name: 'Unfinished booking' })).toBeInTheDocument();
+  cleanup();
+  bookings = [];
+  open('/');
+  await screen.findByText('No movies have been added yet.');
+  expect(screen.queryByRole('region', { name: 'Your next film' })).not.toBeInTheDocument();
+});

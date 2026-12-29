@@ -1,0 +1,25 @@
+import { formatShowDay, formatShowTime } from '../../lib/format.js';
+import { seatName } from '../seats/categories.js';
+import Button from '../ui/Button.jsx';
+
+// The ticket a customer needs next, so it is one tap away at the cinema.
+export default function NextFilm({ booking }) {
+  return (
+    <section aria-label="Your next film" className="mx-auto mt-10 max-w-7xl px-4 sm:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 rounded-xl bg-midnight p-5">
+        <div>
+          <h2 className="text-3xl">Your next film: {booking.movieTitle}</h2>
+          <p className="mt-1">
+            {formatShowDay(booking.startsAt)}, {formatShowTime(booking.startsAt)}, {booking.cinemaName}, {booking.screenName}
+          </p>
+          <p className="text-haze">
+            {booking.seats.length === 1 ? 'Seat' : 'Seats'} {booking.seats.map(seatName).join(', ')}
+          </p>
+        </div>
+        <Button variant="secondary" to={`/bookings/${booking.id}`}>
+          Show ticket
+        </Button>
+      </div>
+    </section>
+  );
+}

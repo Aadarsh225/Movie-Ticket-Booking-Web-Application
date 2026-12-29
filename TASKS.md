@@ -172,7 +172,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T143** Warning before the showtimes run out. *Check: a week ahead; cancelled showtimes do not count.*
 - [x] **T144** Refunds that have not gone through. *Check: named on the overview; gone once the refund is done.*
 - [x] **T145** Phone number of a cinema. *Check: optional; a text that is not a number is refused.*
-- [ ] **T146** The customer's next film on the home page. *Check: only paid tickets for shows to come; the earliest one.*
+- [x] **T146** The customer's next film on the home page. *Check: only paid tickets for shows to come; the earliest one.*
 - [ ] **T147** Door list of a showtime. *Check: only paid seats, in order of the hall; prints without the menus.*
 
 ## Phase 12: Testing and security
