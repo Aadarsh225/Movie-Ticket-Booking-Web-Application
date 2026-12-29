@@ -1,5 +1,6 @@
 import { HttpError } from '../errors.js';
 
+export const CHECK_VIOLATION = '23514';
 export const UNIQUE_VIOLATION = '23505';
 export const FOREIGN_KEY_VIOLATIONS = ['23503', '23001'];
 export const EXCLUSION_VIOLATION = '23P01';

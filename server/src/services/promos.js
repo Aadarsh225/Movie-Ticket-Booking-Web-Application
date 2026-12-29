@@ -1,5 +1,5 @@
 import { and, count, desc, eq, gte, isNull, lte, or, sql } from 'drizzle-orm';
-import { FOREIGN_KEY_VIOLATIONS, refuse, UNIQUE_VIOLATION } from '../db/errors.js';
+import { CHECK_VIOLATION, FOREIGN_KEY_VIOLATIONS, refuse, UNIQUE_VIOLATION } from '../db/errors.js';
 import { bookings, promoCodes } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import { formatPrice } from '../money.js';
@@ -57,7 +57,8 @@ export async function removePromo(db, id) {
 }
 
 export async function updatePromo(db, id, values) {
-  const [promo] = await db.update(promoCodes).set(values).where(eq(promoCodes.id, id)).returning();
+  const change = db.update(promoCodes).set(values).where(eq(promoCodes.id, id)).returning();
+  const [promo] = await refuse(CHECK_VIOLATION, change, 409, 'PROMO_DAYS', 'The last day cannot be before the first day.');
   if (!promo) throw notFound();
   return promo;
 }

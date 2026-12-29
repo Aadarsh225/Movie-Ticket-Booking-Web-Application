@@ -18,7 +18,7 @@ const createBody = z.strictObject({
   isPublic: z.boolean().default(false),
 }).refine(({ firstDay, lastDay }) => !firstDay || !lastDay || firstDay <= lastDay, { path: ['lastDay'], message: 'The last day cannot be before the first day' });
 
-// The discount and limits never change later, so a booking always matches the code it used.
+// Only the last day can move. The discount and limits never change later, so a booking always matches the code it used.
 export function adminPromosRouter({ db }) {
   const router = Router();
 
@@ -30,7 +30,7 @@ export function adminPromosRouter({ db }) {
     res.status(201).json(await createPromo(db, req.valid.body));
   });
 
-  router.patch('/:id', validate({ params: idParams, body: patchOf(z.strictObject({ isActive: z.boolean(), isPublic: z.boolean() })) }), async (req, res) => {
+  router.patch('/:id', validate({ params: idParams, body: patchOf(z.strictObject({ isActive: z.boolean(), isPublic: z.boolean(), lastDay: z.iso.date().nullable() })) }), async (req, res) => {
     res.json(await updatePromo(db, req.valid.params.id, req.valid.body));
   });
 

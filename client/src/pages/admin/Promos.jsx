@@ -47,6 +47,27 @@ function PromoForm({ onSaved }) {
   );
 }
 
+function LastDayForm({ promo, onSaved }) {
+  const { busy, error, submit } = useSubmit();
+  const today = indianDate(new Date());
+
+  async function save(event) {
+    event.preventDefault();
+    const lastDay = new FormData(event.currentTarget).get('lastDay') || null;
+    if (await submit(() => api.patch(`/admin/promos/${promo.id}`, { lastDay }))) onSaved(lastDay ? `${promo.code} works until ${formatReleaseDate(lastDay)}.` : `${promo.code} has no end.`);
+  }
+
+  return (
+    <form onSubmit={save} className="space-y-4">
+      <p>Bookings that already have the discount keep it.</p>
+      <Input label="Last day" name="lastDay" type="date" min={promo.firstDay > today ? promo.firstDay : today} defaultValue={promo.lastDay ?? ''} hint="Leave empty for no end" error={error?.message} />
+      <Button type="submit" loading={busy}>
+        Save last day
+      </Button>
+    </form>
+  );
+}
+
 function stateOf({ isActive, firstDay, lastDay, maxUses, uses }) {
   if (!isActive) return 'Off';
   const today = indianDate(new Date());
@@ -73,11 +94,13 @@ export default function Promos() {
   const [adding, setAdding] = useState(false);
   const [chosen, setChosen] = useState(null);
   const [deleting, setDeleting] = useState(null);
+  const [moving, setMoving] = useState(null);
 
   const asked = chosen && { ...changes[chosen.change](chosen.promo), code: chosen.promo.code, id: chosen.promo.id };
 
   function finish(message) {
     setAdding(false);
+    setMoving(null);
     notify(message);
     promos.reload();
   }
@@ -118,6 +141,9 @@ export default function Promos() {
                           </Button>
                         );
                       })}
+                      <Button variant="secondary" className="whitespace-nowrap" aria-label={`Change last day of ${promo.code}`} onClick={() => setMoving(promo)}>
+                        Change last day
+                      </Button>
                       {promo.uses === 0 && (
                         <Button variant="secondary" aria-label={`Delete ${promo.code}`} onClick={() => setDeleting(promo)}>
                           Delete
@@ -133,6 +159,9 @@ export default function Promos() {
       </Loaded>
       <Modal open={adding} title="Add promo code" onClose={() => setAdding(false)}>
         <PromoForm onSaved={finish} />
+      </Modal>
+      <Modal open={Boolean(moving)} title={`Change last day of ${moving?.code}`} onClose={() => setMoving(null)}>
+        {moving && <LastDayForm promo={moving} onSaved={finish} />}
       </Modal>
       <ConfirmDialog
         open={Boolean(deleting)}

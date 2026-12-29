@@ -235,3 +235,17 @@ test('only a code that no booking refers to can be deleted', async () => {
   expect((await send('get', '/promos')).body.items.map((item) => item.code)).toEqual(['SAVE20']);
   await request(app).delete(`/api/admin/promos/${used.id}`).set(as('asha')).expect(403);
 });
+
+test('the last day of a code can move, but never before its first day', async () => {
+  const [yesterday, tomorrow] = [indianDate(inHours(-24)), indianDate(inHours(24))];
+  const { body: code } = await promo({ lastDay: yesterday }).expect(201);
+  const id = await book();
+  await apply(id, 'SAVE20').expect(400);
+  await send('patch', `/promos/${code.id}`, { lastDay: tomorrow }).expect(200);
+  await apply(id, 'SAVE20').expect(200);
+  expect((await send('patch', `/promos/${code.id}`, { lastDay: null }).expect(200)).body.lastDay).toBeNull();
+  const { body: later } = await promo({ code: 'LATER', firstDay: tomorrow }).expect(201);
+  expect(codeOf(await send('patch', `/promos/${later.id}`, { lastDay: indianDate() }).expect(409))).toBe('PROMO_DAYS');
+  await send('patch', `/promos/${later.id}`, { lastDay: 'soon' }).expect(400);
+  await send('patch', `/promos/${later.id}`, { percentOff: 50 }).expect(400);
+});
