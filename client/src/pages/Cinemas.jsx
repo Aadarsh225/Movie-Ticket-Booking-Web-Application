@@ -3,6 +3,7 @@ import Select from '../components/ui/Select.jsx';
 import Skeleton from '../components/ui/Skeleton.jsx';
 import { EmptyState, ErrorState } from '../components/ui/StateMessage.jsx';
 import { facilities } from '../lib/facilities.js';
+import { formatShowDay, formatShowTime } from '../lib/format.js';
 import { useApi } from '../lib/useApi.js';
 import { cityOptions, useCity } from '../lib/useCity.js';
 import { favouritesFirst, useFavourites } from '../lib/useFavourites.js';
@@ -40,6 +41,11 @@ function CinemaList({ cinemas }) {
               {cinema.address}, {cinema.city}
             </p>
             <p className="mt-2">{cinema.films > 0 ? `${cinema.films} ${cinema.films === 1 ? 'film' : 'films'} showing` : 'No showtimes yet'}</p>
+            {cinema.nextShowAt && (
+              <p className="text-haze">
+                Next show {formatShowDay(cinema.nextShowAt)}, {formatShowTime(cinema.nextShowAt)}
+              </p>
+            )}
             {cinema.facilities.length > 0 && <p className="mt-2 text-sm">{cinema.facilities.map((name) => facilities[name]).join(', ')}</p>}
           </li>
         ))}

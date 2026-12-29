@@ -1,15 +1,15 @@
-import { and, asc, countDistinct, eq, sql } from 'drizzle-orm';
+import { and, asc, countDistinct, eq, min, sql } from 'drizzle-orm';
 import { cinemas, shows } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import { bookable, listCinemaShows, selectShows } from './shows.js';
 
 const details = { id: cinemas.id, name: cinemas.name, city: cinemas.city, address: cinemas.address, facilities: cinemas.facilities, phone: cinemas.phone, notice: cinemas.notice };
 
-// With the number of different films that can be booked there.
+// With the number of different films that can be booked there and the start of the next show.
 export function listCinemas(db) {
-  const playing = selectShows(db, { cinemaId: cinemas.id, films: countDistinct(shows.movieId).as('films') }).where(bookable()).groupBy(cinemas.id).as('playing');
+  const playing = selectShows(db, { cinemaId: cinemas.id, films: countDistinct(shows.movieId).as('films'), next: min(shows.startsAt).as('next') }).where(bookable()).groupBy(cinemas.id).as('playing');
   return db
-    .select({ ...details, films: sql`coalesce(${playing.films}, 0)`.mapWith(Number) })
+    .select({ ...details, films: sql`coalesce(${playing.films}, 0)`.mapWith(Number), nextShowAt: playing.next })
     .from(cinemas)
     .leftJoin(playing, eq(playing.cinemaId, cinemas.id))
     .where(eq(cinemas.isActive, true))

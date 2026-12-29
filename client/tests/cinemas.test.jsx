@@ -152,9 +152,11 @@ test('the showtimes of a cinema are narrowed like those of a film', async () => 
 });
 
 test('each cinema says how many films it shows', async () => {
-  mockApi(() => ({ items: [{ ...regal, films: 1 }, { ...palace, films: 12 }, { ...palace, id: 'k3', name: 'Quiet', films: 0 }] }));
+  mockApi(() => ({ items: [{ ...regal, films: 1, nextShowAt: show.startsAt }, { ...palace, films: 12 }, { ...palace, id: 'k3', name: 'Quiet', films: 0 }] }));
   open('/cinemas');
   expect(await screen.findByText('1 film showing')).toBeInTheDocument();
+  expect(screen.getByText('Next show Sun, 10 Jan, 6:30 pm')).toBeInTheDocument();
+  expect(screen.getAllByText(/^Next show/)).toHaveLength(1);
   expect(screen.getByText('12 films showing')).toBeInTheDocument();
   expect(screen.getByText('No showtimes yet')).toBeInTheDocument();
 });
