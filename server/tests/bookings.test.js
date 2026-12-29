@@ -53,7 +53,7 @@ test("another customer's booking cannot be seen or cancelled", async () => {
   await request(app).get(`/api/bookings/${booking.id}`).expect(401);
 });
 
-test('upcoming and past bookings are separated and none is lost', async () => {
+test('upcoming, past and cancelled bookings are separated and none is lost', async () => {
   const at = { startsAt: past.startsAt };
   await make.booking(asha, future, { reference: 'CONFIRMED', status: 'confirmed', confirmedAt: new Date() });
   await make.booking(asha, future, { reference: 'WAITING' });
@@ -63,9 +63,10 @@ test('upcoming and past bookings are separated and none is lost', async () => {
 
   const list = async (when) => (await get(`?when=${when}`).expect(200)).body.items;
   expect((await list('upcoming')).map((item) => item.reference).sort()).toEqual(['CONFIRMED', 'WAITING']);
-  const older = await list('past');
-  expect(older.map((item) => item.reference).sort()).toEqual(['CANCELLED', 'TIMEDOUT', 'WATCHED']);
-  expect(older.find((item) => item.reference === 'TIMEDOUT')).toMatchObject({ status: 'expired', secondsLeft: 0 });
+  expect((await list('past')).map((item) => item.reference)).toEqual(['WATCHED']);
+  const dropped = await list('cancelled');
+  expect(dropped.map((item) => item.reference).sort()).toEqual(['CANCELLED', 'TIMEDOUT']);
+  expect(dropped.find((item) => item.reference === 'TIMEDOUT')).toMatchObject({ status: 'expired', secondsLeft: 0 });
 });
 
 test('cancelling an unpaid booking frees its seats and can be repeated', async () => {
@@ -111,7 +112,7 @@ test('bookings are found by film, cinema, place or reference, and only among the
   const find = async (q, when = 'upcoming') => (await get(`?when=${when}&q=${encodeURIComponent(q)}`).expect(200)).body.items.map((item) => item.reference);
   for (const q of ['100%', 'galaxy', 'PURI', 'aaaa']) expect(await find(q)).toEqual(['AAAA2222']);
   expect(await find('night')).toEqual(['BBBB3333']);
-  expect(await find('night', 'past')).toEqual(['CCCC4444']);
+  expect(await find('night', 'cancelled')).toEqual(['CCCC4444']);
   expect(await find('_')).toEqual([]);
   await get(`?q=${'x'.repeat(101)}`).expect(400);
 });

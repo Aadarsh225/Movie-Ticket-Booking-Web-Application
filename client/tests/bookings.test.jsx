@@ -19,7 +19,7 @@ test('upcoming and past bookings are shown separately and link to their details'
   const row = (await screen.findByRole('link', { name: 'Night Train' })).closest('li');
   expect(within(row).getByText('Waiting for payment')).toBeInTheDocument();
   expect(within(row).getByText('2 seats, ₹500.50')).toBeInTheDocument();
-  await userEvent.click(screen.getByRole('button', { name: 'Past and cancelled' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Past' }));
   expect(await screen.findByRole('link', { name: 'Old Film' })).toHaveAttribute('href', '/bookings/b0');
   expect(screen.queryByRole('link', { name: 'Night Train' })).not.toBeInTheDocument();
   expect(router.state.location.search).toBe('?when=past');
@@ -36,7 +36,7 @@ test('an empty list suggests films, and a failure offers a retry', async () => {
   mockBookings((query) => (query.get('when') === 'past' ? Promise.reject(httpError(500, 'X', 'Broken')) : list([])));
   open('/bookings');
   expect(await screen.findByRole('heading', { name: 'No upcoming bookings' })).toBeInTheDocument();
-  await userEvent.click(screen.getByRole('button', { name: 'Past and cancelled' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Past' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('Broken');
 });
 
@@ -50,9 +50,23 @@ test('a search is sent, survives the other tab and can be cleared', async () => 
   await userEvent.type(await screen.findByLabelText('Film, cinema or booking reference'), ' puri {Enter}');
   expect(await screen.findByRole('heading', { name: 'No booking matches this search' })).toBeInTheDocument();
   expect(seen.at(-1)).toEqual({ when: 'upcoming', q: 'puri', page: '1' });
-  await userEvent.click(screen.getByRole('button', { name: 'Past and cancelled' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Past' }));
   expect(router.state.location.search).toBe('?when=past&q=puri');
   await userEvent.click(await screen.findByRole('button', { name: 'Clear the search' }));
   expect(await screen.findByRole('link', { name: 'Night Train' })).toBeInTheDocument();
   expect(router.state.location.search).toBe('?when=past');
+});
+
+test('cancelled bookings have their own list, and an unknown one means upcoming', async () => {
+  const seen = [];
+  mockBookings((query) => {
+    seen.push(query.get('when'));
+    return list([]);
+  });
+  const router = open('/bookings?when=toString');
+  expect(await screen.findByRole('heading', { name: 'No upcoming bookings' })).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Cancelled or expired' }));
+  expect(await screen.findByRole('heading', { name: 'No cancelled bookings' })).toBeInTheDocument();
+  expect(router.state.location.search).toBe('?when=cancelled');
+  expect(seen).toEqual(['upcoming', 'cancelled']);
 });

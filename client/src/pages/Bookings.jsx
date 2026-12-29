@@ -12,8 +12,15 @@ import { useListParams } from '../lib/useListParams.js';
 
 const tabs = [
   ['upcoming', 'Upcoming'],
-  ['past', 'Past and cancelled'],
+  ['past', 'Past'],
+  ['cancelled', 'Cancelled or expired'],
 ];
+
+const nothing = {
+  upcoming: ['No upcoming bookings', 'Choose a film and your tickets will appear here.'],
+  past: ['No past bookings', 'Films you have seen will appear here.'],
+  cancelled: ['No cancelled bookings', 'Bookings that you cancel or do not pay for in time will appear here.'],
+};
 
 function BookingRow({ booking }) {
   return (
@@ -46,7 +53,7 @@ function BookingRow({ booking }) {
 export default function Bookings() {
   const { values, page, change, goTo } = useListParams(['when', 'q']);
   const { q } = values;
-  const when = values.when === 'past' ? 'past' : 'upcoming';
+  const when = Object.hasOwn(nothing, values.when) ? values.when : 'upcoming';
   const { data, error, loading, reload } = useApi(`/bookings?${new URLSearchParams({ when, ...(q && { q }), page })}`);
 
   return (
@@ -56,7 +63,7 @@ export default function Bookings() {
       <Link to="/films-seen" className="mt-2 inline-flex min-h-11 items-center font-semibold text-marquee underline underline-offset-4">
         Films you have seen
       </Link>
-      <div role="group" aria-label="Which bookings to show" className="mt-6 flex gap-2">
+      <div role="group" aria-label="Which bookings to show" className="mt-6 flex flex-wrap gap-2">
         {tabs.map(([value, label]) => (
           <button
             key={value}
@@ -80,17 +87,14 @@ export default function Bookings() {
         )}
         {error && <ErrorState message={error.message} onRetry={reload} />}
         {data?.items.length === 0 && q && (
-          <EmptyState title="No booking matches this search" message={when === 'upcoming' ? 'Films you have seen and cancelled bookings are under “Past and cancelled”.' : 'Tickets for shows to come are under “Upcoming”.'}>
+          <EmptyState title="No booking matches this search" message="Only the bookings chosen above were searched. Try the other two as well.">
             <Button variant="secondary" onClick={() => change({ q: '' })}>
               Clear the search
             </Button>
           </EmptyState>
         )}
         {data?.items.length === 0 && !q && (
-          <EmptyState
-            title={when === 'upcoming' ? 'No upcoming bookings' : 'No past bookings'}
-            message={when === 'upcoming' ? 'Choose a film and your tickets will appear here.' : 'Films you have seen and cancelled bookings will appear here.'}
-          >
+          <EmptyState title={nothing[when][0]} message={nothing[when][1]}>
             <Button to="/movies?section=now-showing">See what is showing</Button>
           </EmptyState>
         )}
