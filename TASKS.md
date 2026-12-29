@@ -182,7 +182,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T153** Films showing in a city. *Check: only open cinemas and shows to come; together with a day.*
 - [x] **T154** Films without showtimes for staff. *Check: hidden films are listed apart; cancelled showtimes do not count.*
 - [x] **T155** Showtimes of one film for staff. *Check: led to from the list of movies; together with the other filters.*
-- [ ] **T156** All reviews for staff. *Check: reported ones first to see; those without a reply can be listed and answered.*
+- [x] **T156** All reviews for staff. *Check: reported ones first to see; those without a reply can be listed and answered.*
 - [ ] **T157** The cinema's phone number and message on the ticket. *Check: only on paid tickets; the message only before the show.*
 
 ## Phase 12: Testing and security

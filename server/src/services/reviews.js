@@ -1,4 +1,4 @@
-import { and, asc, count, countDistinct, desc, eq, lte, sql } from 'drizzle-orm';
+import { and, asc, count, countDistinct, desc, eq, gt, isNull, lte, ne, sql } from 'drizzle-orm';
 import { FOREIGN_KEY_VIOLATIONS, refuse } from '../db/errors.js';
 import { bookings, movies, reviewReports, reviews, reviewVotes, shows, users } from '../db/schema.js';
 import { HttpError } from '../errors.js';
@@ -118,28 +118,33 @@ export async function reportReview(db, user, id, reason) {
   await judge(db, user, id, save);
 }
 
-// Reviews that customers reported, the most reported first.
-export async function listReported(db, { page, limit }) {
+// 'reported' has only those that customers reported, the most reported first. 'unanswered' has those with a text and no reply.
+export async function listForStaff(db, { show, page, limit }) {
+  const where = show === 'unanswered' ? and(isNull(reviews.reply), ne(reviews.text, '')) : undefined;
+  const reports = count(reviewReports.userId);
   const [items, [{ total }]] = await Promise.all([
     db
       .select({
         id: reviews.id,
         rating: reviews.rating,
         text: reviews.text,
+        reply: reviews.reply,
         createdAt: reviews.createdAt,
         movie: { id: movies.id, title: movies.title },
         user: { id: users.id, name: users.name },
-        reasons: sql`json_agg(${reviewReports.reason} order by ${reviewReports.reason})`,
+        reasons: sql`coalesce(json_agg(${reviewReports.reason} order by ${reviewReports.reason}) filter (where ${reviewReports.reason} is not null), '[]')`,
       })
-      .from(reviewReports)
-      .innerJoin(reviews, eq(reviews.id, reviewReports.reviewId))
+      .from(reviews)
       .innerJoin(movies, eq(movies.id, reviews.movieId))
       .innerJoin(users, eq(users.id, reviews.userId))
+      .leftJoin(reviewReports, eq(reviewReports.reviewId, reviews.id))
+      .where(where)
       .groupBy(reviews.id, movies.id, users.id)
-      .orderBy(desc(count()), desc(reviews.createdAt), reviews.id)
+      .having(show === 'reported' ? gt(reports, 0) : undefined)
+      .orderBy(...(show === 'reported' ? [desc(reports)] : []), desc(reviews.createdAt), reviews.id)
       .limit(limit)
       .offset((page - 1) * limit),
-    db.select({ total: countDistinct(reviewReports.reviewId) }).from(reviewReports),
+    show === 'reported' ? db.select({ total: countDistinct(reviewReports.reviewId) }).from(reviewReports) : db.select({ total: count() }).from(reviews).where(where),
   ]);
   return { items, page, pages: Math.ceil(total / limit), total };
 }

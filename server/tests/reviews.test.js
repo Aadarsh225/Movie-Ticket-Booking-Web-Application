@@ -227,3 +227,25 @@ test('reviews with a chosen number of stars have their own pages, and the totals
   expect(await list('?rating=1')).toMatchObject({ items: [], pages: 0, total: 12 });
   await request(app).get(`/api/movies/${movie.id}/reviews?rating=6`).expect(400);
 });
+
+test('staff see all reviews, newest first, and those that still need a reply', async () => {
+  await viewer('asha');
+  await viewer('ravi', 'Ravi Das');
+  await viewer('kiran', 'Kiran');
+  await review('asha', { rating: 4, text: 'Lovely' });
+  await review('ravi', { rating: 2, text: 'Too loud' });
+  await review('kiran', { rating: 5, text: '' });
+  const seen = async (show) => {
+    const { body } = await send('get', `/reviews?show=${show}`).expect(200);
+    expect(body.total).toBe(body.items.length);
+    return body.items.map(({ user, reply, reasons }) => [user.name, reply, reasons]);
+  };
+  expect(await seen('all')).toEqual([['Kiran', null, []], ['Ravi Das', null, []], ['Asha Rao', null, []]]);
+  expect(await seen('reported')).toEqual([]);
+  const loud = (await list()).items.find((item) => item.text === 'Too loud');
+  await send('put', `/reviews/${loud.id}/reply`, { text: 'We turned it down' }).expect(200);
+  // Stars alone need no reply.
+  expect(await seen('unanswered')).toEqual([['Asha Rao', null, []]]);
+  expect((await seen('all'))[1]).toEqual(['Ravi Das', 'We turned it down', []]);
+  await send('get', '/reviews?show=some').expect(400);
+});

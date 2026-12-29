@@ -1,16 +1,15 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { validate } from '../../middleware/validate.js';
-import { keepReview, listReported, removeReview, replyToReview } from '../../services/reviews.js';
+import { keepReview, listForStaff, removeReview, replyToReview } from '../../services/reviews.js';
 import { idParams } from '../movies.js';
 import { pageQuery } from './schemas.js';
 
 export function adminReviewsRouter({ db }) {
   const router = Router();
 
-  // Only those that customers reported; all the others are on the pages of the films.
-  router.get('/', validate({ query: z.strictObject(pageQuery) }), async (req, res) => {
-    res.json(await listReported(db, req.valid.query));
+  router.get('/', validate({ query: z.strictObject({ show: z.enum(['reported', 'all', 'unanswered']).default('reported'), ...pageQuery }) }), async (req, res) => {
+    res.json(await listForStaff(db, req.valid.query));
   });
 
   router.post('/:id/keep', validate({ params: idParams }), async (req, res) => {

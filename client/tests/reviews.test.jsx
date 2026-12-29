@@ -227,3 +227,24 @@ test('reviews are narrowed to a number of stars, and none is explained', async (
   await userEvent.selectOptions(field, '4 stars (2)');
   expect(await screen.findByText('Ravi')).toBeInTheDocument();
 });
+
+test('staff list reviews without a reply and answer one', async () => {
+  clerk.state.signedIn = true;
+  const one = { ...review, reply: null, movie: { id: 'm1', title: 'Night Train' }, user: { id: 'u2', name: 'Asha Rao' }, reasons: [] };
+  let items = [one];
+  const get = mockAdminApi((url) => page(url.searchParams.get('show') === 'unanswered' ? items : []));
+  const put = vi.spyOn(api, 'put').mockImplementation(async () => {
+    items = [];
+    return { data: { id: one.id, reply: 'Thank you' } };
+  });
+  open('/admin/reviews');
+  await userEvent.selectOptions(await screen.findByLabelText('Show'), 'Without a reply');
+  await userEvent.click(await screen.findByRole('button', { name: 'Reply to the review by Asha Rao' }));
+  expect(get.mock.calls.map(([url]) => url)).toContain('/admin/reviews?show=unanswered&page=1');
+  expect(screen.queryByRole('button', { name: /^Keep/ })).not.toBeInTheDocument();
+  const dialog = within(screen.getByRole('dialog', { name: 'Reply to the review by Asha Rao' }));
+  await userEvent.type(dialog.getByLabelText('Reply'), 'Thank you');
+  await userEvent.click(dialog.getByRole('button', { name: 'Save reply' }));
+  expect(put).toHaveBeenCalledWith('/admin/reviews/r1/reply', { text: 'Thank you' });
+  expect(await screen.findByText('Every review with a text has a reply.')).toBeInTheDocument();
+});
