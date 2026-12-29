@@ -5,6 +5,7 @@ import Table from '../../components/admin/Table.jsx';
 import Diet from '../../components/bookings/Diet.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Checkbox from '../../components/ui/Checkbox.jsx';
+import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import Input from '../../components/ui/Input.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import Select from '../../components/ui/Select.jsx';
@@ -56,10 +57,11 @@ export default function Snacks() {
   const notify = useToast();
   // The snack in the form; an empty one is new.
   const [chosen, setChosen] = useState(null);
+  const [deleting, setDeleting] = useState(null);
 
-  function finish(saved) {
+  function finish(message) {
     setChosen(null);
-    notify(`${saved.name} was saved.`);
+    notify(message);
     snacks.reload();
   }
 
@@ -84,9 +86,16 @@ export default function Snacks() {
                   <td>{snack.sold}</td>
                   <td>{formatPrice(snack.income)}</td>
                   <td>
-                    <Button variant="secondary" aria-label={`Edit ${snack.name}`} onClick={() => setChosen(snack)}>
-                      Edit
-                    </Button>
+                    <div className="flex gap-2">
+                      <Button variant="secondary" aria-label={`Edit ${snack.name}`} onClick={() => setChosen(snack)}>
+                        Edit
+                      </Button>
+                      {snack.sold === 0 && (
+                        <Button variant="secondary" aria-label={`Delete ${snack.name}`} onClick={() => setDeleting(snack)}>
+                          Delete
+                        </Button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -95,8 +104,17 @@ export default function Snacks() {
         }
       </Loaded>
       <Modal open={Boolean(chosen)} title={chosen?.id ? 'Edit snack' : 'Add snack'} onClose={() => setChosen(null)}>
-        {chosen && <SnackForm snack={chosen} onSaved={finish} />}
+        {chosen && <SnackForm snack={chosen} onSaved={({ name }) => finish(`${name} was saved.`)} />}
       </Modal>
+      <ConfirmDialog
+        open={Boolean(deleting)}
+        title={`Delete ${deleting?.name}?`}
+        message="It disappears from this list and from the menu."
+        confirmLabel="Delete snack"
+        send={() => api.delete(`/admin/snacks/${deleting.id}`)}
+        onClose={() => setDeleting(null)}
+        onDone={() => finish(`${deleting.name} was deleted.`)}
+      />
     </AdminPage>
   );
 }

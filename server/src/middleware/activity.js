@@ -28,6 +28,7 @@ export const actions = {
   'POST /bookings/:id/give-snacks': 'Handed over snacks',
   'POST /snacks': 'Added a snack',
   'PATCH /snacks/:id': 'Changed a snack',
+  'DELETE /snacks/:id': 'Deleted a snack',
   'POST /promos': 'Added a promo code',
   'PATCH /promos/:id': 'Changed a promo code',
   'DELETE /promos/:id': 'Deleted a promo code',

@@ -99,3 +99,18 @@ test('allergens are part of the name of a snack, but only when they are stated',
   expect(await screen.findByRole('combobox', { name: 'Samosa, ₹150 Vegetarian Allergens: gluten, nuts' })).toBeInTheDocument();
   expect(screen.getByRole('combobox', { name: 'Popcorn, ₹150' })).toBeInTheDocument();
 });
+
+test('a snack that was not sold can be deleted, and a refusal is explained', async () => {
+  mockAdminApi(() => ({ items: [popcorn, { ...popcorn, id: 'n2', name: 'Typo', sold: 0, income: 0 }] }));
+  const remove = vi.spyOn(api, 'delete').mockRejectedValueOnce(httpError(409, 'SNACK_IN_USE', 'A booking has this snack.'));
+  open('/admin/snacks');
+  await userEvent.click(await screen.findByRole('button', { name: 'Delete Typo' }));
+  expect(screen.queryByRole('button', { name: 'Delete Popcorn' })).not.toBeInTheDocument();
+  const dialog = within(screen.getByRole('dialog', { name: 'Delete Typo?' }));
+  await userEvent.click(dialog.getByRole('button', { name: 'Delete snack' }));
+  expect(await dialog.findByRole('alert')).toHaveTextContent('A booking has this snack.');
+  remove.mockResolvedValue({ data: { result: 'deleted' } });
+  await userEvent.click(dialog.getByRole('button', { name: 'Delete snack' }));
+  expect(remove).toHaveBeenLastCalledWith('/admin/snacks/n2');
+  expect(await screen.findByText('Typo was deleted.')).toBeInTheDocument();
+});

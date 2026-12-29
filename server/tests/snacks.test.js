@@ -164,3 +164,12 @@ test('customers see the allergens that staff stated, and none are claimed otherw
   expect((await stated())[1]).toEqual(['Popcorn', null]);
   await send('patch', `/snacks/${popcorn.id}`, { allergens: 'x'.repeat(121) }).expect(400);
 });
+
+test('only a snack that no booking refers to can be deleted', async () => {
+  await choose([of(popcorn, 1)]).expect(200);
+  await send('delete', `/snacks/${cola.id}`).expect(200);
+  await send('delete', `/snacks/${cola.id}`).expect(404);
+  expect(codeOf(await send('delete', `/snacks/${popcorn.id}`).expect(409))).toBe('SNACK_IN_USE');
+  expect((await send('get', '/snacks')).body.items.map((snack) => snack.name)).toEqual(['Popcorn']);
+  await request(app).delete(`/api/admin/snacks/${popcorn.id}`).set(as('asha')).expect(403);
+});
