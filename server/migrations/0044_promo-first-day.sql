@@ -1,0 +1,2 @@
+ALTER TABLE "promo_codes" ADD COLUMN "first_day" date;--> statement-breakpoint
+ALTER TABLE "promo_codes" ADD CONSTRAINT "promo_codes_days_ordered" CHECK ("promo_codes"."first_day" <= "promo_codes"."last_day");

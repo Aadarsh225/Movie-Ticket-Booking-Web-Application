@@ -20,7 +20,7 @@ function PromoForm({ onSaved }) {
   async function save(event) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const values = { code: data.get('code'), percentOff: Number(data.get('percentOff')), lastDay: data.get('lastDay') || null, maxUses: Number(data.get('maxUses')) || null, minSpend: Math.round(Number(data.get('minSpend')) * 100) || null, firstBooking: data.has('firstBooking'), isPublic: data.has('isPublic') };
+    const values = { code: data.get('code'), percentOff: Number(data.get('percentOff')), firstDay: data.get('firstDay') || null, lastDay: data.get('lastDay') || null, maxUses: Number(data.get('maxUses')) || null, minSpend: Math.round(Number(data.get('minSpend')) * 100) || null, firstBooking: data.has('firstBooking'), isPublic: data.has('isPublic') };
     const promo = await submit(() => api.post('/admin/promos', values));
     if (promo) onSaved(`${promo.code} was added.`);
   }
@@ -29,6 +29,7 @@ function PromoForm({ onSaved }) {
     <form onSubmit={save} className="space-y-4">
       <Input label="Code" required minLength={3} maxLength={20} autoComplete="off" hint="Letters and numbers, such as DIWALI20" {...field('code')} />
       <Input label="Percent off" type="number" required min={1} max={90} {...field('percentOff')} />
+      <Input label="First day" type="date" min={indianDate(new Date())} hint="Leave empty to start at once" {...field('firstDay')} />
       <Input label="Last day" type="date" min={indianDate(new Date())} hint="Leave empty for no end" {...field('lastDay')} />
       <Input label="Number of bookings" type="number" min={1} hint="Leave empty for no limit" {...field('maxUses')} />
       <Input label="Minimum price in rupees" type="number" min={1} max={100000} step="0.01" hint="What the booking must cost before the discount. Leave empty for any price" {...field('minSpend')} />
@@ -46,9 +47,11 @@ function PromoForm({ onSaved }) {
   );
 }
 
-function stateOf({ isActive, lastDay, maxUses, uses }) {
+function stateOf({ isActive, firstDay, lastDay, maxUses, uses }) {
   if (!isActive) return 'Off';
-  if (lastDay && lastDay < indianDate(new Date())) return 'Ended';
+  const today = indianDate(new Date());
+  if (lastDay && lastDay < today) return 'Ended';
+  if (firstDay && firstDay > today) return 'Starts later';
   return maxUses && uses >= maxUses ? 'Used up' : 'Active';
 }
 
@@ -93,7 +96,10 @@ export default function Promos() {
                     {promo.percentOff}%{promo.minSpend && <span className="block text-sm text-haze">from {formatPrice(promo.minSpend)}</span>}
                     {promo.firstBooking && <span className="block text-sm text-haze">first booking</span>}
                   </td>
-                  <td className="whitespace-nowrap">{promo.lastDay ? formatReleaseDate(promo.lastDay) : 'No end'}</td>
+                  <td className="whitespace-nowrap">
+                    {promo.lastDay ? formatReleaseDate(promo.lastDay) : 'No end'}
+                    {promo.firstDay && <span className="block text-sm text-haze">from {formatReleaseDate(promo.firstDay)}</span>}
+                  </td>
                   <td>{promo.maxUses ? `${promo.uses} of ${promo.maxUses}` : promo.uses}</td>
                   <td className="whitespace-nowrap">
                     {formatPrice(promo.revenue)}

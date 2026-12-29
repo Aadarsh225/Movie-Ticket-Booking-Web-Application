@@ -37,6 +37,7 @@ export async function usablePromo(tx, booking, which) {
   // Customers using one code at the same moment take turns here, so the limit holds.
   const [promo] = await tx.select().from(promoCodes).where(which).for('update');
   if (!promo?.isActive || (promo.lastDay && promo.lastDay < indianDate())) throw new HttpError(400, 'PROMO_INVALID', 'This promo code is not valid.');
+  if (promo.firstDay && promo.firstDay > indianDate()) throw new HttpError(400, 'PROMO_NOT_STARTED', 'This promo code cannot be used yet.');
   // Includes every booking that can still be paid.
   const inUse = or(eq(bookings.status, 'confirmed'), and(inArray(bookings.status, ['pending', 'expired']), gt(bookings.expiresAt, new Date(Date.now() - LATE_GRACE))));
   if (promo.firstBooking) {

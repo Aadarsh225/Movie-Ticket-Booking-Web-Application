@@ -164,6 +164,8 @@ export const promoCodes = pgTable(
     id: id(),
     code: text().notNull().unique(),
     percentOff: integer().notNull(),
+    // The first Indian day it works; null means at once.
+    firstDay: date({ mode: 'string' }),
     // The last Indian day it works; null means no end.
     lastDay: date({ mode: 'string' }),
     // How many bookings may use it; null means no limit.
@@ -181,6 +183,7 @@ export const promoCodes = pgTable(
     check('promo_codes_format', sql`${table.code} ~ '^[A-Z0-9]{3,20}$'`),
     // Never the full price, because every booking needs a payment.
     check('promo_codes_percent_range', sql`${table.percentOff} between 1 and 90`),
+    check('promo_codes_days_ordered', sql`${table.firstDay} <= ${table.lastDay}`),
     check('promo_codes_uses_positive', sql`${table.maxUses} > 0`),
     check('promo_codes_spend_positive', sql`${table.minSpend} > 0`),
   ],

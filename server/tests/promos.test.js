@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeEach, expect, test } from 'vitest';
-import { bookings, payments } from '../src/db/schema.js';
+import { bookings, payments, promoCodes } from '../src/db/schema.js';
 import { indianDate } from '../src/time.js';
 import { factories, inHours } from './factories.js';
 import { adminClient, as, demoGateway, testApp } from './test-app.js';
@@ -207,4 +207,18 @@ test('a customer who paid without the code is no longer new, until that booking 
   expect(codeOf(await apply(next, 'SAVE20').expect(409))).toBe('PROMO_FIRST_BOOKING');
   await post(`/bookings/${paid}/cancel`, {}).expect(200);
   await apply(next, 'SAVE20').expect(200);
+});
+
+test('a code that starts later is refused and not offered until its first day', async () => {
+  const tomorrow = indianDate(inHours(24));
+  const offers = async () => (await request(app).get('/api/offers').expect(200)).body.items.map((offer) => offer.code);
+  await promo({ firstDay: tomorrow, lastDay: tomorrow, isPublic: true }).expect(201);
+  const id = await book();
+  expect(codeOf(await apply(id, 'SAVE20').expect(400))).toBe('PROMO_NOT_STARTED');
+  expect(await offers()).toEqual([]);
+  expect((await send('get', '/promos')).body.items).toMatchObject([{ firstDay: tomorrow }]);
+  await db.update(promoCodes).set({ firstDay: indianDate() });
+  await apply(id, 'SAVE20').expect(200);
+  expect(await offers()).toEqual(['SAVE20']);
+  await promo({ code: 'OTHER', firstDay: tomorrow, lastDay: indianDate() }).expect(400);
 });

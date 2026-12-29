@@ -31,7 +31,7 @@ test('a refused code is explained, and a good one lowers the price to pay', asyn
 
 test('administrators add codes and turn them off', async () => {
   const promo = { id: 'p1', code: 'SAVE20', percentOff: 20, lastDay: null, maxUses: 5, uses: 5, revenue: 160000, discount: 40000, isActive: true };
-  mockAdminApi(() => ({ items: [promo, { ...promo, id: 'p2', code: 'OLD', lastDay: '2020-01-01', maxUses: null, uses: 0, revenue: 0, discount: 0 }] }));
+  mockAdminApi(() => ({ items: [promo, { ...promo, id: 'p2', code: 'OLD', lastDay: '2020-01-01', maxUses: null, uses: 0, revenue: 0, discount: 0 }, { ...promo, id: 'p3', code: 'NEXT', firstDay: '2099-01-05', maxUses: null }] }));
   const post = vi.spyOn(api, 'post').mockResolvedValue({ data: promo });
   const patch = vi.spyOn(api, 'patch').mockResolvedValue({ data: { ...promo, isActive: false } });
   open('/admin/promos');
@@ -39,15 +39,17 @@ test('administrators add codes and turn them off', async () => {
   expect(screen.getByRole('row', { name: /SAVE20/ })).toHaveTextContent('₹1,600after ₹400 off');
   expect(screen.getByRole('row', { name: /OLD/ })).toHaveTextContent('₹0Ended');
   expect(within(screen.getByRole('row', { name: /OLD/ })).getByText('Ended')).toBeInTheDocument();
+  expect(screen.getByRole('row', { name: /NEXT/ })).toHaveTextContent(/No endfrom 5 January 2099.*Starts later/);
 
   await userEvent.click(screen.getByRole('button', { name: 'Add code' }));
   fireEvent.change(screen.getByLabelText('Code'), { target: { value: 'SAVE20' } });
   fireEvent.change(screen.getByLabelText('Percent off'), { target: { value: '20' } });
+  fireEvent.change(screen.getByLabelText('First day'), { target: { value: '2099-01-01' } });
   fireEvent.change(screen.getByLabelText('Minimum price in rupees'), { target: { value: '499.5' } });
   await userEvent.click(screen.getByLabelText("Only for a customer's first booking"));
   await userEvent.click(screen.getByLabelText('Show it to every visitor as an offer'));
   await userEvent.click(screen.getByRole('button', { name: 'Save code' }));
-  expect(post).toHaveBeenCalledWith('/admin/promos', { code: 'SAVE20', percentOff: 20, lastDay: null, maxUses: null, minSpend: 49950, firstBooking: true, isPublic: true });
+  expect(post).toHaveBeenCalledWith('/admin/promos', { code: 'SAVE20', percentOff: 20, firstDay: '2099-01-01', lastDay: null, maxUses: null, minSpend: 49950, firstBooking: true, isPublic: true });
 
   await userEvent.click(await screen.findByRole('button', { name: 'Turn off SAVE20' }));
   await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Turn off' }));

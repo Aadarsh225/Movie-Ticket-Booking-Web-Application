@@ -176,7 +176,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T147** Door list of a showtime. *Check: only paid seats, in order of the hall; prints without the menus.*
 - [x] **T148** Copy a screen. *Check: the new screen has the same seats; also from a screen with showtimes.*
 - [x] **T149** List only administrators or blocked customers. *Check: together with the search.*
-- [ ] **T150** Promo codes that start later. *Check: refused and not offered before the first day.*
+- [x] **T150** Promo codes that start later. *Check: refused and not offered before the first day.*
 - [ ] **T151** Allergens of snacks. *Check: part of the name of the choice; nothing is claimed when not stated.*
 - [ ] **T152** Films of the next seven days from the home page. *Check: Indian days; leads to the films of that day.*
 

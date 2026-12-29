@@ -309,6 +309,13 @@
       "when": 1798537044229,
       "tag": "0043_cinema-phone",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1798537599324,
+      "tag": "0044_promo-first-day",
+      "breakpoints": true
     }
   ]
 }

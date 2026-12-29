@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gte, isNull, or, sql } from 'drizzle-orm';
+import { and, count, desc, eq, gte, isNull, lte, or, sql } from 'drizzle-orm';
 import { refuse, UNIQUE_VIOLATION } from '../db/errors.js';
 import { bookings, promoCodes } from '../db/schema.js';
 import { HttpError } from '../errors.js';
@@ -26,7 +26,7 @@ export async function listOffers(db) {
   return db
     .select({ code: promoCodes.code, percentOff: promoCodes.percentOff, lastDay: promoCodes.lastDay, minSpend: promoCodes.minSpend, firstBooking: promoCodes.firstBooking })
     .from(promoCodes)
-    .where(and(promoCodes.isPublic, promoCodes.isActive, or(isNull(promoCodes.lastDay), gte(promoCodes.lastDay, indianDate())), or(isNull(promoCodes.maxUses), sql`${uses} < ${promoCodes.maxUses}`)))
+    .where(and(promoCodes.isPublic, promoCodes.isActive, or(isNull(promoCodes.firstDay), lte(promoCodes.firstDay, indianDate())), or(isNull(promoCodes.lastDay), gte(promoCodes.lastDay, indianDate())), or(isNull(promoCodes.maxUses), sql`${uses} < ${promoCodes.maxUses}`)))
     .orderBy(desc(promoCodes.percentOff), promoCodes.code);
 }
 
@@ -35,7 +35,7 @@ const sumOf = (column) => sql`coalesce(sum(${column}), 0)`.mapWith(Number);
 // With what the paid bookings of each code brought in and what the code cost.
 export async function listPromos(db) {
   return db
-    .select({ id: promoCodes.id, code: promoCodes.code, percentOff: promoCodes.percentOff, lastDay: promoCodes.lastDay, maxUses: promoCodes.maxUses, minSpend: promoCodes.minSpend, firstBooking: promoCodes.firstBooking, isActive: promoCodes.isActive, isPublic: promoCodes.isPublic, uses: count(bookings.id), revenue: sumOf(bookings.total), discount: sumOf(bookings.discount) })
+    .select({ id: promoCodes.id, code: promoCodes.code, percentOff: promoCodes.percentOff, firstDay: promoCodes.firstDay, lastDay: promoCodes.lastDay, maxUses: promoCodes.maxUses, minSpend: promoCodes.minSpend, firstBooking: promoCodes.firstBooking, isActive: promoCodes.isActive, isPublic: promoCodes.isPublic, uses: count(bookings.id), revenue: sumOf(bookings.total), discount: sumOf(bookings.discount) })
     .from(promoCodes)
     .leftJoin(bookings, and(eq(bookings.promoCodeId, promoCodes.id), eq(bookings.status, 'confirmed')))
     .groupBy(promoCodes.id)
