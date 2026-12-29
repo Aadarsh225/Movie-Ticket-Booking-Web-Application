@@ -3,7 +3,7 @@
 One task = one tested commit. A box is ticked only when the work is implemented and its check has been run.
 Design details are in [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
-**Current task:** T178 to T182, more features
+**Current task:** none, all tasks are done
 **Known errors:** none
 **Next step:** Razorpay can replace the demo gateway once its keys are available. Payments use a demo gateway because Razorpay keys are not available.
 
@@ -208,7 +208,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T179** Clear all chosen seats at once. *Check: the keyboard focus is not lost.*
 - [x] **T180** Narrow the showtimes of one cinema. *Check: time, language, format and free seats, as on the page of a film.*
 - [x] **T181** Quick dates for the report of seats sold. *Check: also the seven days to come.*
-- [ ] **T182** Changes by administrators on one day. *Check: Indian days; together with the search.*
+- [x] **T182** Changes by administrators on one day. *Check: Indian days; together with the search.*
 
 ## Phase 12: Testing and security
 - [x] **T52** Full customer and admin journeys in a browser. *Check: findings fixed and rerun.*

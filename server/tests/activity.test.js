@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import request from 'supertest';
 import { afterAll, beforeEach, expect, test, vi } from 'vitest';
+import { activity } from '../src/db/schema.js';
 import { actions } from '../src/middleware/activity.js';
 import { factories, inHours } from './factories.js';
 import { adminClient, as, testApp } from './test-app.js';
@@ -101,4 +102,19 @@ test('the list can be searched by change, thing and administrator', async () => 
   // Signs have no special meaning.
   expect(await found('%')).toEqual(['Changed the announcement']);
   expect(await found('nobody')).toEqual([]);
+});
+
+test('the list can be narrowed to one Indian day, together with a search', async () => {
+  const { id: userId } = await make.user({ name: 'Second', role: 'admin' });
+  const at = (subject, time) => ({ userId, action: 'Changed a cinema', subject, createdAt: new Date(time) });
+  await db.insert(activity).values([at('Before', '2027-01-09T18:29:59Z'), at('First', '2027-01-09T18:30:00Z'), at('Last', '2027-01-10T18:29:59Z'), at('After', '2027-01-10T18:30:00Z')]);
+  const on = async (query) => {
+    const { body } = await send('get', `/activity?${query}`).expect(200);
+    expect(body.total).toBe(body.items.length);
+    return body.items.map(({ subject }) => subject);
+  };
+  expect(await on('date=2027-01-10')).toEqual(['Last', 'First']);
+  expect(await on('date=2027-01-10&q=first')).toEqual(['First']);
+  expect(await on('date=2027-02-10')).toEqual([]);
+  await send('get', '/activity?date=today').expect(400);
 });

@@ -1,6 +1,7 @@
 import AdminPage from '../../components/admin/AdminPage.jsx';
 import Loaded from '../../components/admin/Loaded.jsx';
 import Table from '../../components/admin/Table.jsx';
+import Input from '../../components/ui/Input.jsx';
 import Pagination from '../../components/ui/Pagination.jsx';
 import SearchForm from '../../components/ui/SearchForm.jsx';
 import { formatShowDay, formatShowTime } from '../../lib/format.js';
@@ -8,17 +9,20 @@ import { useApi } from '../../lib/useApi.js';
 import { useListParams } from '../../lib/useListParams.js';
 
 export default function Activity() {
-  const { values, page, query, change, goTo } = useListParams(['q']);
+  const { values, page, query, change, goTo } = useListParams(['q', 'date']);
   const activity = useApi(`/admin/activity?${query}`);
 
   return (
     <AdminPage title="Activity">
       <p className="-mt-3 mb-6 text-haze">Every change made by an administrator, the latest first.</p>
-      <SearchForm label="Change, name or administrator" value={values.q} onSearch={(q) => change({ q })} />
+      <div className="flex flex-wrap items-start gap-x-4">
+        <SearchForm label="Change, name or administrator" value={values.q} onSearch={(q) => change({ q })} />
+        <Input label="Day" type="date" value={values.date} onChange={(event) => change({ date: event.target.value })} className="mb-6" />
+      </div>
       <Loaded request={activity}>
         {({ items, pages }) =>
           items.length === 0 ? (
-            <p className="text-haze">{values.q ? 'No change matches this search.' : 'Nothing has been changed yet.'}</p>
+            <p className="text-haze">{values.q ? 'No change matches this search.' : values.date ? 'Nothing was changed on this day.' : 'Nothing has been changed yet.'}</p>
           ) : (
             <>
               <Table label="Activity" columns={['Time', 'Administrator', 'Change', 'About']}>

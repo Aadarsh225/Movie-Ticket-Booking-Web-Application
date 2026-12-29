@@ -1,5 +1,6 @@
-import { count, desc, eq, ilike, or } from 'drizzle-orm';
+import { and, count, desc, eq, gte, ilike, lt, or } from 'drizzle-orm';
 import { activity, bookings, cinemas, messages, movies, promoCodes, questions, reviews, screens, shows, snacks, users } from '../../db/schema.js';
+import { indianDayRange } from '../../time.js';
 import { containsPattern } from '../search.js';
 
 const PER_PAGE = 20;
@@ -36,8 +37,10 @@ export async function nameOf(db, area, id) {
 
 export const addActivity = (db, entry) => db.insert(activity).values(entry);
 
-export async function listActivity(db, { page, q }) {
-  const where = q ? or(...[activity.action, activity.subject, users.name, users.email].map((column) => ilike(column, containsPattern(q)))) : undefined;
+export async function listActivity(db, { page, q, date }) {
+  const day = date && indianDayRange(date);
+  const matches = q ? or(...[activity.action, activity.subject, users.name, users.email].map((column) => ilike(column, containsPattern(q)))) : undefined;
+  const where = and(matches, day && gte(activity.createdAt, day.start), day && lt(activity.createdAt, day.end));
   const [items, [{ total }]] = await Promise.all([
     db
       .select({ id: activity.id, action: activity.action, subject: activity.subject, createdAt: activity.createdAt, user: { name: users.name, email: users.email } })
