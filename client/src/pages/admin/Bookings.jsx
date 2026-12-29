@@ -103,7 +103,7 @@ function ShowFilter({ id, onClear }) {
 }
 
 export default function Bookings() {
-  const { values, page, query, change, goTo } = useListParams(['q', 'status', 'showId', 'refund', 'date', 'snacks']);
+  const { values, page, query, change, goTo } = useListParams(['q', 'status', 'showId', 'refund', 'date', 'snacks', 'reason']);
   const bookings = useApi(`/admin/bookings?${query}`);
   const notify = useToast();
   const [chosen, setChosen] = useState(null);
@@ -135,6 +135,7 @@ export default function Bookings() {
       <div className="-mt-3 mb-4 flex flex-wrap gap-x-6">
         <Checkbox label="Only snacks still to hand over" checked={values.snacks === 'waiting'} onChange={(event) => change({ snacks: event.target.checked ? 'waiting' : '' })} />
         <Checkbox label="Only refunds that have not gone through" checked={values.refund === 'due'} onChange={(event) => change({ refund: event.target.checked ? 'due' : '' })} />
+        <Checkbox label="Only with a reason for cancelling" checked={values.reason === 'given'} onChange={(event) => change({ reason: event.target.checked ? 'given' : '' })} />
       </div>
       <Loaded request={bookings}>
         {({ items, pages }) =>

@@ -222,3 +222,15 @@ test('snacks still to hand over are listed until they are given', async () => {
   expect(await waiting()).toEqual(['LATER222']);
   await send('get', '/bookings?snacks=given').expect(400);
 });
+
+test('cancelled bookings with a reason can be listed and downloaded', async () => {
+  const user = await make.user({ name: 'Ravi', email: 'ravi@example.com' });
+  await make.booking(user, show, { reference: 'REASON22', status: 'cancelled', cancelReason: 'Ill today' });
+  await make.booking(user, show, { reference: 'SILENT22', status: 'cancelled' });
+  const { body } = await send('get', '/bookings?reason=given').expect(200);
+  expect(body.items).toMatchObject([{ reference: 'REASON22', cancelReason: 'Ill today' }]);
+  const { text } = await send('get', '/bookings/export?reason=given').expect(200);
+  expect(text).toContain('REASON22');
+  expect(text).not.toContain('SILENT22');
+  await send('get', '/bookings?reason=none').expect(400);
+});

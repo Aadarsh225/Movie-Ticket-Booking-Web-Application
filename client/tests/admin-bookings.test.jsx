@@ -180,3 +180,13 @@ test('the door list is searched by seat, name and reference while typing', async
   expect(screen.getByText('No seat matches.')).toBeInTheDocument();
   expect(screen.getByText('1 of 2 sold seats checked in')).toBeInTheDocument();
 });
+
+test('staff list the bookings with a reason for cancelling, also in the download', async () => {
+  const get = mockAdminApi(() => page([]));
+  const router = open('/admin/bookings');
+  await userEvent.click(await screen.findByLabelText('Only with a reason for cancelling'));
+  expect(router.state.location.search).toBe('?reason=given');
+  expect(await screen.findByText('No booking matches these filters.')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Download as spreadsheet' }));
+  expect(get.mock.calls.map(([url]) => url)).toEqual(expect.arrayContaining(['/admin/bookings?reason=given&page=1', '/admin/bookings/export?reason=given']));
+});

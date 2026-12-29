@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gte, ilike, inArray, isNull, lt, or } from 'drizzle-orm';
+import { and, count, desc, eq, gte, ilike, inArray, isNotNull, isNull, lt, or } from 'drizzle-orm';
 import { bookings, bookingSnacks, payments, users } from '../../db/schema.js';
 import { HttpError } from '../../errors.js';
 import { indianDayRange } from '../../time.js';
@@ -15,7 +15,7 @@ const view = { columns: bookingView.columns, with: { ...bookingView.with, user: 
 
 const newestFirst = [desc(bookings.createdAt), bookings.id];
 
-function matching(db, { q, status, showId, refund, date, snacks }) {
+function matching(db, { q, status, showId, refund, date, snacks, reason }) {
   // The day of the show, not of the booking.
   const day = date && indianDayRange(date);
   const text = q && containsPattern(q);
@@ -25,6 +25,7 @@ function matching(db, { q, status, showId, refund, date, snacks }) {
   const waitingForSnacks = and(eq(bookings.status, 'confirmed'), isNull(bookings.snacksGivenAt), inArray(bookings.id, withSnacks));
   return and(
     snacks && waitingForSnacks,
+    reason && isNotNull(bookings.cancelReason),
     status && eq(bookings.status, status),
     showId && eq(bookings.showId, showId),
     refund && inArray(bookings.id, unpaidRefunds),
