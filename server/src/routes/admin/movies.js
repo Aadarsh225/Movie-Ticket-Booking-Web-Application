@@ -31,7 +31,7 @@ const movieFields = z.strictObject({
   isActive: z.boolean().optional(),
 });
 
-const listQuery = z.strictObject({ q: z.string().trim().max(100).optional(), state: z.enum(Object.keys(states)).optional(), ...pageQuery });
+const listQuery = z.strictObject({ q: z.string().trim().max(100).optional(), state: z.enum(Object.keys(states)).optional(), sort: z.enum(['wanted']).optional(), ...pageQuery });
 
 export function adminMoviesRouter({ db }) {
   const router = Router();

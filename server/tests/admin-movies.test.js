@@ -1,5 +1,6 @@
 import request from 'supertest';
 import { afterAll, beforeEach, expect, test } from 'vitest';
+import { watchlist } from '../src/db/schema.js';
 import { factories, inHours } from './factories.js';
 import { adminClient, as, testApp } from './test-app.js';
 import { connectTestDb } from './test-db.js';
@@ -86,4 +87,21 @@ test('staff find films without showtimes, featured ones and hidden ones', async 
   expect(await titles('state=featured')).toEqual(['Playing']);
   expect(await titles('state=hidden')).toEqual(['Hidden']);
   await send('get', '/movies?state=lost').expect(400);
+});
+
+test('staff see how many people saved each film, and can begin with the most wanted', async () => {
+  const wanted = await make.movie({ title: 'Wanted' });
+  const some = await make.movie({ title: 'Some' });
+  await make.movie({ title: 'Newest' });
+  const [asha, ravi] = [await make.user(), await make.user({ name: 'Ravi', email: 'ravi@example.com' })];
+  await db.insert(watchlist).values([{ userId: asha.id, movieId: wanted.id }, { userId: ravi.id, movieId: wanted.id }, { userId: ravi.id, movieId: some.id }]);
+  const seen = async (query) => {
+    const { body } = await send('get', `/movies?${query}`).expect(200);
+    expect(body.total).toBe(body.items.length);
+    return body.items.map(({ title, savedBy }) => [title, savedBy]);
+  };
+  expect(await seen('sort=wanted&state=unplanned')).toEqual([['Wanted', 2], ['Some', 1], ['Newest', 0]]);
+  expect((await seen(''))[0]).toEqual(['Newest', 0]);
+  expect(await seen('sort=wanted&q=som')).toEqual([['Some', 1]]);
+  await send('get', '/movies?sort=title').expect(400);
 });

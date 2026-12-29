@@ -105,3 +105,13 @@ test('films without showtimes can be listed', async () => {
   expect(await screen.findByText('No movie matches this search.')).toBeInTheDocument();
   expect(get.mock.lastCall[0]).toBe('/admin/movies?state=unplanned&page=1');
 });
+
+test('the list says how many people saved a film and can begin with the most wanted', async () => {
+  const get = mockAdminApi(() => page([{ ...saved, savedBy: 37 }]));
+  const router = open('/admin/movies?state=unplanned');
+  expect(await screen.findByRole('cell', { name: '37' })).toBeInTheDocument();
+  await userEvent.selectOptions(screen.getByLabelText('Sort by'), 'Most wanted first');
+  expect(router.state.location.search).toBe('?state=unplanned&sort=wanted');
+  await screen.findByRole('cell', { name: '37' });
+  expect(get.mock.lastCall[0]).toBe('/admin/movies?state=unplanned&sort=wanted&page=1');
+});

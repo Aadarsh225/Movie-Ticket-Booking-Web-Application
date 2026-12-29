@@ -23,8 +23,13 @@ const states = [
   ['hidden', 'Hidden'],
 ];
 
+const sorts = [
+  ['', 'Added last first'],
+  ['wanted', 'Most wanted first'],
+];
+
 export default function Movies() {
-  const { values, page, query, change, goTo } = useListParams(['q', 'state']);
+  const { values, page, query, change, goTo } = useListParams(['q', 'state', 'sort']);
   const movies = useApi(`/admin/movies?${query}`);
   const notify = useToast();
   const [chosen, setChosen] = useState(null);
@@ -49,6 +54,7 @@ export default function Movies() {
       <div className="flex flex-wrap items-start gap-x-4">
         <SearchForm label="Title" value={values.q} onSearch={(q) => change({ q })} />
         <Select label="Show" value={values.state} onChange={(event) => change({ state: event.target.value })} options={states} className="mb-6" />
+        <Select label="Sort by" value={values.sort} onChange={(event) => change({ sort: event.target.value })} options={sorts} className="mb-6" />
       </div>
       <Loaded request={movies}>
         {({ items, pages }) =>
@@ -56,7 +62,7 @@ export default function Movies() {
             <p className="text-haze">{values.q || values.state ? 'No movie matches this search.' : 'There are no movies yet. Add the first one.'}</p>
           ) : (
             <>
-              <Table label="Movies" columns={['Title', 'Release date', 'State', 'Change']}>
+              <Table label="Movies" columns={['Title', 'Release date', 'State', 'On watchlists', 'Change']}>
                 {items.map((movie) => (
                   <tr key={movie.id}>
                     <td>
@@ -66,6 +72,7 @@ export default function Movies() {
                     </td>
                     <td className="whitespace-nowrap">{formatReleaseDate(movie.releaseDate)}</td>
                     <td className={movie.isActive ? '' : 'text-haze'}>{stateOf(movie)}</td>
+                    <td>{movie.savedBy}</td>
                     <td>
                       <div className="flex gap-2">
                         <Button variant="secondary" to={`/admin/shows?movieId=${movie.id}`} aria-label={`Showtimes of ${movie.title}`}>

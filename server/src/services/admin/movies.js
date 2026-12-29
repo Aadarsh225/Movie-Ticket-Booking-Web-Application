@@ -1,6 +1,6 @@
-import { and, count, desc, eq, ilike, inArray, not } from 'drizzle-orm';
+import { and, count, desc, eq, getTableColumns, ilike, inArray, not, sql } from 'drizzle-orm';
 import { deleteOrArchive, refuse, UNIQUE_VIOLATION } from '../../db/errors.js';
-import { movies } from '../../db/schema.js';
+import { movies, watchlist } from '../../db/schema.js';
 import { HttpError } from '../../errors.js';
 import { hasUpcomingShow } from '../movies.js';
 import { containsPattern } from '../search.js';
@@ -15,10 +15,19 @@ export const states = {
   hidden: () => eq(movies.isActive, false),
 };
 
-export async function listAllMovies(db, { q, state, page, limit }) {
+export async function listAllMovies(db, { q, state, sort, page, limit }) {
+  const saved = db.select({ movieId: watchlist.movieId, people: count().as('people') }).from(watchlist).groupBy(watchlist.movieId).as('saved');
+  const savedBy = sql`coalesce(${saved.people}, 0)`.mapWith(Number);
   const where = and(q ? ilike(movies.title, containsPattern(q)) : undefined, states[state]?.(db));
   const [items, [{ total }]] = await Promise.all([
-    db.select().from(movies).where(where).orderBy(desc(movies.createdAt), movies.id).limit(limit).offset((page - 1) * limit),
+    db
+      .select({ ...getTableColumns(movies), savedBy })
+      .from(movies)
+      .leftJoin(saved, eq(saved.movieId, movies.id))
+      .where(where)
+      .orderBy(...(sort === 'wanted' ? [desc(savedBy)] : []), desc(movies.createdAt), movies.id)
+      .limit(limit)
+      .offset((page - 1) * limit),
     db.select({ total: count() }).from(movies).where(where),
   ]);
   return { items, page, pages: Math.ceil(total / limit), total };
