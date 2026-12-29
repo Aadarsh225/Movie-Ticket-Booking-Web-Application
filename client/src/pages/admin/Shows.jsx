@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import AdminPage from '../../components/admin/AdminPage.jsx';
 import Loaded from '../../components/admin/Loaded.jsx';
-import RepeatShowsForm from '../../components/admin/RepeatShowsForm.jsx';
+import RepeatShowsForm, { RepeatWeekForm } from '../../components/admin/RepeatShowsForm.jsx';
 import { EditShowForm, NewShowForm } from '../../components/admin/ShowForm.jsx';
 import Table from '../../components/admin/Table.jsx';
 import Button from '../../components/ui/Button.jsx';
@@ -140,7 +140,11 @@ export default function Shows() {
         <RepeatShowsForm date={values.date} cinemaId={values.cinemaId} cinemaOptions={cinemaOptions} onDone={finish} />
       </Modal>
       <Modal open={dialog.type === 'week'} title="Repeat a week" onClose={close}>
-        <RepeatShowsForm week date={values.date} cinemaId={values.cinemaId} cinemaOptions={cinemaOptions} onDone={finish} />
+        {values.date ? (
+          <RepeatShowsForm week date={values.date} cinemaId={values.cinemaId} cinemaOptions={cinemaOptions} onDone={finish} />
+        ) : (
+          <RepeatWeekForm cinemaId={values.cinemaId} cinemaOptions={cinemaOptions} onDone={finish} />
+        )}
       </Modal>
       <Modal open={dialog.type === 'edit'} title="Edit showtime" onClose={close}>
         {dialog.type === 'edit' && <EditShowForm show={dialog.show} onSaved={() => finish('The showtime was saved.')} />}

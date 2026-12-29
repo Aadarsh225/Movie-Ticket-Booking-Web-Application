@@ -1,7 +1,7 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { api } from '../src/lib/api.js';
-import { fromTimeField, toTimeField } from '../src/lib/format.js';
+import { fromTimeField, indianDate, toTimeField } from '../src/lib/format.js';
 import { clerk } from './clerk-mock.jsx';
 import { adminShow, httpError, mockAdminApi, movie, open, page } from './helpers.jsx';
 
@@ -156,4 +156,18 @@ test('a whole week is repeated for a number of weeks', async () => {
   await userEvent.click(dialog.getByRole('button', { name: 'Repeat showtimes' }));
   expect(post).toHaveBeenCalledWith('/admin/shows/repeat', { date: '2027-01-10', week: true, days: 14, cinemaId: undefined });
   expect(await screen.findByText('40 showtimes added.')).toBeInTheDocument();
+});
+
+test('repeating a week suggests the last seven planned days, or today when they are not known', async () => {
+  // Already 4 January in India.
+  let lastShowAt = '2027-01-03T19:00:00Z';
+  mockAdminApi((url) => (url.pathname === '/admin/reports/stats' ? (lastShowAt ? { lastShowAt } : Promise.reject(httpError(500))) : answer(url)));
+  open('/admin/shows');
+  await userEvent.click(await screen.findByRole('button', { name: 'Repeat a week' }));
+  expect(await screen.findByLabelText('First day of the week to repeat')).toHaveValue('2026-12-29');
+  cleanup();
+  lastShowAt = null;
+  open('/admin/shows');
+  await userEvent.click(await screen.findByRole('button', { name: 'Repeat a week' }));
+  expect(await screen.findByLabelText('First day of the week to repeat')).toHaveValue(indianDate(new Date()));
 });
