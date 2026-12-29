@@ -38,11 +38,15 @@ export default function Shows() {
   const shows = useApi(`/admin/shows?${query}`);
   const cinemas = useApi('/admin/cinemas');
   const notify = useToast();
-  // { type: 'add' | 'repeat' | 'week' | 'prices' | 'edit' | 'cancel' | 'delete', show }
+  // { type: 'add' | 'repeat' | 'week' | 'prices' | 'edit' | 'cancel' | 'cancel-day' | 'delete', show }
   const [dialog, setDialog] = useState({});
   const close = () => setDialog({});
 
   const cinemaOptions = [['', 'All cinemas'], ...(cinemas.data?.items ?? []).map((cinema) => [cinema.id, `${cinema.name}, ${cinema.city}`])];
+
+  // Only offered when the list shows exactly what would be cancelled.
+  const canCancelDay = values.date && values.cinemaId && !values.movieId;
+  const dayAtCinema = canCancelDay && `${cinemaOptions.find(([id]) => id === values.cinemaId)?.[1] ?? 'this cinema'} on ${formatShowDay(`${values.date}T12:00:00+05:30`)}`;
 
   function finish(message) {
     close();
@@ -80,6 +84,11 @@ export default function Shows() {
         {(values.date || values.cinemaId) && (
           <Button variant="quiet" onClick={() => change({ date: '', cinemaId: '' })}>
             Clear filters
+          </Button>
+        )}
+        {canCancelDay && (
+          <Button variant="quiet" onClick={() => setDialog({ type: 'cancel-day' })}>
+            Cancel this whole day
           </Button>
         )}
       </div>
@@ -165,6 +174,15 @@ export default function Shows() {
         send={() => api.post(`/admin/shows/${dialog.show.id}/cancel`)}
         onClose={close}
         onDone={() => finish('The showtime was cancelled.')}
+      />
+      <ConfirmDialog
+        open={dialog.type === 'cancel-day'}
+        title="Cancel the whole day?"
+        message={`Every showtime at ${dayAtCinema} that has not begun will no longer take place. Everyone with a booking gets a full refund and an email. This cannot be undone.`}
+        confirmLabel="Cancel all showtimes"
+        send={() => api.post('/admin/shows/cancel-day', { date: values.date, cinemaId: values.cinemaId })}
+        onClose={close}
+        onDone={({ cancelled }) => finish(cancelled === 1 ? '1 showtime was cancelled.' : `${cancelled} showtimes were cancelled.`)}
       />
       <ConfirmDialog
         open={dialog.type === 'delete'}

@@ -195,3 +195,19 @@ test('the prices of the chosen days are changed by a percentage, and a refusal i
   expect(post).toHaveBeenLastCalledWith('/admin/shows/prices', { from: '2027-01-10', to: '2027-01-12', cinemaId: 'k1', movieId: 'm1', percent: -20 });
   expect(await screen.findByText('12 showtimes have new prices.')).toBeInTheDocument();
 });
+
+test('a whole day can be cancelled only for a chosen day and cinema, and it asks first', async () => {
+  mockAdminApi(answer);
+  const post = vi.spyOn(api, 'post').mockResolvedValue({ data: { cancelled: 4, cinema: 'Regal' } });
+  open('/admin/shows?date=2027-01-10');
+  await screen.findByRole('option', { name: 'Regal, Cuttack' });
+  expect(screen.queryByRole('button', { name: 'Cancel this whole day' })).not.toBeInTheDocument();
+  await userEvent.selectOptions(screen.getByLabelText('Cinema'), 'Regal, Cuttack');
+  await userEvent.click(await screen.findByRole('button', { name: 'Cancel this whole day' }));
+  const dialog = within(screen.getByRole('dialog', { name: 'Cancel the whole day?' }));
+  expect(dialog.getByText(/Every showtime at Regal, Cuttack on Sun, 10 Jan that has not begun/)).toBeInTheDocument();
+  expect(post).not.toHaveBeenCalled();
+  await userEvent.click(dialog.getByRole('button', { name: 'Cancel all showtimes' }));
+  expect(post).toHaveBeenCalledWith('/admin/shows/cancel-day', { date: '2027-01-10', cinemaId: 'k1' });
+  expect(await screen.findByText('4 showtimes were cancelled.')).toBeInTheDocument();
+});

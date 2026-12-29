@@ -3,7 +3,7 @@
 One task = one tested commit. A box is ticked only when the work is implemented and its check has been run.
 Design details are in [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
-**Current task:** T204 to T208, more features
+**Current task:** none, all tasks are done
 **Known errors:** none
 **Next step:** Razorpay can replace the demo gateway once its keys are available. Payments use a demo gateway because Razorpay keys are not available.
 
@@ -234,7 +234,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T205** Showtimes at favourite cinemas only. *Check: offered only when it changes something.*
 - [x] **T206** New customers of the week on the overview. *Check: compared with the week before, without administrators.*
 - [x] **T207** Raise or remove the limit of a promo code. *Check: a used-up code works again.*
-- [ ] **T208** Cancel a whole day at one cinema. *Check: everyone is refunded; other days, cinemas and started shows stay.*
+- [x] **T208** Cancel a whole day at one cinema. *Check: everyone is refunded; other days, cinemas and started shows stay.*
 
 ## Phase 12: Testing and security
 - [x] **T52** Full customer and admin journeys in a browser. *Check: findings fixed and rerun.*

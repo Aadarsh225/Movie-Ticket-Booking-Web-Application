@@ -362,3 +362,33 @@ test('a price change without a match, or with bad values, is refused', async () 
   for (const bad of [{ percent: 0 }, { percent: 1.5 }, { percent: -51 }, { percent: 101 }, { to: '2020-01-01' }]) await change(bad);
   await request(app).post('/api/admin/shows/prices').set(as('customer')).send({}).expect(403);
 });
+
+test('a whole day at one cinema is cancelled with refunds, and nothing else', async () => {
+  const day = indianDate(START);
+  const { body: show } = await create();
+  const second = await make.screen({ id: screen.cinemaId }, { name: 'Screen 2' });
+  const [other] = await make.seats(second, [{ row: 'A', number: 1 }]);
+  const alongside = await make.show(movie, second, START);
+  const nextDay = await make.show(movie, screen, minutesOn(1, 0));
+  const elsewhere = await make.show(movie, await make.screen(await make.cinema({ name: 'Other' })), START);
+  const paid = await book(show, 'asha', [seat.id]);
+  await pay(paid, 'asha');
+  const waiting = await book(alongside, 'ravi', [other.id]);
+  const cancelDay = (body) => send('post', '/shows/cancel-day', { date: day, cinemaId: screen.cinemaId, ...body });
+
+  expect((await cancelDay().expect(200)).body).toEqual({ cancelled: 2, cinema: 'Regal' });
+  const own = async (id, customer) => (await request(app).get(`/api/bookings/${id}`).set(as(customer)).expect(200)).body;
+  expect(await own(paid, 'asha')).toMatchObject({ status: 'cancelled', refund: 'done', showCancelled: true });
+  expect(await own(waiting, 'ravi')).toMatchObject({ status: 'cancelled', refund: null });
+  for (const { id } of [nextDay, elsewhere]) expect((await send('get', `/shows/${id}`)).body.cancelledAt).toBeNull();
+  expect((await send('get', '/activity')).body.items[0]).toMatchObject({ action: 'Cancelled a day of showtimes', subject: `Regal, ${day}, 2 cancelled` });
+  expect(codeOf(await cancelDay().expect(400))).toBe('NO_SHOWS_TO_CANCEL');
+});
+
+test('shows that have begun are left alone, and customers cannot cancel a day', async () => {
+  const begun = await make.show(movie, screen, inHours(-0.1));
+  const body = { date: indianDate(begun.startsAt), cinemaId: screen.cinemaId };
+  expect(codeOf(await send('post', '/shows/cancel-day', body).expect(400))).toBe('NO_SHOWS_TO_CANCEL');
+  await send('post', '/shows/cancel-day', { date: body.date }).expect(400);
+  await request(app).post('/api/admin/shows/cancel-day').set(as('customer')).send(body).expect(403);
+});

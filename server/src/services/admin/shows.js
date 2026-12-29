@@ -217,6 +217,28 @@ export async function cancelShow(db, gateway, id) {
   return getShow(db, id);
 }
 
+// Withdraws every show at one cinema that still has to begin on an Indian day, for example when the power is out.
+export async function cancelDay(db, gateway, { date, cinemaId }) {
+  const day = indianDayRange(date);
+  const halls = db.select({ id: screens.id }).from(screens).where(eq(screens.cinemaId, cinemaId));
+  const ids = await db.transaction(async (tx) => {
+    // As in cancelShow, no booking can be added while these rows are locked.
+    const found = await tx
+      .select({ id: shows.id })
+      .from(shows)
+      .where(and(inArray(shows.screenId, halls), gte(shows.startsAt, day.start), lt(shows.startsAt, day.end), gt(shows.startsAt, new Date()), isNull(shows.cancelledAt)))
+      .orderBy(asc(shows.id))
+      .for('update');
+    if (!found.length) throw new HttpError(400, 'NO_SHOWS_TO_CANCEL', 'No showtime at this cinema still has to begin on this day.');
+    const chosen = found.map(({ id }) => id);
+    await tx.update(shows).set({ cancelledAt: new Date() }).where(inArray(shows.id, chosen));
+    return chosen;
+  });
+  await cancelBookingsOfCancelledShows(db, gateway, inArray(shows.id, ids));
+  const cinema = await db.query.cinemas.findFirst({ where: eq(cinemas.id, cinemaId) });
+  return { cancelled: ids.length, cinema: cinema.name };
+}
+
 export async function removeShow(db, id) {
   const removal = db.delete(shows).where(eq(shows.id, id)).returning({ id: shows.id });
   const [show] = await refuse(FOREIGN_KEY_VIOLATIONS, removal, 409, 'SHOW_HAS_BOOKINGS', 'This show has bookings, so it cannot be deleted.');

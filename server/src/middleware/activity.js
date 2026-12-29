@@ -23,6 +23,7 @@ export const actions = {
   'POST /shows/prices': 'Changed the prices of showtimes',
   'PATCH /shows/:id': 'Changed a showtime',
   'POST /shows/:id/cancel': 'Cancelled a showtime',
+  'POST /shows/cancel-day': 'Cancelled a day of showtimes',
   'DELETE /shows/:id': 'Deleted a showtime',
   'POST /bookings/:id/cancel': 'Cancelled a booking',
   'POST /bookings/:id/check-in': 'Checked a ticket in',
@@ -49,6 +50,7 @@ export const actions = {
 const subjects = {
   'POST /shows/repeat': (answer, body) => `${body.date}, ${answer.added} added`,
   'POST /shows/prices': (answer, body) => `${body.from} to ${body.to}, ${body.percent > 0 ? '+' : ''}${body.percent}%, ${answer.changed} changed`,
+  'POST /shows/cancel-day': (answer, body) => `${answer.cinema}, ${body.date}, ${answer.cancelled} cancelled`,
   'PUT /notice': (answer) => answer.text || null,
 };
 
