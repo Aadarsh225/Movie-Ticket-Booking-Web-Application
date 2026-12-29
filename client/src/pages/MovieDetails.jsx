@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { Fragment, useEffect } from 'react';
 import { Link, useParams } from 'react-router';
 import TicketsForFilm from '../components/bookings/TicketsForFilm.jsx';
 import Poster from '../components/movies/Poster.jsx';
@@ -28,6 +28,15 @@ function Loading() {
         <Skeleton className="h-32" />
       </div>
     </div>
+  );
+}
+
+// Leads to every film with the same genre or language.
+function FilterLink({ name, value, children = value }) {
+  return (
+    <Link to={`/movies?${new URLSearchParams({ [name]: value })}`} className="underline decoration-seam underline-offset-4 hover:decoration-current">
+      {children}
+    </Link>
   );
 }
 
@@ -91,8 +100,17 @@ export default function MovieDetails() {
   const facts = [
     ['Released', formatReleaseDate(movie.releaseDate)],
     ['Duration', formatRuntime(movie.runtime)],
-    ['Language', formatLanguage(movie.language)],
-    ['Genre', movie.genres.join(', ')],
+    ['Language', <FilterLink name="language" value={movie.language}>{formatLanguage(movie.language)}</FilterLink>],
+    [
+      'Genre',
+      movie.genres.length > 0 &&
+        movie.genres.map((genre, index) => (
+          <Fragment key={genre}>
+            {index > 0 && ', '}
+            <FilterLink name="genre" value={genre} />
+          </Fragment>
+        )),
+    ],
     ['Age rating', movie.certificate && `${movie.certificate}, ${certificates[movie.certificate]}`],
   ].filter(([, value]) => value);
 

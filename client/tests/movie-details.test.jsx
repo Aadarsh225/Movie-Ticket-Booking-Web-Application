@@ -24,10 +24,13 @@ test('details show every fact, the cast and the trailer', async () => {
   open('/movies/m1');
   expect(screen.getByText('Loading the movie')).toBeInTheDocument();
   expect(await screen.findByRole('heading', { level: 1, name: 'Night Train' })).toBeInTheDocument();
-  for (const text of ['1 December 2026', '2 h 5 min', 'Hindi', 'Drama, Thriller', 'Asha Rao', 'Driver', 'Rated 7.8 out of 10']) {
+  for (const text of ['1 December 2026', '2 h 5 min', 'Hindi', 'Asha Rao', 'Driver', 'Rated 7.8 out of 10']) {
     expect(screen.getByText(text)).toBeInTheDocument();
   }
   expect(screen.getByRole('link', { name: /trailer/ })).toHaveAttribute('href', 'https://video.example/t');
+  expect(screen.getByText('Genre').parentElement).toHaveTextContent('GenreDrama, Thriller');
+  expect(screen.getByRole('link', { name: 'Thriller' })).toHaveAttribute('href', '/movies?genre=Thriller');
+  expect(screen.getByRole('link', { name: 'Hindi' })).toHaveAttribute('href', '/movies?language=hi');
 });
 
 test('missing optional details leave no empty sections', async () => {

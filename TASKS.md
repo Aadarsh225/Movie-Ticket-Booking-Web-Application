@@ -226,7 +226,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T197** Revenue compared with the days before. *Check: a running period is compared with the same part of the one before.*
 - [x] **T198** Change the prices of many showtimes at once. *Check: booked seats keep their price; started and cancelled shows are left alone.*
 - [x] **T199** Rate a film from its ticket. *Check: only after the show, and only while the film is on the site.*
-- [ ] **T200** More films of a genre or language from a film page. *Check: each link opens the filtered list.*
+- [x] **T200** More films of a genre or language from a film page. *Check: each link opens the filtered list.*
 - [ ] **T201** Door list one click from the overview and the day plan. *Check: opens the list of that showtime.*
 - [ ] **T202** Why customers cancelled, for staff. *Check: only bookings with a reason, also in the download.*
 - [ ] **T203** Titles suggested while typing in the film search. *Check: one request after a pause; the search works without them.*
