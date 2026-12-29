@@ -202,7 +202,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T173** Move the last day of a promo code. *Check: never before its first day; the discount stays.*
 - [x] **T174** Search in the reviews for staff. *Check: film, customer or text; together with the chosen list.*
 - [x] **T175** Sort the watchlist. *Check: by rating or title; works with films that can be booked.*
-- [ ] **T176** Quick dates for the revenue report. *Check: whole months, also over the new year.*
+- [x] **T176** Quick dates for the revenue report. *Check: whole months, also over the new year.*
 - [ ] **T177** Seen films with the best rated first. *Check: the customer's own stars; films without come last.*
 
 ## Phase 12: Testing and security

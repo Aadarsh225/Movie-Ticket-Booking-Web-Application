@@ -7,9 +7,8 @@ import Input from '../../components/ui/Input.jsx';
 import { EmptyState } from '../../components/ui/StateMessage.jsx';
 import { saveFile } from '../../lib/download.js';
 import { formatPrice, formatReleaseDate, indianDate } from '../../lib/format.js';
+import { quickDates } from '../../lib/quick-dates.js';
 import { useApi } from '../../lib/useApi.js';
-
-const DAY = 24 * 60 * 60 * 1000;
 
 function SalesTable({ title, column, rows, nameOf }) {
   return (
@@ -38,7 +37,8 @@ function daysCsv(days) {
 export default function Revenue() {
   const [params, setParams] = useSearchParams();
   const today = indianDate(new Date());
-  const from = params.get('from') || indianDate(new Date(today).getTime() - 29 * DAY);
+  const quick = quickDates(today);
+  const from = params.get('from') || quick[1][1];
   const to = params.get('to') || today;
   const report = useApi(`/admin/reports/revenue?${new URLSearchParams({ from, to })}`);
   const change = (field) => (event) => setParams({ from, to, [field]: event.target.value }, { replace: true });
@@ -48,6 +48,16 @@ export default function Revenue() {
       <div className="flex flex-wrap gap-4">
         <Input label="From" type="date" value={from} max={to} onChange={change('from')} />
         <Input label="To" type="date" value={to} min={from} max={today} onChange={change('to')} />
+      </div>
+      <div role="group" aria-label="Quick dates" className="mt-4 flex flex-wrap gap-2">
+        {quick.map(([label, start, end]) => {
+          const isChosen = from === start && to === end;
+          return (
+            <button key={label} type="button" aria-pressed={isChosen} onClick={() => setParams({ from: start, to: end }, { replace: true })} className={`min-h-11 rounded-md px-4 font-semibold ${isChosen ? 'bg-marquee text-ink' : 'bg-midnight hover:bg-velvet'}`}>
+              {label}
+            </button>
+          );
+        })}
       </div>
       <div className="mt-8">
         <Loaded request={report}>

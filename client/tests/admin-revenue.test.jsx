@@ -1,6 +1,8 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { saveFile } from '../src/lib/download.js';
+import { indianDate } from '../src/lib/format.js';
+import { quickDates } from '../src/lib/quick-dates.js';
 import { clerk } from './clerk-mock.jsx';
 import { mockAdminApi, open } from './helpers.jsx';
 
@@ -44,4 +46,21 @@ test('the days can be downloaded with the numbers of the page', async () => {
   open('/admin/revenue?from=2026-03-01&to=2026-03-31');
   await userEvent.click(await screen.findByRole('button', { name: 'Download days as spreadsheet' }));
   expect(saveFile).toHaveBeenCalledWith('revenue-2026-03-01-to-2026-03-31.csv', 'text/csv', 'Day,Bookings,Tickets,Revenue (INR)\r\n2026-03-10,3,4,800.50\r\n2026-03-09,1,1,200.00\r\n');
+});
+
+test('quick dates are whole months, also over the new year and in a leap year', () => {
+  expect(quickDates('2027-01-05')).toEqual([['Last 7 days', '2026-12-30', '2027-01-05'], ['Last 30 days', '2026-12-07', '2027-01-05'], ['This month', '2027-01-01', '2027-01-05'], ['Last month', '2026-12-01', '2026-12-31']]);
+  expect(quickDates('2028-03-31')[3]).toEqual(['Last month', '2028-02-01', '2028-02-29']);
+});
+
+test('quick dates change the report and show which one is chosen', async () => {
+  const get = mockAdminApi(() => report);
+  open('/admin/revenue');
+  expect(await screen.findByRole('button', { name: 'Last 30 days' })).toHaveAttribute('aria-pressed', 'true');
+  await userEvent.click(screen.getByRole('button', { name: 'Last month' }));
+  const [, from, to] = quickDates(indianDate(new Date()))[3];
+  expect(get.mock.lastCall[0]).toBe(`/admin/reports/revenue?from=${from}&to=${to}`);
+  expect(screen.getByRole('button', { name: 'Last month' })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByRole('button', { name: 'Last 30 days' })).toHaveAttribute('aria-pressed', 'false');
+  expect(screen.getByLabelText('To')).toHaveValue(to);
 });
