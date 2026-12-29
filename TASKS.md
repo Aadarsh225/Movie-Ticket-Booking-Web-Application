@@ -219,6 +219,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T190** The reviews a customer wrote, for staff. *Check: only theirs, the latest first.*
 - [x] **T191** Share a cinema. *Check: leads to its own page.*
 - [x] **T192** Showtimes by subtitles. *Check: also those without; hidden when all are the same.*
+- [x] **T193** Snack names stay readable on phones. *Check: no word is split at 375 px.*
 
 ## Phase 12: Testing and security
 - [x] **T52** Full customer and admin journeys in a browser. *Check: findings fixed and rerun.*

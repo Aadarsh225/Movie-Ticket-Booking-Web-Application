@@ -76,7 +76,7 @@ export default function Snacks() {
             <Table label="Snacks" columns={['Name', 'Price', 'Food mark', 'On the menu', 'Sold', 'Income', 'Change']}>
               {items.map((snack) => (
                 <tr key={snack.id}>
-                  <td className="wrap-anywhere">
+                  <td className="min-w-40 wrap-anywhere">
                     {snack.name}
                     {snack.allergens && <span className="block text-sm text-haze">Allergens: {snack.allergens}</span>}
                   </td>
