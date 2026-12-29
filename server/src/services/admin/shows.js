@@ -36,6 +36,8 @@ function selectShows(db) {
       cinema: { id: cinemas.id, name: cinemas.name, city: cinemas.city },
       seatCount: sql`(select count(*) from ${seats} where ${seats.screenId} = ${screens.id})`.mapWith(Number),
       soldSeats: sql`(select count(*) from seat_holds where show_id = ${shows.id} and held_until is null)`.mapWith(Number),
+      // Customers who asked for an email when a seat is free again.
+      waiting: sql`(select count(*) from seat_alerts where show_id = ${shows.id})`.mapWith(Number),
     })
     .from(shows)
     .innerJoin(movies, eq(movies.id, shows.movieId))

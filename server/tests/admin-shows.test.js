@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeEach, expect, test, vi } from 'vitest';
-import { bookings, bookingSeats, payments, shows } from '../src/db/schema.js';
+import { bookings, bookingSeats, payments, seatAlerts, shows } from '../src/db/schema.js';
 import { createEmails } from '../src/services/emails.js';
 import { cancelBookingsOfCancelledShows } from '../src/services/payments.js';
 import { indianDate } from '../src/time.js';
@@ -312,4 +312,13 @@ test('a whole week is repeated on the weeks after it, each show on its own weekd
   await repeat({ days: 8 }).expect(400);
   await repeat({ week: false, days: 15 }).expect(400);
   expect((await repeat({ date: '2020-01-01' }).expect(400)).body.error.code).toBe('NO_SHOWS_TO_REPEAT');
+});
+
+test('staff see how many customers wait for a seat in each showtime', async () => {
+  const full = await make.show(movie, screen, START);
+  const other = await make.show(movie, screen, minutesOn(1, 0));
+  const people = [await make.user({ name: 'Asha' }), await make.user({ name: 'Ravi' })];
+  await db.insert(seatAlerts).values(people.map((user) => ({ userId: user.id, showId: full.id })));
+  const { body } = await send('get', '/shows').expect(200);
+  expect(body.items.map(({ id, waiting }) => [id, waiting])).toEqual([[full.id, 2], [other.id, 0]]);
 });

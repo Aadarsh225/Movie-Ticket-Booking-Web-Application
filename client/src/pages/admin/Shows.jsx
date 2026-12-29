@@ -106,6 +106,7 @@ export default function Shows() {
                       <Link to={`/admin/bookings?showId=${show.id}`} aria-label={`${show.soldSeats} of ${show.seatCount}, bookings for ${nameOf(show)}`} className="inline-flex min-h-11 items-center font-semibold text-marquee underline underline-offset-4">
                         {show.soldSeats} of {show.seatCount}
                       </Link>
+                      {show.waiting > 0 && <span className="block text-sm text-marquee">{show.waiting} waiting for a seat</span>}
                     </td>
                     <td>{['standard', 'premium', 'recliner'].map((category) => formatPrice(show.prices[category])).join(', ')}</td>
                     <td>

@@ -171,3 +171,10 @@ test('repeating a week suggests the last seven planned days, or today when they 
   await userEvent.click(await screen.findByRole('button', { name: 'Repeat a week' }));
   expect(await screen.findByLabelText('First day of the week to repeat')).toHaveValue(indianDate(new Date()));
 });
+
+test('a showtime says how many customers wait for a seat, but only when some do', async () => {
+  mockAdminApi((url) => (url.pathname === '/admin/shows' ? page([{ ...adminShow, waiting: 3 }, { ...adminShow, id: 's2', waiting: 0 }]) : answer(url)));
+  open('/admin/shows');
+  expect(await screen.findByText('3 waiting for a seat')).toBeInTheDocument();
+  expect(screen.getAllByText(/waiting for a seat/)).toHaveLength(1);
+});
