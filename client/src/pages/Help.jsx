@@ -40,6 +40,9 @@ function MessageForm({ topic, start, onSent }) {
 
 function CommonQuestions() {
   const { data, error, loading, reload } = useApi('/questions');
+  const [text, setText] = useState('');
+  const words = text.toLowerCase().split(/\s+/).filter(Boolean);
+  const shown = data?.items.filter(({ question, answer }) => words.every((word) => `${question} ${answer}`.toLowerCase().includes(word)));
   // Without any, there is nothing to say about them.
   if (data?.items.length === 0) return null;
   return (
@@ -49,9 +52,17 @@ function CommonQuestions() {
       </h2>
       {loading && <Skeleton className="h-32" />}
       {error && <ErrorState message={error.message} onRetry={reload} />}
-      {data && (
+      {data?.items.length > 1 && (
+        <>
+          <Input label="Search these questions" type="search" maxLength={100} autoComplete="off" value={text} onChange={(event) => setText(event.target.value)} className="max-w-lg" />
+          <p role="status" className="my-3 min-h-6 text-haze">
+            {words.length > 0 && (shown.length > 0 ? `${shown.length} of ${data.items.length} questions` : 'No common question matches. Ask us below.')}
+          </p>
+        </>
+      )}
+      {shown?.length > 0 && (
         <ul className="divide-y divide-velvet rounded-xl bg-midnight px-5">
-          {data.items.map(({ id, question, answer }) => (
+          {shown.map(({ id, question, answer }) => (
             <li key={id}>
               <details>
                 <summary className="cursor-pointer py-4 text-lg font-semibold break-words">{question}</summary>

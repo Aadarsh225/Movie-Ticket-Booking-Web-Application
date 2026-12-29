@@ -67,3 +67,19 @@ test('staff add, change and delete questions', async () => {
   expect(remove).toHaveBeenCalledWith('/admin/questions/q1');
   expect(await screen.findByText('There are no common questions yet.')).toBeInTheDocument();
 });
+
+test('a visitor searches questions and answers by all words', async () => {
+  mockApi(() => ({ items: [parking, { id: 'q2', question: 'Can I bring food?', answer: 'Buy it at the CINEMA.' }] }));
+  open('/help');
+  const field = await screen.findByLabelText('Search these questions');
+  await userEvent.type(field, ' cinema ');
+  expect(screen.getByText('2 of 2 questions')).toBeInTheDocument();
+  await userEvent.type(field, 'park');
+  expect(screen.getByText('1 of 2 questions')).toBeInTheDocument();
+  expect(screen.getByText('Is there parking?')).toBeInTheDocument();
+  expect(screen.queryByText('Can I bring food?')).not.toBeInTheDocument();
+  await userEvent.type(field, 'xyz');
+  expect(screen.getByText('No common question matches. Ask us below.')).toBeInTheDocument();
+  await userEvent.clear(field);
+  expect(screen.getByText('Can I bring food?')).toBeInTheDocument();
+});
