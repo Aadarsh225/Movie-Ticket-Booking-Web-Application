@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { afterAll, beforeEach, expect, test } from 'vitest';
 import { messages, reviews } from '../src/db/schema.js';
-import { factories } from './factories.js';
+import { factories, inHours } from './factories.js';
 import { adminClient, as, testApp } from './test-app.js';
 import { connectTestDb } from './test-db.js';
 
@@ -162,4 +162,18 @@ test('customers can be sorted by what they paid, without refunded and unpaid boo
   expect((await seen(''))[0]).toEqual(['Boss', 0]);
   expect(await seen('sort=spent&q=rav')).toEqual([['Ravi', 45000]]);
   await send('get', '/users?sort=name').expect(400);
+});
+
+test('the page of a customer has only the reviews they wrote, the latest first', async () => {
+  const asha = await make.user({ name: 'Asha' });
+  const ravi = await make.user({ name: 'Ravi' });
+  const [train, moons] = [await make.movie(), await make.movie({ title: 'Paper Moons' })];
+  await db.insert(reviews).values([
+    { movieId: train.id, userId: asha.id, rating: 2, text: 'Too loud', createdAt: inHours(-5) },
+    { movieId: moons.id, userId: asha.id, rating: 5 },
+    { movieId: train.id, userId: ravi.id, rating: 1, text: 'Awful' },
+  ]);
+  const { body } = await send('get', `/users/${asha.id}`).expect(200);
+  expect(body.reviews.total).toBe(2);
+  expect(body.reviews.items.map(({ movie, rating, text }) => [movie.title, rating, text])).toEqual([['Paper Moons', 5, ''], ['Night Train', 2, 'Too loud']]);
 });

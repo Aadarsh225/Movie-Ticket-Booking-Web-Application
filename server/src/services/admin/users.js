@@ -1,5 +1,5 @@
 import { and, count, desc, eq, ilike, isNotNull, or, sql, sum } from 'drizzle-orm';
-import { bookings, users } from '../../db/schema.js';
+import { bookings, movies, reviews, users } from '../../db/schema.js';
 import { HttpError } from '../../errors.js';
 import { bookingView, present } from '../bookings.js';
 import { listOwnMessages } from '../messages.js';
@@ -33,19 +33,29 @@ export async function listUsers(db, { q, group, sort, page, limit }) {
 }
 
 const LATEST_BOOKINGS = 10;
+const LATEST_REVIEWS = 10;
 
-// One person with what they have paid in total, and their latest bookings and messages. Refunded bookings are not confirmed, so they do not count.
+// One person with what they have paid in total, and their latest bookings, reviews and messages. Refunded bookings are not confirmed, so they do not count.
 export async function getUser(db, id) {
   const own = eq(bookings.userId, id);
-  const [[user], [paid], total, latest, written] = await Promise.all([
+  const byUser = eq(reviews.userId, id);
+  const [[user], [paid], total, latest, written, rated, reviewCount] = await Promise.all([
     db.select(view).from(users).where(eq(users.id, id)),
     db.select({ count: count(), amount: sum(bookings.total).mapWith(Number) }).from(bookings).where(and(own, eq(bookings.status, 'confirmed'))),
     db.$count(bookings, own),
     db.query.bookings.findMany({ where: own, ...bookingView, orderBy: [desc(bookings.createdAt), bookings.id], limit: LATEST_BOOKINGS }),
     listOwnMessages(db, { id }, 1),
+    db
+      .select({ id: reviews.id, rating: reviews.rating, text: reviews.text, createdAt: reviews.createdAt, movie: { id: movies.id, title: movies.title } })
+      .from(reviews)
+      .innerJoin(movies, eq(movies.id, reviews.movieId))
+      .where(byUser)
+      .orderBy(desc(reviews.createdAt), reviews.id)
+      .limit(LATEST_REVIEWS),
+    db.$count(reviews, byUser),
   ]);
   if (!user) throw userNotFound();
-  return { ...user, spent: paid.amount ?? 0, paidBookings: paid.count, bookings: { items: latest.map(present), total }, messages: { items: written.items, total: written.total } };
+  return { ...user, spent: paid.amount ?? 0, paidBookings: paid.count, bookings: { items: latest.map(present), total }, reviews: { items: rated, total: reviewCount }, messages: { items: written.items, total: written.total } };
 }
 
 export async function setRole(db, id, role) {

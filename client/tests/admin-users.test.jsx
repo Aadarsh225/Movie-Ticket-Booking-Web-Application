@@ -113,3 +113,13 @@ test('the list shows what each customer paid and can begin with the most', async
   await screen.findByRole('row', { name: /^Ravi/ });
   expect(get.mock.lastCall[0]).toBe('/admin/users?group=blocked&sort=spent&page=1');
 });
+
+test('the page of a customer lists the reviews they wrote', async () => {
+  const review = { id: 'r1', rating: 2, text: 'Too <b>loud</b>', createdAt: '2027-01-10T20:00:00Z', movie: { id: 'm1', title: 'Night Train' } };
+  mockAdminApi(() => ({ ...ravi, paidBookings: 0, bookings: { items: [], total: 0 }, messages: { items: [], total: 0 }, reviews: { items: [review], total: 14 } }));
+  open('/admin/users/u2');
+  expect(await screen.findByText('Too <b>loud</b>')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Night Train' })).toHaveAttribute('href', '/movies/m1#reviews');
+  expect(screen.getByRole('img', { name: '2 out of 5 stars' })).toBeInTheDocument();
+  expect(screen.getByText('The latest 1 of 14 reviews.')).toBeInTheDocument();
+});

@@ -4,6 +4,7 @@ import AdminPage from '../../components/admin/AdminPage.jsx';
 import Loaded from '../../components/admin/Loaded.jsx';
 import Table from '../../components/admin/Table.jsx';
 import { statuses } from '../../components/bookings/status.js';
+import Stars from '../../components/movies/Stars.jsx';
 import { seatName } from '../../components/seats/categories.js';
 import Button from '../../components/ui/Button.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
@@ -78,6 +79,33 @@ function CustomerMessages({ items, total }) {
   );
 }
 
+function CustomerReviews({ items, total }) {
+  if (!total) return <p className="text-haze">No reviews yet.</p>;
+  return (
+    <>
+      <ul className="space-y-4">
+        {items.map((review) => (
+          <li key={review.id} className="rounded-xl bg-midnight p-5">
+            <p className="flex flex-wrap items-center gap-x-3">
+              <Stars rating={review.rating} />
+              <Link to={`/movies/${review.movie.id}#reviews`} className={linkClass}>
+                {review.movie.title}
+              </Link>
+              <span className="text-sm text-haze">{formatReleaseDate(indianDate(review.createdAt))}</span>
+            </p>
+            {review.text && <p className="mt-2 break-words whitespace-pre-line">{review.text}</p>}
+          </li>
+        ))}
+      </ul>
+      {total > items.length && (
+        <p className="mt-4 text-haze">
+          The latest {items.length} of {total} reviews.
+        </p>
+      )}
+    </>
+  );
+}
+
 function BlockCustomer({ user, onChanged }) {
   const [asking, setAsking] = useState(false);
   const notify = useToast();
@@ -140,6 +168,8 @@ export default function Customer() {
             <p className="mt-3 text-sm text-haze">Refunded and unpaid bookings are left out.</p>
             <h2 className="mt-10 mb-4 text-3xl">Latest bookings</h2>
             <CustomerBookings {...user.bookings} email={user.email} />
+            <h2 className="mt-10 mb-4 text-3xl">Reviews</h2>
+            <CustomerReviews {...user.reviews} />
             <h2 className="mt-10 mb-4 text-3xl">Messages</h2>
             <CustomerMessages {...user.messages} />
           </>
