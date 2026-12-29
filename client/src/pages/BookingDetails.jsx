@@ -140,6 +140,7 @@ export default function BookingDetails() {
           <dl className="mt-5 grid gap-4 sm:grid-cols-2">
             <Fact label="Showtime">
               {formatShowDay(booking.startsAt)}, {formatShowTime(booking.startsAt)}
+              <span className="block font-normal text-haze">Ends about {formatShowTime(booking.endsAt)}</span>
               {booking.note && <span className="block text-marquee">{booking.note}</span>}
             </Fact>
             <Fact label="Booking reference">

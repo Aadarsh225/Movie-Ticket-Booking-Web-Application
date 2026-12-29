@@ -225,3 +225,9 @@ test('a note about the showtime is shown before choosing seats', async () => {
   open('/shows/s1');
   expect(await screen.findByText('Talk with the director')).toBeInTheDocument();
 });
+
+test('the end of the show is told before choosing seats', async () => {
+  mockShow([seat('A1')]);
+  open('/shows/s1');
+  expect(await screen.findByText(/^Ends about 8:35\spm$/)).toBeInTheDocument();
+});

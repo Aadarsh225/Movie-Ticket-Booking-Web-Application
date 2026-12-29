@@ -74,6 +74,7 @@ export const booking = {
   language: 'hi',
   subtitles: 'en',
   startsAt: '2099-01-10T13:00:00.000Z',
+  endsAt: '2099-01-10T15:05:00.000Z',
   seats: [
     { label: 'A10', category: 'premium', price: 30050 },
     { label: 'A2', category: 'standard', price: 20000 },

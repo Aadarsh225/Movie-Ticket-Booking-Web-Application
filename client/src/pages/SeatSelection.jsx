@@ -107,7 +107,7 @@ function SeatSelectionForShow({ showId, path }) {
     );
   }
 
-  const { movie, cinema, screen, startsAt, prices } = show.data;
+  const { movie, cinema, screen, startsAt, endsAt, prices } = show.data;
   const isSoldOut = !seats.data.items.some((seat) => seat.available);
   const selected = seats.data.items.filter((seat) => selectedIds.includes(seat.id));
 
@@ -121,6 +121,7 @@ function SeatSelectionForShow({ showId, path }) {
       </h1>
       <p className="mt-3 text-lg">
         {formatShowDay(startsAt)}, {formatShowTime(startsAt)}
+        <span className="text-haze"> Ends about {formatShowTime(endsAt)}</span>
       </p>
       <p className="text-haze">
         {cinema.name}, {cinema.city}, {screen.name}, {describeVersion(show.data)}

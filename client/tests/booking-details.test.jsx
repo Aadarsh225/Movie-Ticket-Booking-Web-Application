@@ -175,3 +175,9 @@ test('a paid ticket has the phone number of the cinema, and its message until th
   expect(await screen.findByRole('link', { name: /^Call/ })).toBeInTheDocument();
   expect(screen.queryByText('The lift is broken')).not.toBeInTheDocument();
 });
+
+test('the ticket says when the show ends', async () => {
+  mockBooking(() => ({ ...booking, status: 'confirmed' }));
+  open('/bookings/b1');
+  expect(await screen.findByText(/^Ends about 8:35\spm$/)).toBeInTheDocument();
+});
