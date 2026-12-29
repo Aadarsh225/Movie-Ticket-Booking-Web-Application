@@ -21,7 +21,7 @@ function CinemaForm({ cinema, onSaved }) {
   async function save(event) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const values = { name: data.get('name'), city: data.get('city'), address: data.get('address'), facilities: data.getAll('facilities'), notice: data.get('notice') || null, isActive: data.has('isActive') };
+    const values = { name: data.get('name'), city: data.get('city'), address: data.get('address'), facilities: data.getAll('facilities'), phone: data.get('phone') || null, notice: data.get('notice') || null, isActive: data.has('isActive') };
     const saved = await submit(() => (cinema.id ? api.patch(`/admin/cinemas/${cinema.id}`, values) : api.post('/admin/cinemas', values)));
     if (saved) onSaved(saved);
   }
@@ -39,6 +39,7 @@ function CinemaForm({ cinema, onSaved }) {
           ))}
         </div>
       </fieldset>
+      <Input label="Phone number" type="tel" maxLength={20} {...field('phone')} required={false} hint="Optional. Visitors see it on the page of the cinema." />
       <Input label="Message for visitors" maxLength={200} {...field('notice')} required={false} hint="Such as The car park is closed this week. Leave it empty for none." />
       <Checkbox label="Open for booking" name="isActive" defaultChecked={cinema.isActive ?? true} />
       {error && (
@@ -63,6 +64,7 @@ function CinemaCard({ cinema, onEdit, onDelete }) {
             {cinema.address}, {cinema.city}
           </p>
           {cinema.facilities.length > 0 && <p className="mt-1 text-sm">{cinema.facilities.map((name) => facilities[name]).join(', ')}</p>}
+          {cinema.phone && <p className="mt-1 text-sm">{cinema.phone}</p>}
           {cinema.notice && <p className="mt-1 max-w-prose break-words">Message: {cinema.notice}</p>}
           {!cinema.isActive && <p className="mt-1 text-marquee">Closed for booking</p>}
         </div>

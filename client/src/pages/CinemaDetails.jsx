@@ -77,7 +77,14 @@ export default function CinemaDetails() {
         {cinema.address}, {cinema.city}
       </p>
       {cinema.notice && <p className="mt-3 max-w-prose text-lg font-semibold break-words text-marquee">{cinema.notice}</p>}
-      <MapLink place={`${cinema.name}, ${cinema.address}, ${cinema.city}`} />
+      <div className="flex flex-wrap gap-x-6">
+        <MapLink place={`${cinema.name}, ${cinema.address}, ${cinema.city}`} />
+        {cinema.phone && (
+          <a href={`tel:${cinema.phone.replace(/[^\d+]/g, '')}`} className="inline-flex min-h-11 items-center font-semibold text-marquee underline underline-offset-4">
+            Call {cinema.phone}
+          </a>
+        )}
+      </div>
       {cinema.facilities.length > 0 && (
         <ul aria-label="Facilities" className="mt-3 flex flex-wrap gap-2">
           {cinema.facilities.map((name) => (

@@ -131,3 +131,9 @@ test('without any facilities there is nothing to choose', async () => {
   await screen.findByRole('link', { name: 'Palace' });
   expect(screen.queryByLabelText('Facility')).not.toBeInTheDocument();
 });
+
+test('a cinema with a phone number can be called', async () => {
+  mockApi(() => ({ ...regal, phone: '+91 (674) 123-4567', shows: [] }));
+  open('/cinemas/k1');
+  expect(await screen.findByRole('link', { name: 'Call +91 (674) 123-4567' })).toHaveAttribute('href', 'tel:+916741234567');
+});

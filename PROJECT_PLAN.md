@@ -108,7 +108,7 @@ Schema changes are made only through committed migrations.
 |---|---|---|
 | users | clerk_id, name, email, image_url, role, wants_reminders, wants_review_requests, blocked_at | unique clerk_id; role is `user` or `admin` |
 | movies | tmdb_id, title, overview, genres, runtime, language, release_date, rating, certificate, popularity, cast, poster, backdrop, trailer_url, is_featured, is_active | unique tmdb_id; index on release_date |
-| cinemas | name, city, address, facilities, notice, is_active | index on city |
+| cinemas | name, city, address, facilities, phone, notice, is_active | index on city |
 | screens | cinema, name | unique cinema + name |
 | seats | screen, row, number, category, out_of_order, wheelchair | unique screen + row + number |
 | shows | movie, screen, starts_at, ends_at, format, language, subtitles, note, cancelled_at, prices by category | indexes on movie + starts_at; overlap on a screen blocked by an exclusion constraint |

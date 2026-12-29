@@ -66,3 +66,12 @@ test('a message about a cinema is seen there and before booking, until it is rem
   expect(await seen()).toEqual([null, null]);
   await send('patch', `/cinemas/${cinema.id}`, { notice: 'x'.repeat(201) }).expect(400);
 });
+
+test('the phone number of a cinema is optional, but must be a number', async () => {
+  const { body: cinema } = await send('post', '/cinemas', { ...input, phone: ' +91 (674) 123-4567 ' }).expect(201);
+  const seen = async () => (await request(app).get(`/api/cinemas/${cinema.id}`)).body.phone;
+  expect(await seen()).toBe('+91 (674) 123-4567');
+  for (const phone of ['call us', '123', '1'.repeat(21)]) await send('patch', `/cinemas/${cinema.id}`, { phone }).expect(400);
+  await send('patch', `/cinemas/${cinema.id}`, { phone: '' }).expect(200);
+  expect(await seen()).toBeNull();
+});

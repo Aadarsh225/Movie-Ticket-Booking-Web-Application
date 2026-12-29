@@ -14,6 +14,9 @@ const cinemaFields = z.strictObject({
     .array(z.enum(facility.enumValues))
     .refine((list) => new Set(list).size === list.length, 'A facility appears twice')
     .optional(),
+  phone: optionalText(20)
+    .refine((phone) => phone === null || /^\+?[\d ()-]{6,}$/.test(phone), 'Use a phone number such as +91 674 123 4567')
+    .optional(),
   notice: optionalText(200).optional(),
   isActive: z.boolean().optional(),
 });
