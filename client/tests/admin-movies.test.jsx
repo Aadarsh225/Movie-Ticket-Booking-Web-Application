@@ -115,3 +115,14 @@ test('the list says how many people saved a film and can begin with the most wan
   await screen.findByRole('cell', { name: '37' });
   expect(get.mock.lastCall[0]).toBe('/admin/movies?state=unplanned&sort=wanted&page=1');
 });
+
+test('films with missing details are listed with what is missing', async () => {
+  const get = mockAdminApi(() => page([{ ...saved, posterUrl: null, overview: '' }, { ...saved, id: 'm2', title: 'Unrated', certificate: null }]));
+  open('/admin/movies');
+  await screen.findByRole('link', { name: 'Night Train' });
+  expect(screen.queryByText(/^Missing:/)).not.toBeInTheDocument();
+  await userEvent.selectOptions(screen.getByLabelText('Show'), 'Missing details');
+  expect(await screen.findByText('Missing: poster, description')).toBeInTheDocument();
+  expect(screen.getByText('Missing: age rating')).toBeInTheDocument();
+  expect(get.mock.lastCall[0]).toBe('/admin/movies?state=incomplete&page=1');
+});

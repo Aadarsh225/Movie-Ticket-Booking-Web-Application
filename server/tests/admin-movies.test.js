@@ -105,3 +105,14 @@ test('staff see how many people saved each film, and can begin with the most wan
   expect(await seen('sort=wanted&q=som')).toEqual([['Some', 1]]);
   await send('get', '/movies?sort=title').expect(400);
 });
+
+test('staff find films without a poster, age rating or description', async () => {
+  const complete = { posterUrl: 'https://img.example/p.jpg', certificate: 'U', overview: 'A quiet journey.' };
+  await make.movie({ title: 'Complete', ...complete });
+  await make.movie({ title: 'No poster', ...complete, posterUrl: null });
+  await make.movie({ title: 'No age rating', ...complete, certificate: null });
+  await make.movie({ title: 'No description', ...complete, overview: '' });
+  const { body } = await send('get', '/movies?state=incomplete').expect(200);
+  expect(body.total).toBe(3);
+  expect(body.items.map((movie) => movie.title).sort()).toEqual(['No age rating', 'No description', 'No poster']);
+});

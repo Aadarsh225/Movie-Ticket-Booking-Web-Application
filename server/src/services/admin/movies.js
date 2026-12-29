@@ -1,4 +1,4 @@
-import { and, count, desc, eq, getTableColumns, ilike, inArray, not, sql } from 'drizzle-orm';
+import { and, count, desc, eq, getTableColumns, ilike, inArray, isNull, not, or, sql } from 'drizzle-orm';
 import { deleteOrArchive, refuse, UNIQUE_VIOLATION } from '../../db/errors.js';
 import { movies, watchlist } from '../../db/schema.js';
 import { HttpError } from '../../errors.js';
@@ -13,6 +13,8 @@ export const states = {
   unplanned: (db) => and(eq(movies.isActive, true), not(hasUpcomingShow(db))),
   featured: () => eq(movies.isFeatured, true),
   hidden: () => eq(movies.isActive, false),
+  // What customers miss most on the page of a film.
+  incomplete: () => or(isNull(movies.posterUrl), isNull(movies.certificate), eq(movies.overview, '')),
 };
 
 export async function listAllMovies(db, { q, state, sort, page, limit }) {

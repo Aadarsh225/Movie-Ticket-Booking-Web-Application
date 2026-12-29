@@ -21,7 +21,18 @@ const states = [
   ['unplanned', 'Without showtimes'],
   ['featured', 'Featured'],
   ['hidden', 'Hidden'],
+  ['incomplete', 'Missing details'],
 ];
+
+const missingFrom = (movie) =>
+  [
+    ['poster', movie.posterUrl],
+    ['age rating', movie.certificate],
+    ['description', movie.overview],
+  ]
+    .filter(([, value]) => !value)
+    .map(([name]) => name)
+    .join(', ');
 
 const sorts = [
   ['', 'Added last first'],
@@ -69,6 +80,7 @@ export default function Movies() {
                       <Link to={`/admin/movies/${movie.id}`} className="font-semibold underline decoration-seam underline-offset-4 hover:decoration-screen">
                         {movie.title}
                       </Link>
+                      {values.state === 'incomplete' && <span className="block text-sm text-haze">Missing: {missingFrom(movie)}</span>}
                     </td>
                     <td className="whitespace-nowrap">{formatReleaseDate(movie.releaseDate)}</td>
                     <td className={movie.isActive ? '' : 'text-haze'}>{stateOf(movie)}</td>
