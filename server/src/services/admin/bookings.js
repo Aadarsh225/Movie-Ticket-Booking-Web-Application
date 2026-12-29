@@ -1,10 +1,11 @@
 import { and, count, desc, eq, ilike, inArray, or } from 'drizzle-orm';
-import { bookings, bookingSnacks, users } from '../../db/schema.js';
+import { bookings, bookingSnacks, payments, users } from '../../db/schema.js';
 import { HttpError } from '../../errors.js';
 import { bookingView, present } from '../bookings.js';
 import { cancelAndRefund } from '../payments.js';
 import { containsPattern } from '../search.js';
 import { bookingsCsv, MAX_ROWS } from './export.js';
+import { refundDue } from './reports.js';
 
 const CHECK_IN_OPENS = 4 * 60 * 60_000;
 
@@ -13,10 +14,11 @@ const view = { columns: bookingView.columns, with: { ...bookingView.with, user: 
 
 const newestFirst = [desc(bookings.createdAt), bookings.id];
 
-function matching(db, { q, status, showId }) {
+function matching(db, { q, status, showId, refund }) {
   const text = q && containsPattern(q);
   const customers = db.select({ id: users.id }).from(users).where(or(ilike(users.name, text), ilike(users.email, text)));
-  return and(status && eq(bookings.status, status), showId && eq(bookings.showId, showId), q ? or(ilike(bookings.reference, text), inArray(bookings.userId, customers)) : undefined);
+  const unpaidRefunds = db.select({ id: payments.bookingId }).from(payments).where(refundDue);
+  return and(status && eq(bookings.status, status), showId && eq(bookings.showId, showId), refund && inArray(bookings.id, unpaidRefunds), q ? or(ilike(bookings.reference, text), inArray(bookings.userId, customers)) : undefined);
 }
 
 // The same bookings as the list, as text for a spreadsheet.

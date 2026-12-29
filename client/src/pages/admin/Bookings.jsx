@@ -5,6 +5,7 @@ import Table from '../../components/admin/Table.jsx';
 import { statuses } from '../../components/bookings/status.js';
 import { seatName } from '../../components/seats/categories.js';
 import Button from '../../components/ui/Button.jsx';
+import Checkbox from '../../components/ui/Checkbox.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import Pagination from '../../components/ui/Pagination.jsx';
 import SearchForm from '../../components/ui/SearchForm.jsx';
@@ -98,7 +99,7 @@ function ShowFilter({ id, onClear }) {
 }
 
 export default function Bookings() {
-  const { values, page, query, change, goTo } = useListParams(['q', 'status', 'showId']);
+  const { values, page, query, change, goTo } = useListParams(['q', 'status', 'showId', 'refund']);
   const bookings = useApi(`/admin/bookings?${query}`);
   const notify = useToast();
   const [chosen, setChosen] = useState(null);
@@ -126,10 +127,13 @@ export default function Bookings() {
         <SearchForm label="Reference, name or email" value={values.q} onSearch={(q) => change({ q })} />
         <Select label="Status" value={values.status} onChange={(event) => change({ status: event.target.value })} options={statusOptions} className="mb-6" />
       </div>
+      <div className="-mt-3 mb-4">
+        <Checkbox label="Only refunds that have not gone through" checked={values.refund === 'due'} onChange={(event) => change({ refund: event.target.checked ? 'due' : '' })} />
+      </div>
       <Loaded request={bookings}>
         {({ items, pages }) =>
           items.length === 0 ? (
-            <p className="text-haze">{values.q || values.status || values.showId ? 'No booking matches these filters.' : 'There are no bookings yet.'}</p>
+            <p className="text-haze">{Object.values(values).some(Boolean) ? 'No booking matches these filters.' : 'There are no bookings yet.'}</p>
           ) : (
             <>
               <Table label="Bookings" columns={['Reference', 'Customer', 'Showtime', 'Seats and snacks', 'Total', 'Status', 'Change']}>

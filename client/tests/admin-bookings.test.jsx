@@ -102,3 +102,14 @@ test('staff see why a customer cancelled', async () => {
   open('/admin/bookings');
   expect(await screen.findByText('Reason: Ill today')).toBeInTheDocument();
 });
+
+test('refunds that have not gone through can be listed from the overview', async () => {
+  const get = mockAdminApi(() => page([]));
+  const router = open('/admin/bookings?refund=due');
+  const field = await screen.findByLabelText('Only refunds that have not gone through');
+  expect(field).toBeChecked();
+  expect(await screen.findByText('No booking matches these filters.')).toBeInTheDocument();
+  expect(get.mock.calls.map(([url]) => url)).toContain('/admin/bookings?refund=due&page=1');
+  await userEvent.click(field);
+  expect(router.state.location.search).toBe('');
+});

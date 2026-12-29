@@ -172,3 +172,17 @@ test('staff read why a customer cancelled, in the list and in the download', asy
   const second = await book({ paid: true });
   expect((await post(`/bookings/${second}/cancel`).expect(200)).body.cancelReason).toBeNull();
 });
+
+test('refunds that did not go through are counted and listed until they are done', async () => {
+  const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const id = await book({ paid: true });
+  const due = async () => [(await send('get', '/reports/stats')).body.refundsDue, (await send('get', '/bookings?refund=due').expect(200)).body.items.map((item) => item.id)];
+  expect(await due()).toEqual([0, []]);
+  refund.mockRejectedValueOnce(new Error('Gateway is down'));
+  await cancel(id).expect(200);
+  expect(await due()).toEqual([1, [id]]);
+  await cancel(id).expect(200);
+  expect(await due()).toEqual([0, []]);
+  await send('get', '/bookings?refund=done').expect(400);
+  logged.mockRestore();
+});

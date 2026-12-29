@@ -20,6 +20,7 @@ const stats = {
   activeMovies: 12,
   upcomingShows: 40,
   lastShowAt: '2099-01-10T13:00:00Z',
+  refundsDue: 0,
 };
 const answer = (url) => (url.pathname === '/admin/reports/stats' ? stats : page([adminShow]));
 
@@ -118,4 +119,10 @@ test('staff are told when the showtimes run out within a week, or are all over',
   shown = { ...stats, upcomingShows: 0, lastShowAt: null };
   open('/admin');
   expect(await screen.findByRole('link', { name: 'There are no upcoming showtimes. Plan some' })).toBeInTheDocument();
+});
+
+test('refunds that have not gone through are pointed out', async () => {
+  mockAdminApi((url) => (url.pathname === '/admin/reports/stats' ? { ...stats, refundsDue: 2 } : page([])));
+  open('/admin');
+  expect(await screen.findByRole('link', { name: '2 refunds have not gone through' })).toHaveAttribute('href', '/admin/bookings?refund=due');
 });

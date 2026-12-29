@@ -101,6 +101,13 @@ export default function Overview() {
         {(data) => (
           <>
             <PlanEnding lastShowAt={data.lastShowAt} />
+            {data.refundsDue > 0 && (
+              <p className="mb-6">
+                <Link to="/admin/bookings?refund=due" className="inline-flex min-h-11 items-center font-semibold text-marquee underline underline-offset-4">
+                  {data.refundsDue === 1 ? '1 refund has not gone through' : `${data.refundsDue} refunds have not gone through`}
+                </Link>
+              </p>
+            )}
             <dl className="grid grid-cols-2 gap-x-4 gap-y-6 rounded-xl bg-midnight p-6 xl:grid-cols-4">
               {tiles(data).map(([label, value]) => (
                 <div key={label} className="flex flex-col-reverse justify-end">

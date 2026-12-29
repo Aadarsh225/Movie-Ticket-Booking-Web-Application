@@ -49,6 +49,7 @@ test('statistics count only money that was kept', async () => {
     activeMovies: 2,
     upcomingShows: 1,
     lastShowAt: night.startsAt.toISOString(),
+    refundsDue: 0,
   });
 });
 

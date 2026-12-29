@@ -6,7 +6,7 @@ import { cancelAnyBooking, checkIn, exportBookings, giveSnacks, listAllBookings 
 import { idParams } from '../movies.js';
 import { pageQuery } from './schemas.js';
 
-const filters = { q: z.string().trim().max(100).optional(), status: z.enum(bookingStatus.enumValues).optional(), showId: z.uuid().optional() };
+const filters = { q: z.string().trim().max(100).optional(), status: z.enum(bookingStatus.enumValues).optional(), showId: z.uuid().optional(), refund: z.enum(['due']).optional() };
 const listQuery = z.strictObject({ ...filters, ...pageQuery });
 
 export function adminBookingsRouter({ db, gateway, emails }) {
