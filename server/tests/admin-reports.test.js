@@ -160,3 +160,18 @@ test('the last upcoming showtime leaves out cancelled ones, and is empty without
   await db.update(shows).set({ cancelledAt: new Date() }).where(eq(shows.id, night.id));
   expect((await send('get', '/reports/stats')).body).toMatchObject({ upcomingShows: 0, lastShowAt: null });
 });
+
+test('the revenue report has the sales of as many days before, and only the same part of days that are not over', async () => {
+  await sale(night, 100, new Date('2026-03-07T18:29:59Z')); // 7 March, 11:59 pm
+  await sale(night, 200, new Date('2026-03-07T18:30:00Z')); // 8 March, midnight
+  await sale(night, 400, new Date('2026-03-09T18:29:59Z'), { tickets: 2 }); // 9 March, 11:59 pm
+  await sale(night, 800, new Date('2026-03-09T18:30:00Z')); // 10 March, midnight
+  const past = (await send('get', '/reports/revenue?from=2026-03-10&to=2026-03-11').expect(200)).body;
+  expect(past.total.revenue).toBe(800);
+  expect(past.before).toEqual({ revenue: 600, bookings: 2, tickets: 3 });
+
+  await sale(night, 1000, inHours(-48.1));
+  await sale(night, 2000, inHours(-47.9));
+  const running = (await send('get', `/reports/revenue?from=${day(inHours(-24))}&to=${day(new Date())}`).expect(200)).body;
+  expect(running.before.revenue).toBe(1000);
+});

@@ -38,10 +38,15 @@ export async function getStats(db) {
 
 // Both dates are included. Days are Indian days, counted from when the booking was confirmed.
 export async function getRevenue(db, { from, to }) {
-  const where = and(earned, gte(bookings.confirmedAt, indianDayRange(from).start), lt(bookings.confirmedAt, indianDayRange(to).end));
+  const [{ start }, { end }] = [indianDayRange(from), indianDayRange(to)];
+  const within = (first, last) => and(earned, gte(bookings.confirmedAt, first), lt(bookings.confirmedAt, last));
+  const where = within(start, end);
+  // As many days just before. Dates that are not over yet are compared with the same part of the ones before.
+  const earlier = (instant) => new Date(instant - (end - start));
   const revenueFirst = desc(sql`sum(${payments.amount})`);
-  const [[total], days, byMovie, byCinema] = await Promise.all([
+  const [[total], [before], days, byMovie, byCinema] = await Promise.all([
     sales(db).where(where),
+    sales(db).where(within(earlier(start), earlier(Math.min(end, Date.now())))),
     sales(db, { date: sql`to_char(${bookings.confirmedAt} at time zone 'Asia/Kolkata', 'YYYY-MM-DD')` })
       .where(where)
       .groupBy(sql`1`)
@@ -60,7 +65,7 @@ export async function getRevenue(db, { from, to }) {
       .groupBy(cinemas.id)
       .orderBy(revenueFirst, asc(cinemas.id)),
   ]);
-  return { total, days, movies: byMovie, cinemas: byCinema };
+  return { total, before, days, movies: byMovie, cinemas: byCinema };
 }
 
 const seating = {

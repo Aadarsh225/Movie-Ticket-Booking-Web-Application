@@ -223,7 +223,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T194** Films that start soon on the home page. *Check: only those with free seats, in the customer's city.*
 - [x] **T195** Clear every film filter at once. *Check: the order stays; the focus is not lost.*
 - [x] **T196** Search in the door list. *Check: by seat, name and reference, also with only missing seats.*
-- [ ] **T197** Revenue compared with the days before. *Check: a running period is compared with the same part of the one before.*
+- [x] **T197** Revenue compared with the days before. *Check: a running period is compared with the same part of the one before.*
 - [ ] **T198** Change the prices of many showtimes at once. *Check: booked seats keep their price; started and cancelled shows are left alone.*
 
 ## Phase 12: Testing and security

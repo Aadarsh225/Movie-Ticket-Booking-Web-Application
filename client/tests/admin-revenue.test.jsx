@@ -17,6 +17,7 @@ afterEach(() => vi.restoreAllMocks());
 const sales = { revenue: 80000, bookings: 3, tickets: 4 };
 const report = {
   total: sales,
+  before: { revenue: 64000, bookings: 2, tickets: 3 },
   days: [{ date: '2026-03-10', ...sales }],
   movies: [{ id: 'm1', name: 'Night Train', ...sales }],
   cinemas: [{ id: 'k1', name: 'Regal', city: 'Cuttack', ...sales }],
@@ -63,4 +64,12 @@ test('quick dates change the report and show which one is chosen', async () => {
   expect(screen.getByRole('button', { name: 'Last month' })).toHaveAttribute('aria-pressed', 'true');
   expect(screen.getByRole('button', { name: 'Last 30 days' })).toHaveAttribute('aria-pressed', 'false');
   expect(screen.getByLabelText('To')).toHaveValue(to);
+});
+
+test('the revenue is compared with as many days before', async () => {
+  mockAdminApi(() => report);
+  open('/admin/revenue?from=2026-02-20&to=2026-03-01');
+  expect(await screen.findByText('25% more than in the 10 days before')).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-03-01' } });
+  expect(await screen.findByText('25% more than on the day before')).toBeInTheDocument();
 });

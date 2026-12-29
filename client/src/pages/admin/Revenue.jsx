@@ -6,6 +6,7 @@ import Table from '../../components/admin/Table.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Input from '../../components/ui/Input.jsx';
 import { EmptyState } from '../../components/ui/StateMessage.jsx';
+import { describeChange } from '../../lib/compare.js';
 import { saveFile } from '../../lib/download.js';
 import { formatPrice, formatReleaseDate, indianDate } from '../../lib/format.js';
 import { quickDates } from '../../lib/quick-dates.js';
@@ -35,6 +36,13 @@ function daysCsv(days) {
   return [['Day', 'Bookings', 'Tickets', 'Revenue (INR)'], ...rows].map((row) => `${row.join(',')}\r\n`).join('');
 }
 
+const DAY = 24 * 60 * 60 * 1000;
+
+function daysBefore(from, to) {
+  const days = (Date.parse(to) - Date.parse(from)) / DAY + 1;
+  return days === 1 ? 'on the day before' : `in the ${days} days before`;
+}
+
 export default function Revenue() {
   const [params, setParams] = useSearchParams();
   const today = indianDate(new Date());
@@ -53,7 +61,7 @@ export default function Revenue() {
       <QuickDates choices={quick} from={from} to={to} onChoose={(dates) => setParams(dates, { replace: true })} />
       <div className="mt-8">
         <Loaded request={report}>
-          {({ total, days, movies, cinemas }) =>
+          {({ total, before, days, movies, cinemas }) =>
             total.bookings === 0 ? (
               <EmptyState title="No sales in these dates" message="Paid bookings will appear here. Choose other dates to see earlier sales." />
             ) : (
@@ -62,6 +70,7 @@ export default function Revenue() {
                 <p className="mt-2 text-haze">
                   {total.tickets} {total.tickets === 1 ? 'ticket' : 'tickets'} in {total.bookings} {total.bookings === 1 ? 'booking' : 'bookings'}, without refunds
                 </p>
+                <p className="mt-1">{describeChange(total.revenue, before.revenue, daysBefore(from, to))}</p>
                 <SalesTable title="By movie" column="Movie" rows={movies} nameOf={(row) => row.name} />
                 <SalesTable title="By cinema" column="Cinema" rows={cinemas} nameOf={(row) => `${row.name}, ${row.city}`} />
                 <SalesTable title="By day" column="Day" rows={days} nameOf={(row) => formatReleaseDate(row.date)} />

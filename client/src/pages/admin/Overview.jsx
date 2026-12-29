@@ -3,6 +3,7 @@ import AdminPage from '../../components/admin/AdminPage.jsx';
 import Loaded from '../../components/admin/Loaded.jsx';
 import NoticeForm from '../../components/admin/NoticeForm.jsx';
 import Table from '../../components/admin/Table.jsx';
+import { describeChange } from '../../lib/compare.js';
 import { formatPrice, formatShowDay, formatShowTime, indianDate } from '../../lib/format.js';
 import { useApi } from '../../lib/useApi.js';
 
@@ -18,14 +19,6 @@ const tiles = (stats) => [
   ['Active movies', countFormat.format(stats.activeMovies)],
   ['Upcoming showtimes', countFormat.format(stats.upcomingShows)],
 ];
-
-const percent = new Intl.NumberFormat('en-IN', { style: 'percent' });
-
-function describeChange(now, before) {
-  if (!before) return now ? 'Nothing in the 7 days before' : 'Also nothing in the 7 days before';
-  if (now === before) return 'The same as in the 7 days before';
-  return `${percent.format(Math.abs(now - before) / before)} ${now > before ? 'more' : 'less'} than in the 7 days before`;
-}
 
 const weekTiles = [
   ['Revenue', 'revenue', formatPrice],
@@ -122,7 +115,7 @@ export default function Overview() {
                 <div key={field}>
                   <dt className="text-haze">{label}</dt>
                   <dd className="font-display text-4xl font-bold">{format(data.week[field])}</dd>
-                  <dd className="mt-1 text-sm">{describeChange(data.week[field], data.weekBefore[field])}</dd>
+                  <dd className="mt-1 text-sm">{describeChange(data.week[field], data.weekBefore[field], 'in the 7 days before')}</dd>
                 </div>
               ))}
             </dl>
