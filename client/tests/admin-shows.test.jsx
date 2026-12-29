@@ -178,3 +178,20 @@ test('a showtime says how many customers wait for a seat, but only when some do'
   expect(await screen.findByText('3 waiting for a seat')).toBeInTheDocument();
   expect(screen.getAllByText(/waiting for a seat/)).toHaveLength(1);
 });
+
+test('the prices of the chosen days are changed by a percentage, and a refusal is explained', async () => {
+  mockAdminApi((url) => (url.pathname === '/admin/movies/m1' ? movie : answer(url)));
+  const post = vi.spyOn(api, 'post').mockRejectedValueOnce(httpError(400, 'NO_SHOWS_TO_CHANGE', 'No upcoming showtimes match these choices.')).mockResolvedValue({ data: { changed: 12 } });
+  open('/admin/shows?date=2027-01-10&cinemaId=k1&movieId=m1');
+  await screen.findByRole('option', { name: 'Regal, Cuttack' });
+  await userEvent.click(screen.getByRole('button', { name: 'Change prices' }));
+  const dialog = within(screen.getByRole('dialog', { name: 'Change prices' }));
+  expect(dialog.getByText('Only showtimes of the film you chose in the list are changed.')).toBeInTheDocument();
+  fireEvent.change(dialog.getByLabelText('Last day'), { target: { value: '2027-01-12' } });
+  await userEvent.type(dialog.getByLabelText('Change in percent'), '-20');
+  await userEvent.click(dialog.getByRole('button', { name: 'Save new prices' }));
+  expect(await dialog.findByRole('alert')).toHaveTextContent('No upcoming showtimes match these choices.');
+  await userEvent.click(dialog.getByRole('button', { name: 'Save new prices' }));
+  expect(post).toHaveBeenLastCalledWith('/admin/shows/prices', { from: '2027-01-10', to: '2027-01-12', cinemaId: 'k1', movieId: 'm1', percent: -20 });
+  expect(await screen.findByText('12 showtimes have new prices.')).toBeInTheDocument();
+});

@@ -322,3 +322,43 @@ test('staff see how many customers wait for a seat in each showtime', async () =
   const { body } = await send('get', '/shows').expect(200);
   expect(body.items.map(({ id, waiting }) => [id, waiting])).toEqual([[full.id, 2], [other.id, 0]]);
 });
+
+test('the prices of many shows change by a percentage in whole rupees, but not for seats that are booked', async () => {
+  const day = indianDate(START);
+  const { body: show } = await create();
+  const other = await make.show(await make.movie({ title: 'Other' }), await make.screen(await make.cinema({ name: 'Other' })), START, { standardPrice: 10_000_000, premiumPrice: 100 });
+  const cancelled = await make.show(movie, await make.screen(await make.cinema({ name: 'Third' })), START, { cancelledAt: new Date() });
+  const nextDay = await make.show(movie, screen, minutesOn(1, 0));
+  const { body: booked } = await request(app).post('/api/bookings').set(as('asha')).send({ showId: show.id, seatIds: [seat.id] }).expect(201);
+  const change = (body) => send('post', '/shows/prices', { from: day, to: day, percent: -15, ...body });
+  const pricesOf = async ({ id }) => {
+    const row = await db.query.shows.findFirst({ where: eq(shows.id, id) });
+    return [row.standardPrice, row.premiumPrice, row.reclinerPrice];
+  };
+
+  expect((await change({ cinemaId: screen.cinemaId }).expect(200)).body).toEqual({ changed: 1 });
+  expect(await pricesOf(show)).toEqual([17000, 25500, 38300]);
+  expect((await db.query.bookings.findFirst({ where: eq(bookings.id, booked.id) })).total).toBe(20000);
+  // The highest and the lowest price are kept.
+  await change({ movieId: other.movieId, percent: 100 }).expect(200);
+  expect(await pricesOf(other)).toEqual([10_000_000, 200, 90000]);
+  await change({ movieId: other.movieId, percent: -50 }).expect(200);
+  await change({ movieId: other.movieId, percent: -50 }).expect(200);
+  expect((await pricesOf(other))[1]).toBe(100);
+  for (const untouched of [cancelled, nextDay]) expect(await pricesOf(untouched)).toEqual([20000, 30000, 45000]);
+
+  const { body: log } = await send('get', '/activity');
+  expect(log.items.at(-1)).toMatchObject({ action: 'Added a showtime' });
+  expect(log.items.map((entry) => entry.subject)).toContain(`${day} to ${day}, -15%, 1 changed`);
+});
+
+test('a price change without a match, or with bad values, is refused', async () => {
+  const day = indianDate(START);
+  await make.show(movie, screen, inHours(-1));
+  await create();
+  const change = (body) => send('post', '/shows/prices', { from: day, to: day, percent: 10, ...body }).expect(400);
+  expect(codeOf(await change({ from: indianDate(inHours(-24)), to: indianDate(new Date()) }))).toBe('NO_SHOWS_TO_CHANGE');
+  expect(codeOf(await change({ cinemaId: movie.id }))).toBe('NO_SHOWS_TO_CHANGE');
+  for (const bad of [{ percent: 0 }, { percent: 1.5 }, { percent: -51 }, { percent: 101 }, { to: '2020-01-01' }]) await change(bad);
+  await request(app).post('/api/admin/shows/prices').set(as('customer')).send({}).expect(403);
+});

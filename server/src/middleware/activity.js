@@ -20,6 +20,7 @@ export const actions = {
   'DELETE /screens/:id': removal('screen', 'Closed'),
   'POST /shows': 'Added a showtime',
   'POST /shows/repeat': 'Repeated showtimes',
+  'POST /shows/prices': 'Changed the prices of showtimes',
   'PATCH /shows/:id': 'Changed a showtime',
   'POST /shows/:id/cancel': 'Cancelled a showtime',
   'DELETE /shows/:id': 'Deleted a showtime',
@@ -47,6 +48,7 @@ export const actions = {
 // For changes that are not about one thing with an id.
 const subjects = {
   'POST /shows/repeat': (answer, body) => `${body.date}, ${answer.added} added`,
+  'POST /shows/prices': (answer, body) => `${body.from} to ${body.to}, ${body.percent > 0 ? '+' : ''}${body.percent}%, ${answer.changed} changed`,
   'PUT /notice': (answer) => answer.text || null,
 };
 

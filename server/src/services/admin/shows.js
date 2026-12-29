@@ -8,6 +8,10 @@ import { cancelBookingsOfCancelledShows } from '../payments.js';
 const CLEANING_MINUTES = 15;
 const MINUTE = 60_000;
 
+// Whole paise, so from 1 rupee to 1 lakh rupees.
+export const MIN_PRICE = 100;
+export const MAX_PRICE = 10_000_000;
+
 const notFound = () => new HttpError(404, 'SHOW_NOT_FOUND', 'This showtime does not exist.');
 const noOverlap = (query) => refuse(EXCLUSION_VIOLATION, query, 409, 'SHOW_OVERLAP', 'Another show is using this screen at that time, including 15 minutes for cleaning.');
 
@@ -175,6 +179,28 @@ export async function updateShow(db, id, { startsAt, prices, note, ...version })
     await noOverlap(tx.update(shows).set({ ...times, ...version, note, ...priceColumns(prices) }).where(eq(shows.id, id)));
   });
   return getShow(db, id);
+}
+
+// Makes every show that begins between these Indian days dearer or cheaper, in whole rupees. Seats that are booked keep their price.
+export async function changePrices(db, { from, to, cinemaId, movieId, percent }) {
+  const changed = (column) => sql`least(greatest(round(${column}::numeric * ${100 + percent} / 10000) * 100, ${MIN_PRICE}), ${MAX_PRICE})::int`;
+  const halls = db.select({ id: screens.id }).from(screens).where(eq(screens.cinemaId, cinemaId));
+  const items = await db
+    .update(shows)
+    .set({ standardPrice: changed(shows.standardPrice), premiumPrice: changed(shows.premiumPrice), reclinerPrice: changed(shows.reclinerPrice) })
+    .where(
+      and(
+        gte(shows.startsAt, indianDayRange(from).start),
+        lt(shows.startsAt, indianDayRange(to).end),
+        gt(shows.startsAt, new Date()),
+        isNull(shows.cancelledAt),
+        cinemaId ? inArray(shows.screenId, halls) : undefined,
+        movieId ? eq(shows.movieId, movieId) : undefined,
+      ),
+    )
+    .returning({ id: shows.id });
+  if (!items.length) throw new HttpError(400, 'NO_SHOWS_TO_CHANGE', 'No upcoming showtimes match these choices.');
+  return { changed: items.length };
 }
 
 // Withdraws a show and returns everyone's money. Safe to repeat.

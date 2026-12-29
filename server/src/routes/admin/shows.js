@@ -2,12 +2,11 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { showFormat } from '../../db/schema.js';
 import { validate } from '../../middleware/validate.js';
-import { cancelShow, createShow, getDayPlan, getDoorList, getShow, listQuietShows, listShows, removeShow, repeatShows, updateShow } from '../../services/admin/shows.js';
+import { cancelShow, changePrices, createShow, getDayPlan, getDoorList, getShow, listQuietShows, listShows, MAX_PRICE, MIN_PRICE, removeShow, repeatShows, updateShow } from '../../services/admin/shows.js';
 import { idParams } from '../movies.js';
 import { languageCode, optionalText, pageQuery, patchOf } from './schemas.js';
 
-// Whole paise, from 1 rupee to 1 lakh rupees.
-const price = z.number().int().min(100).max(10_000_000);
+const price = z.number().int().min(MIN_PRICE).max(MAX_PRICE);
 const startsAt = z.iso.datetime({ offset: true }).transform((text) => new Date(text));
 const prices = z.strictObject({ standard: price, premium: price, recliner: price });
 
@@ -22,6 +21,11 @@ const updateBody = patchOf(z.strictObject({ startsAt, format, language: language
 const repeatBody = z
   .strictObject({ date: z.iso.date(), days: z.number().int().min(1).max(28), week: z.boolean().default(false), cinemaId: z.uuid().optional() })
   .refine(({ days, week }) => (week ? days % 7 === 0 : days <= 14), { path: ['days'], message: 'Fill up to 14 days with one day, or whole weeks with a week' });
+// ISO dates compare correctly as text.
+const pricesBody = z
+  .strictObject({ from: z.iso.date(), to: z.iso.date(), cinemaId: z.uuid().optional(), movieId: z.uuid().optional(), percent: z.number().int().min(-50).max(100) })
+  .refine(({ percent }) => percent !== 0, { path: ['percent'], message: 'Choose a change above or below 0' })
+  .refine(({ from, to }) => from <= to, { path: ['to'], message: 'The last day cannot be before the first day' });
 const listQuery = z.strictObject({ date: z.iso.date().optional(), movieId: z.uuid().optional(), cinemaId: z.uuid().optional(), ...pageQuery });
 
 export function adminShowsRouter({ db, gateway, emails }) {
@@ -41,6 +45,10 @@ export function adminShowsRouter({ db, gateway, emails }) {
     const result = await repeatShows(db, req.valid.body);
     emails.sendSoon();
     res.status(201).json(result);
+  });
+
+  router.post('/prices', validate({ body: pricesBody }), async (req, res) => {
+    res.json(await changePrices(db, req.valid.body));
   });
 
   router.get('/day', validate({ query: z.strictObject({ date: z.iso.date() }) }), async (req, res) => {

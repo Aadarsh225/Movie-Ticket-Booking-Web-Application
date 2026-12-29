@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import AdminPage from '../../components/admin/AdminPage.jsx';
 import Loaded from '../../components/admin/Loaded.jsx';
+import PricesForm from '../../components/admin/PricesForm.jsx';
 import RepeatShowsForm, { RepeatWeekForm } from '../../components/admin/RepeatShowsForm.jsx';
 import { EditShowForm, NewShowForm } from '../../components/admin/ShowForm.jsx';
 import Table from '../../components/admin/Table.jsx';
@@ -37,7 +38,7 @@ export default function Shows() {
   const shows = useApi(`/admin/shows?${query}`);
   const cinemas = useApi('/admin/cinemas');
   const notify = useToast();
-  // { type: 'add' | 'repeat' | 'week' | 'edit' | 'cancel' | 'delete', show }
+  // { type: 'add' | 'repeat' | 'week' | 'prices' | 'edit' | 'cancel' | 'delete', show }
   const [dialog, setDialog] = useState({});
   const close = () => setDialog({});
 
@@ -59,6 +60,9 @@ export default function Shows() {
           </Button>
           <Button variant="secondary" onClick={() => setDialog({ type: 'week' })}>
             Repeat a week
+          </Button>
+          <Button variant="secondary" onClick={() => setDialog({ type: 'prices' })}>
+            Change prices
           </Button>
           <Button onClick={() => setDialog({ type: 'add' })}>Add showtime</Button>
         </div>
@@ -146,6 +150,9 @@ export default function Shows() {
         ) : (
           <RepeatWeekForm cinemaId={values.cinemaId} cinemaOptions={cinemaOptions} onDone={finish} />
         )}
+      </Modal>
+      <Modal open={dialog.type === 'prices'} title="Change prices" onClose={close}>
+        <PricesForm date={values.date} cinemaId={values.cinemaId} movieId={values.movieId} cinemaOptions={cinemaOptions} onDone={finish} />
       </Modal>
       <Modal open={dialog.type === 'edit'} title="Edit showtime" onClose={close}>
         {dialog.type === 'edit' && <EditShowForm show={dialog.show} onSaved={() => finish('The showtime was saved.')} />}
