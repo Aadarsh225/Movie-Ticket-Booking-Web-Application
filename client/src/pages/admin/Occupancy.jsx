@@ -1,10 +1,12 @@
 import { useSearchParams } from 'react-router';
 import AdminPage from '../../components/admin/AdminPage.jsx';
 import Loaded from '../../components/admin/Loaded.jsx';
+import QuickDates from '../../components/admin/QuickDates.jsx';
 import Table from '../../components/admin/Table.jsx';
 import Input from '../../components/ui/Input.jsx';
 import { EmptyState } from '../../components/ui/StateMessage.jsx';
 import { indianDate } from '../../lib/format.js';
+import { quickDates } from '../../lib/quick-dates.js';
 import { useApi } from '../../lib/useApi.js';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -48,6 +50,7 @@ export default function Occupancy() {
   const today = new Date(indianDate(new Date())).getTime();
   const from = params.get('from') || indianDate(today - 7 * DAY);
   const to = params.get('to') || indianDate(today + 7 * DAY);
+  const quick = [['Next 7 days', indianDate(today), indianDate(today + 6 * DAY)], ...quickDates(indianDate(today))];
   const report = useApi(`/admin/reports/occupancy?${new URLSearchParams({ from, to })}`);
   const change = (field) => (event) => setParams({ from, to, [field]: event.target.value }, { replace: true });
 
@@ -57,6 +60,7 @@ export default function Occupancy() {
         <Input label="Shows from" type="date" value={from} max={to} onChange={change('from')} />
         <Input label="Shows until" type="date" value={to} min={from} onChange={change('to')} />
       </div>
+      <QuickDates choices={quick} from={from} to={to} onChoose={(dates) => setParams(dates, { replace: true })} />
       <div className="mt-8">
         <Loaded request={report}>
           {({ total, weekdays: days, times: parts, movies, cinemas }) =>

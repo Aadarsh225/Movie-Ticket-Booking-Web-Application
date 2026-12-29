@@ -1,4 +1,5 @@
 import { fireEvent, screen, within } from '@testing-library/react';
+import { indianDate } from '../src/lib/format.js';
 import { clerk } from './clerk-mock.jsx';
 import { mockAdminApi, open } from './helpers.jsx';
 
@@ -30,4 +31,16 @@ test('dates without showtimes are explained', async () => {
   mockAdminApi(() => ({ total: { shows: 0, seats: 0, sold: 0 }, weekdays: [], times: [], movies: [], cinemas: [] }));
   open('/admin/occupancy');
   expect(await screen.findByRole('heading', { name: 'No showtimes in these dates' })).toBeInTheDocument();
+});
+
+test('the seven days to come are one click away', async () => {
+  const get = mockAdminApi(() => ({ total: { shows: 0, seats: 0, sold: 0 }, weekdays: [], times: [], movies: [], cinemas: [] }));
+  open('/admin/occupancy');
+  await screen.findByRole('heading', { name: 'No showtimes in these dates' });
+  const button = screen.getByRole('button', { name: 'Next 7 days' });
+  expect(button).toHaveAttribute('aria-pressed', 'false');
+  fireEvent.click(button);
+  const [from, to] = [0, 6].map((days) => indianDate(Date.now() + days * 24 * 60 * 60 * 1000));
+  expect(get.mock.lastCall[0]).toBe(`/admin/reports/occupancy?from=${from}&to=${to}`);
+  expect(screen.getByRole('button', { name: 'Next 7 days' })).toHaveAttribute('aria-pressed', 'true');
 });

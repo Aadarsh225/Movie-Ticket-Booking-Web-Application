@@ -1,6 +1,7 @@
 import { useSearchParams } from 'react-router';
 import AdminPage from '../../components/admin/AdminPage.jsx';
 import Loaded from '../../components/admin/Loaded.jsx';
+import QuickDates from '../../components/admin/QuickDates.jsx';
 import Table from '../../components/admin/Table.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Input from '../../components/ui/Input.jsx';
@@ -49,16 +50,7 @@ export default function Revenue() {
         <Input label="From" type="date" value={from} max={to} onChange={change('from')} />
         <Input label="To" type="date" value={to} min={from} max={today} onChange={change('to')} />
       </div>
-      <div role="group" aria-label="Quick dates" className="mt-4 flex flex-wrap gap-2">
-        {quick.map(([label, start, end]) => {
-          const isChosen = from === start && to === end;
-          return (
-            <button key={label} type="button" aria-pressed={isChosen} onClick={() => setParams({ from: start, to: end }, { replace: true })} className={`min-h-11 rounded-md px-4 font-semibold ${isChosen ? 'bg-marquee text-ink' : 'bg-midnight hover:bg-velvet'}`}>
-              {label}
-            </button>
-          );
-        })}
-      </div>
+      <QuickDates choices={quick} from={from} to={to} onChoose={(dates) => setParams(dates, { replace: true })} />
       <div className="mt-8">
         <Loaded request={report}>
           {({ total, days, movies, cinemas }) =>
