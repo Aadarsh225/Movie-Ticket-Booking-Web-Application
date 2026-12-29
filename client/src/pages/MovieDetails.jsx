@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Link, useParams } from 'react-router';
+import TicketsForFilm from '../components/bookings/TicketsForFilm.jsx';
 import Poster from '../components/movies/Poster.jsx';
 import Rating from '../components/movies/Rating.jsx';
 import Reviews from '../components/movies/Reviews.jsx';
@@ -10,6 +11,7 @@ import WatchlistButton from '../components/movies/WatchlistButton.jsx';
 import Button from '../components/ui/Button.jsx';
 import Skeleton from '../components/ui/Skeleton.jsx';
 import { EmptyState, ErrorState } from '../components/ui/StateMessage.jsx';
+import { useUser } from '../context/user-context.js';
 import { certificates } from '../lib/certificates.js';
 import { formatLanguage, formatReleaseDate, formatRuntime } from '../lib/format.js';
 import { forgetMovie, rememberMovie } from '../lib/recentMovies.js';
@@ -67,6 +69,7 @@ function showShowtimes() {
 
 export default function MovieDetails() {
   const { id } = useParams();
+  const { status } = useUser();
   const { data: movie, error, loading, reload } = useApi(`/movies/${encodeURIComponent(id)}`);
 
   const isGone = error?.status === 404;
@@ -132,6 +135,7 @@ export default function MovieDetails() {
           </div>
         </div>
       </div>
+      {status === 'ready' && <TicketsForFilm movieId={movie.id} />}
       <Showtimes key={movie.id} movieId={movie.id} />
       {movie.cast.length > 0 && <Cast people={movie.cast} />}
       <Reviews key={`reviews ${movie.id}`} movieId={movie.id} />

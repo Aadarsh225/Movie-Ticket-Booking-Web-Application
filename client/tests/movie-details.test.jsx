@@ -2,7 +2,7 @@ import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { formatReleaseDate, formatRuntime } from '../src/lib/format.js';
 import { clerk } from './clerk-mock.jsx';
-import { httpError, mockApi, movie, open, show } from './helpers.jsx';
+import { booking, httpError, mockApi, movie, open, page, show } from './helpers.jsx';
 
 vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
 beforeEach(() => {
@@ -186,4 +186,20 @@ test('showtimes are narrowed by the time of day in the cinema', async () => {
     await userEvent.selectOptions(field, value);
     expect(links()).toEqual(expected);
   }
+});
+
+test('a customer is reminded of paid tickets for this film only', async () => {
+  clerk.state.signedIn = true;
+  const paid = { ...booking, movieId: 'm1', status: 'confirmed' };
+  const bookings = [paid, { ...paid, id: 'b2', status: 'pending' }, { ...paid, id: 'b3', movieId: 'm2' }];
+  mockApi((url) => {
+    if (url.pathname === '/me') return { id: 'u1', role: 'user' };
+    if (url.pathname === '/bookings') return page(bookings);
+    if (url.pathname === '/movies/m1') return movie;
+    if (url.pathname.endsWith('/review')) return { review: null, canReview: false, voted: [] };
+    return url.pathname.endsWith('/reviews') ? noReviews : { items: [] };
+  });
+  open('/movies/m1');
+  const links = within(await screen.findByRole('region', { name: 'Your tickets for this film' })).getAllByRole('link');
+  expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([[expect.stringMatching(/6:30\spm, Regal$/), '/bookings/b1']]);
 });
