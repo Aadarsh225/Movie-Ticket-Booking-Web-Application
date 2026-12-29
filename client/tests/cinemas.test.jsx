@@ -137,3 +137,16 @@ test('a cinema with a phone number can be called', async () => {
   open('/cinemas/k1');
   expect(await screen.findByRole('link', { name: 'Call +91 (674) 123-4567' })).toHaveAttribute('href', 'tel:+916741234567');
 });
+
+test('the showtimes of a cinema are narrowed like those of a film', async () => {
+  const other = { ...show, id: 's2', startsAt: '2027-01-11T05:00:00.000Z', language: 'en', movie: { ...show.movie, id: 'm2', title: 'Paper Moons' } };
+  mockApi(() => ({ ...regal, shows: [show, other] }));
+  open('/cinemas/k1');
+  await userEvent.selectOptions(await screen.findByLabelText('Language'), 'English');
+  expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual(['Paper Moons']);
+  expect(screen.queryByRole('button', { name: 'Sun, 10 Jan' })).not.toBeInTheDocument();
+  await userEvent.selectOptions(screen.getByLabelText('Time of day'), 'Evening, 5 to 9');
+  expect(screen.getByText('No showtime matches all of these choices. Change one of them.')).toBeInTheDocument();
+  // Both have the same format, so there is nothing to choose.
+  expect(screen.queryByLabelText('Format')).not.toBeInTheDocument();
+});

@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router';
 import Poster from '../components/movies/Poster.jsx';
 import ShowsByDay from '../components/movies/ShowsByDay.jsx';
+import ShowtimeFilters from '../components/movies/ShowtimeFilters.jsx';
 import ShowtimeLinks from '../components/movies/ShowtimeLinks.jsx';
 import Button from '../components/ui/Button.jsx';
 import CallLink from '../components/ui/CallLink.jsx';
@@ -98,9 +99,9 @@ export default function CinemaDetails() {
         {cinema.shows.length === 0 ? (
           <p className="rounded-lg bg-midnight px-5 py-8 text-haze">No showtimes are open for booking here yet. Check back soon.</p>
         ) : (
-          <ShowsByDay key={cinema.id} shows={cinema.shows}>
-            {(shows) => <Films shows={shows} />}
-          </ShowsByDay>
+          <ShowtimeFilters key={cinema.id} shows={cinema.shows}>
+            {(matching) => <ShowsByDay shows={matching}>{(shows) => <Films shows={shows} />}</ShowsByDay>}
+          </ShowtimeFilters>
         )}
       </div>
     </div>
