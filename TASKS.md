@@ -3,7 +3,7 @@
 One task = one tested commit. A box is ticked only when the work is implemented and its check has been run.
 Design details are in [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
-**Current task:** none, all tasks are done
+**Current task:** T148 to T152, more features
 **Known errors:** none
 **Next step:** Razorpay can replace the demo gateway once its keys are available. Payments use a demo gateway because Razorpay keys are not available.
 
@@ -174,6 +174,11 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T145** Phone number of a cinema. *Check: optional; a text that is not a number is refused.*
 - [x] **T146** The customer's next film on the home page. *Check: only paid tickets for shows to come; the earliest one.*
 - [x] **T147** Door list of a showtime. *Check: only paid seats, in order of the hall; prints without the menus.*
+- [x] **T148** Copy a screen. *Check: the new screen has the same seats; also from a screen with showtimes.*
+- [ ] **T149** List only administrators or blocked customers. *Check: together with the search.*
+- [ ] **T150** Promo codes that start later. *Check: refused and not offered before the first day.*
+- [ ] **T151** Allergens of snacks. *Check: part of the name of the choice; nothing is claimed when not stated.*
+- [ ] **T152** Films of the next seven days from the home page. *Check: Indian days; leads to the films of that day.*
 
 ## Phase 12: Testing and security
 - [x] **T52** Full customer and admin journeys in a browser. *Check: findings fixed and rerun.*

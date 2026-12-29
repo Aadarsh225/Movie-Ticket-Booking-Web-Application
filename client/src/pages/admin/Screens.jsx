@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import AdminPage from '../../components/admin/AdminPage.jsx';
 import { layoutOf, layoutProblem, newLayout } from '../../components/admin/layout.js';
 import LayoutEditor from '../../components/admin/LayoutEditor.jsx';
@@ -36,8 +36,8 @@ function CinemaName({ cinema }) {
   );
 }
 
-function NewScreenForm({ cinema }) {
-  const [layout, setLayout] = useState(() => newLayout(8, 12));
+function NewScreenForm({ cinema, seats }) {
+  const [layout, setLayout] = useState(() => (seats ? layoutOf(seats) : newLayout(8, 12)));
   const { busy, error, submit } = useSubmit();
   const navigate = useNavigate();
   const notify = useToast();
@@ -64,8 +64,24 @@ function NewScreenForm({ cinema }) {
   );
 }
 
+// Starts with the seats of another screen. Wheelchair spaces and broken seats belong to that screen only.
+function CopyScreenForm({ cinema, from }) {
+  const source = useApi(`/admin/screens/${encodeURIComponent(from)}`);
+  return (
+    <Loaded request={source}>
+      {({ name, seats }) => (
+        <>
+          <p className="mb-6 max-w-prose text-haze">These are the seats of {name}. Change what is different. Wheelchair spaces and broken seats are not copied.</p>
+          <NewScreenForm cinema={cinema} seats={seats} />
+        </>
+      )}
+    </Loaded>
+  );
+}
+
 export function NewScreen() {
   const { cinemaId } = useParams();
+  const from = useSearchParams()[0].get('from');
   const cinema = useApi(`/admin/cinemas/${cinemaId}`);
   return (
     <AdminPage title="Add screen">
@@ -73,7 +89,7 @@ export function NewScreen() {
         {(data) => (
           <>
             <CinemaName cinema={data} />
-            <NewScreenForm cinema={data} />
+            {from ? <CopyScreenForm cinema={data} from={from} /> : <NewScreenForm cinema={data} />}
           </>
         )}
       </Loaded>
@@ -229,9 +245,14 @@ export function EditScreen() {
       title="Edit screen"
       actions={
         request.data && (
-          <Button variant="secondary" onClick={() => setDeleting(true)}>
-            Delete screen
-          </Button>
+          <div className="flex flex-wrap gap-3">
+            <Button variant="secondary" to={`/admin/cinemas/${request.data.cinema.id}/screens/new?from=${id}`}>
+              Copy screen
+            </Button>
+            <Button variant="secondary" onClick={() => setDeleting(true)}>
+              Delete screen
+            </Button>
+          </div>
         )
       }
     >

@@ -161,3 +161,15 @@ test('wheelchair spaces are marked apart from broken seats', async () => {
   expect(put).toHaveBeenCalledWith('/admin/screens/c1/wheelchair', { seatIds: ['s1', 's4'] });
   expect(screen.getByText('Out of order: A2')).toBeInTheDocument();
 });
+
+test('a screen is copied with its seats, also when it has showtimes', async () => {
+  mockCinemas({ ...saved, layoutLocked: true });
+  const post = vi.spyOn(api, 'post').mockResolvedValue({ data: { ...saved, name: 'Screen 2' } });
+  const router = open('/admin/screens/c1');
+  await userEvent.click(await screen.findByRole('link', { name: 'Copy screen' }));
+  expect(await screen.findByText(/^These are the seats of Screen 1\./)).toBeInTheDocument();
+  expect(router.state.location.pathname + router.state.location.search).toBe('/admin/cinemas/k1/screens/new?from=c1');
+  fireEvent.change(screen.getByLabelText('Screen name'), { target: { value: 'Screen 2' } });
+  await userEvent.click(screen.getByRole('button', { name: 'Save screen' }));
+  expect(post).toHaveBeenCalledWith('/admin/screens', { cinemaId: 'k1', name: 'Screen 2', rows: [{ row: 'A', category: 'standard', numbers: [1, 2, 4] }] });
+});
