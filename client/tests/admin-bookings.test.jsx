@@ -161,3 +161,22 @@ test('staff list the snacks still to hand over, together with the day', async ()
   expect(await screen.findByText('No booking matches these filters.')).toBeInTheDocument();
   expect(get.mock.calls.map(([url]) => url)).toContain('/admin/bookings?date=2027-01-10&snacks=waiting&page=1');
 });
+
+test('the door list is searched by seat, name and reference while typing', async () => {
+  const arrived = { id: 's1', label: 'A1', wheelchair: false, customer: 'Asha Rao', reference: 'PAID2345', checkedInAt: '2027-01-10T13:00:00Z' };
+  mockAdminApi(() => ({ show: adminShow, items: [arrived, { ...arrived, id: 's2', label: 'B7', customer: 'Ravi Das', reference: 'WAIT6789', checkedInAt: null }] }));
+  open('/admin/shows/s1/door');
+  const field = await screen.findByLabelText('Seat, name or reference');
+  for (const text of ['b7', ' ravi ', 'wait67']) {
+    await userEvent.clear(field);
+    await userEvent.type(field, text);
+    expect(screen.getByText('Ravi Das')).toBeInTheDocument();
+    expect(screen.queryByText('Asha Rao')).not.toBeInTheDocument();
+  }
+  await userEvent.clear(field);
+  await userEvent.type(field, 'asha');
+  expect(screen.getByText('Asha Rao')).toBeInTheDocument();
+  await userEvent.click(screen.getByLabelText('Only seats not checked in yet'));
+  expect(screen.getByText('No seat matches.')).toBeInTheDocument();
+  expect(screen.getByText('1 of 2 sold seats checked in')).toBeInTheDocument();
+});
