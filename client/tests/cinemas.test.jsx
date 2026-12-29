@@ -158,3 +158,13 @@ test('each cinema says how many films it shows', async () => {
   expect(screen.getByText('12 films showing')).toBeInTheDocument();
   expect(screen.getByText('No showtimes yet')).toBeInTheDocument();
 });
+
+test('a cinema can be shared by name', async () => {
+  mockApi(() => ({ ...regal, shows: [] }));
+  const share = vi.fn().mockResolvedValue();
+  Object.defineProperty(navigator, 'share', { value: share, configurable: true });
+  open('/cinemas/k1');
+  await userEvent.click(await screen.findByRole('button', { name: 'Share' }));
+  expect(share).toHaveBeenCalledWith(expect.objectContaining({ title: 'Regal, Cuttack' }));
+  delete navigator.share;
+});

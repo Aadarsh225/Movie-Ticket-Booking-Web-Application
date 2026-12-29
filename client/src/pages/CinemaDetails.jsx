@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router';
 import Poster from '../components/movies/Poster.jsx';
+import ShareButton from '../components/movies/ShareButton.jsx';
 import ShowsByDay from '../components/movies/ShowsByDay.jsx';
 import ShowtimeFilters from '../components/movies/ShowtimeFilters.jsx';
 import ShowtimeLinks from '../components/movies/ShowtimeLinks.jsx';
@@ -92,8 +93,9 @@ export default function CinemaDetails() {
           ))}
         </ul>
       )}
-      <div className="mt-5">
+      <div className="mt-5 flex flex-wrap gap-3">
         <FavouriteButton id={cinema.id} />
+        <ShareButton title={`${cinema.name}, ${cinema.city}`} />
       </div>
       <div className="mt-8">
         {cinema.shows.length === 0 ? (
