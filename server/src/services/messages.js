@@ -40,9 +40,9 @@ export async function withdrawMessage(db, user, id) {
 
 // Messages that wait for an answer come first, the oldest at the top; then the latest answers.
 // `waiting` counts every topic.
-export async function listMessages(db, { page, topic, q }) {
+export async function listMessages(db, { page, topic, q, state }) {
   const matches = q ? or(...[messages.text, messages.answer, users.name, users.email].map((column) => ilike(column, containsPattern(q)))) : undefined;
-  const where = and(topic && eq(messages.topic, topic), matches);
+  const where = and(topic && eq(messages.topic, topic), state && isNull(messages.answeredAt), matches);
   const [items, [{ total }], waiting] = await Promise.all([
     db
       .select({ ...view, user: { name: users.name, email: users.email } })

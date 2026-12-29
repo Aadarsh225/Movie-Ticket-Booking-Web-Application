@@ -2,6 +2,7 @@ import { useState } from 'react';
 import AdminPage from '../../components/admin/AdminPage.jsx';
 import Loaded from '../../components/admin/Loaded.jsx';
 import Button from '../../components/ui/Button.jsx';
+import Checkbox from '../../components/ui/Checkbox.jsx';
 import Input from '../../components/ui/Input.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import Pagination from '../../components/ui/Pagination.jsx';
@@ -45,7 +46,7 @@ function AnswerForm({ message, onSaved }) {
 }
 
 export default function Messages() {
-  const { values, page, query, change, goTo } = useListParams(['topic', 'q']);
+  const { values, page, query, change, goTo } = useListParams(['topic', 'q', 'state']);
   const messages = useApi(`/admin/messages?${query}`);
   const notify = useToast();
   const [chosen, setChosen] = useState(null);
@@ -53,17 +54,22 @@ export default function Messages() {
   function finish() {
     setChosen(null);
     notify('The answer was sent.');
-    messages.reload();
+    // The last one that was waiting on a page leaves that page empty.
+    if (values.state && messages.data.items.length === 1 && page > 1) goTo(page - 1);
+    else messages.reload();
   }
 
   return (
     <AdminPage title="Messages">
       <SearchForm label="Message, answer, name or email" value={values.q} onSearch={(q) => change({ q })} />
-      <Select label="About" options={[['', 'Anything'], ...Object.entries(topics)]} value={values.topic} onChange={(event) => change({ topic: event.target.value })} className="mb-6 max-w-xs" />
+      <Select label="About" options={[['', 'Anything'], ...Object.entries(topics)]} value={values.topic} onChange={(event) => change({ topic: event.target.value })} className="mb-3 max-w-xs" />
+      <div className="mb-4">
+        <Checkbox label="Only messages waiting for an answer" checked={values.state === 'waiting'} onChange={(event) => change({ state: event.target.checked ? 'waiting' : '' })} />
+      </div>
       <Loaded request={messages}>
         {({ items, pages, waiting }) =>
           items.length === 0 ? (
-            <p className="text-haze">{values.q ? 'No message matches this search.' : values.topic ? 'No message is about this.' : 'No customer has written yet.'}</p>
+            <p className="text-haze">{values.q ? 'No message matches this search.' : values.state ? 'No such message is waiting for an answer.' : values.topic ? 'No message is about this.' : 'No customer has written yet.'}</p>
           ) : (
             <>
               <p className="mb-4">{waiting === 0 ? 'Every message is answered.' : `${waiting} waiting for an answer`}</p>

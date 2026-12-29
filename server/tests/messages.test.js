@@ -116,3 +116,14 @@ test('staff can search in messages, answers and customers, together with a topic
   expect(await found({ q: '%' })).toEqual(['My 100% refund']);
   expect(await found({ q: 'parking', topic: 'payment' })).toEqual([]);
 });
+
+test('staff can list only what waits for an answer, together with a search', async () => {
+  const { body: first } = await write('Is there parking?').expect(201);
+  await write('Is there a lift?').expect(201);
+  const waiting = async (query = '') => (await admin('get', `/messages?state=waiting${query}`).expect(200)).body;
+  expect(await waiting()).toMatchObject({ total: 2 });
+  await admin('put', `/messages/${first.id}/answer`, { text: 'Behind the cinema' }).expect(200);
+  expect((await waiting()).items.map((message) => message.text)).toEqual(['Is there a lift?']);
+  expect(await waiting('&q=parking')).toMatchObject({ items: [], total: 0 });
+  await admin('get', '/messages?state=answered').expect(400);
+});

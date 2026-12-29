@@ -106,3 +106,12 @@ test('the answer to a common question is added below what staff already wrote', 
   await userEvent.click(dialog.getByRole('button', { name: 'Send answer' }));
   expect(put).toHaveBeenCalledWith('/admin/messages/q1/answer', { text: 'Hello Asha,\n\nBehind the cinema.' });
 });
+
+test('staff list only what waits for an answer, and see when nothing does', async () => {
+  const get = mockAdminApi((url) => (url.pathname === '/questions' ? { items: [] } : { ...page([]), waiting: 0 }));
+  const router = open('/admin/messages?topic=payment&page=2');
+  await userEvent.click(await screen.findByLabelText('Only messages waiting for an answer'));
+  expect(router.state.location.search).toBe('?topic=payment&state=waiting');
+  expect(await screen.findByText('No such message is waiting for an answer.')).toBeInTheDocument();
+  expect(get.mock.calls.map(([url]) => url)).toContain('/admin/messages?topic=payment&state=waiting&page=1');
+});
