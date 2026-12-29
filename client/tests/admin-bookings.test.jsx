@@ -1,4 +1,4 @@
-import { cleanup, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { api } from '../src/lib/api.js';
 import { saveFile } from '../src/lib/download.js';
@@ -140,4 +140,15 @@ test('the door list can show only the seats that are not checked in', async () =
   open('/admin/shows/s1/door');
   await userEvent.click(await screen.findByLabelText('Only seats not checked in yet'));
   expect(screen.getByText('Everyone has arrived.')).toBeInTheDocument();
+});
+
+test('bookings are narrowed to the day of the show, also in the download', async () => {
+  const get = mockAdminApi(() => page([]));
+  const router = open('/admin/bookings?status=confirmed&page=3');
+  fireEvent.change(await screen.findByLabelText('Day of the show'), { target: { value: '2027-01-10' } });
+  expect(router.state.location.search).toBe('?status=confirmed&date=2027-01-10');
+  expect(await screen.findByText('No booking matches these filters.')).toBeInTheDocument();
+  expect(get.mock.calls.map(([url]) => url)).toContain('/admin/bookings?status=confirmed&date=2027-01-10&page=1');
+  await userEvent.click(screen.getByRole('button', { name: 'Download as spreadsheet' }));
+  expect(get.mock.calls.map(([url]) => url)).toContain('/admin/bookings/export?status=confirmed&date=2027-01-10');
 });

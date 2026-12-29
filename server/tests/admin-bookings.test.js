@@ -186,3 +186,16 @@ test('refunds that did not go through are counted and listed until they are done
   await send('get', '/bookings?refund=done').expect(400);
   logged.mockRestore();
 });
+
+test('bookings for the shows of one Indian day are listed and downloaded', async () => {
+  const ravi = await make.user({ name: 'Ravi', email: 'ravi@example.com' });
+  const starts = { BEFORE22: '2027-01-09T18:29:59Z', FIRST222: '2027-01-09T18:30:00Z', LAST2222: '2027-01-10T18:29:59Z', AFTER222: '2027-01-10T18:30:00Z' };
+  for (const [reference, startsAt] of Object.entries(starts)) await make.booking(ravi, show, { reference, startsAt: new Date(startsAt) });
+  const { body } = await send('get', '/bookings?date=2027-01-10&q=ravi').expect(200);
+  expect(body.total).toBe(2);
+  expect(body.items.map((item) => item.reference).sort()).toEqual(['FIRST222', 'LAST2222']);
+  const { text } = await send('get', '/bookings/export?date=2027-01-10').expect(200);
+  expect(text).toContain('LAST2222');
+  expect(text).not.toContain('AFTER222');
+  await send('get', '/bookings?date=10-01-2027').expect(400);
+});

@@ -196,7 +196,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T167** Past and cancelled bookings apart. *Check: every booking is in exactly one list.*
 - [x] **T168** Search in the common questions. *Check: question and answer; says when nothing matches.*
 - [x] **T169** Who has not arrived yet, on the door list. *Check: counts seats; prints what is shown.*
-- [ ] **T170** Bookings for the shows of one day, for staff. *Check: Indian days; also in the download.*
+- [x] **T170** Bookings for the shows of one day, for staff. *Check: Indian days; also in the download.*
 - [ ] **T171** Snacks still to hand over. *Check: only paid bookings; gone once handed over.*
 - [ ] **T172** How many people saved each film. *Check: most wanted first; works with search and state.*
 
