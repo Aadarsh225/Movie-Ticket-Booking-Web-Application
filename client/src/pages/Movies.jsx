@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { useSearchParams } from 'react-router';
 import MovieCard, { movieGrid, MovieCardsLoading } from '../components/movies/MovieCard.jsx';
+import MovieSearchField from '../components/movies/MovieSearchField.jsx';
 import Button from '../components/ui/Button.jsx';
 import Input from '../components/ui/Input.jsx';
 import Pagination from '../components/ui/Pagination.jsx';
@@ -102,7 +103,7 @@ export default function Movies() {
       <div className="mt-8 grid grid-cols-2 items-end gap-4 lg:grid-cols-4">
         {/* The key resets the box when the address changes, for example with the back button. */}
         <form key={filters.q} role="search" onSubmit={search} className="col-span-full flex max-w-2xl items-end gap-2">
-          <Input label="Movie or actor" name="q" type="search" maxLength={100} defaultValue={filters.q} className="min-w-0 flex-1" />
+          <MovieSearchField label="Movie or actor" defaultValue={filters.q} />
           <Button type="submit">Search</Button>
         </form>
         <Select label="Show" options={sections} {...field('section')} />

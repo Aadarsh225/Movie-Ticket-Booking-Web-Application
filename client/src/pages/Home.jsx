@@ -3,12 +3,12 @@ import { Link, useNavigate } from 'react-router';
 import HomeBookings from '../components/bookings/HomeBookings.jsx';
 import Offers from '../components/bookings/Offers.jsx';
 import MovieCard, { movieGrid, MovieCardsLoading } from '../components/movies/MovieCard.jsx';
+import MovieSearchField from '../components/movies/MovieSearchField.jsx';
 import PickedForYou from '../components/movies/PickedForYou.jsx';
 import RecentMovies from '../components/movies/RecentMovies.jsx';
 import Rating from '../components/movies/Rating.jsx';
 import StartingSoon from '../components/movies/StartingSoon.jsx';
 import Button from '../components/ui/Button.jsx';
-import Input from '../components/ui/Input.jsx';
 import Skeleton from '../components/ui/Skeleton.jsx';
 import { ErrorState } from '../components/ui/StateMessage.jsx';
 import { useUser } from '../context/user-context.js';
@@ -83,7 +83,7 @@ function Search() {
 
   return (
     <form role="search" onSubmit={search} className="mx-auto mt-10 flex max-w-2xl items-end gap-2 px-4 sm:px-6">
-      <Input label="Search for a movie or actor" name="q" type="search" maxLength={100} className="min-w-0 flex-1" />
+      <MovieSearchField label="Search for a movie or actor" />
       <Button type="submit">Search</Button>
     </form>
   );

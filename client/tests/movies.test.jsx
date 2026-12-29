@@ -170,3 +170,20 @@ test('all filters can be cleared while films are listed, and the order stays', a
   expect(screen.queryByRole('button', { name: 'Clear all filters' })).not.toBeInTheDocument();
   expect(screen.getByRole('heading', { level: 1, name: 'Movies' })).toHaveFocus();
 });
+
+test('titles are suggested after a pause in the typing, and a failure changes nothing', async () => {
+  const get = mockList((query) => (query.get('limit') ? list([movie, { ...movie, id: 'm2' }]) : list([])));
+  const router = open('/movies');
+  const field = await screen.findByLabelText('Movie or actor');
+  const titles = () => [...field.list.options].map((option) => option.value);
+  await userEvent.type(field, 'nig');
+  await waitFor(() => expect(titles()).toEqual(['Night Train']));
+  const asked = () => get.mock.calls.map(([url]) => url).filter((url) => url.includes('limit=5'));
+  expect(asked()).toEqual(['/movies?q=nig&limit=5']);
+  get.mockRejectedValueOnce(httpError(500));
+  await userEvent.type(field, 'h');
+  await waitFor(() => expect(asked()).toHaveLength(2));
+  expect(titles()).toEqual(['Night Train']);
+  await userEvent.type(field, '{Enter}');
+  await waitFor(() => expect(router.state.location.search).toBe('?q=nigh'));
+});
