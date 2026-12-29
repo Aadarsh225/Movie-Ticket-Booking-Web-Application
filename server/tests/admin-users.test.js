@@ -126,3 +126,18 @@ test('administrators cannot be blocked, and becoming one ends a block', async ()
   await setRole(ravi, 'user').expect(200);
   await request(app).put(`/api/admin/users/${ravi.id}/blocked`).set(as('ravi')).send({ blocked: false }).expect(403);
 });
+
+test('the list can show only administrators or only blocked customers, together with a search', async () => {
+  const ravi = await make.user({ name: 'Ravi', email: 'ravi@example.com' });
+  await make.user({ name: 'Meera', email: 'meera@example.com' });
+  await send('put', `/users/${ravi.id}/blocked`, { blocked: true }).expect(200);
+  const names = async (query) => {
+    const { body } = await send('get', `/users?${query}`).expect(200);
+    expect(body.total).toBe(body.items.length);
+    return body.items.map((user) => user.name);
+  };
+  expect(await names('group=admins')).toEqual(['Boss']);
+  expect(await names('group=blocked')).toEqual(['Ravi']);
+  expect(await names('group=blocked&q=meera')).toEqual([]);
+  await send('get', '/users?group=others').expect(400);
+});

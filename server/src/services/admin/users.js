@@ -1,4 +1,4 @@
-import { and, count, desc, eq, ilike, or, sum } from 'drizzle-orm';
+import { and, count, desc, eq, ilike, isNotNull, or, sum } from 'drizzle-orm';
 import { bookings, users } from '../../db/schema.js';
 import { HttpError } from '../../errors.js';
 import { bookingView, present } from '../bookings.js';
@@ -8,8 +8,12 @@ import { containsPattern } from '../search.js';
 const userNotFound = () => new HttpError(404, 'USER_NOT_FOUND', 'This user does not exist.');
 const view = { id: users.id, name: users.name, email: users.email, imageUrl: users.imageUrl, role: users.role, blockedAt: users.blockedAt, createdAt: users.createdAt };
 
-export async function listUsers(db, { q, page, limit }) {
-  const where = q ? or(ilike(users.name, containsPattern(q)), ilike(users.email, containsPattern(q))) : undefined;
+export async function listUsers(db, { q, group, page, limit }) {
+  const where = and(
+    q ? or(ilike(users.name, containsPattern(q)), ilike(users.email, containsPattern(q))) : undefined,
+    group === 'admins' ? eq(users.role, 'admin') : undefined,
+    group === 'blocked' ? isNotNull(users.blockedAt) : undefined,
+  );
   const [items, [{ total }]] = await Promise.all([
     // Administrators come first.
     db.select(view).from(users).where(where).orderBy(desc(users.role), desc(users.createdAt), users.id).limit(limit).offset((page - 1) * limit),

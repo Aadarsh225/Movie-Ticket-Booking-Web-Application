@@ -94,3 +94,12 @@ test('an administrator is not offered to be blocked', async () => {
   expect(await screen.findByText(/^Administrator since/)).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /block/i })).not.toBeInTheDocument();
 });
+
+test('only blocked customers are listed, and an empty list says so', async () => {
+  const get = mockAdminApi(() => page([]));
+  const router = open('/admin/users?page=2');
+  await userEvent.selectOptions(await screen.findByLabelText('Show'), 'Blocked customers');
+  expect(router.state.location.search).toBe('?group=blocked');
+  expect(await screen.findByText('No customer is blocked.')).toBeInTheDocument();
+  expect(get.mock.lastCall[0]).toBe('/admin/users?group=blocked&page=1');
+});

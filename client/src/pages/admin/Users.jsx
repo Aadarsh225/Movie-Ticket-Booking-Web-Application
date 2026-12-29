@@ -7,6 +7,7 @@ import Button from '../../components/ui/Button.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import Pagination from '../../components/ui/Pagination.jsx';
 import SearchForm from '../../components/ui/SearchForm.jsx';
+import Select from '../../components/ui/Select.jsx';
 import { useToast } from '../../context/toast-context.js';
 import { useUser } from '../../context/user-context.js';
 import { api } from '../../lib/api.js';
@@ -14,8 +15,14 @@ import { formatReleaseDate, indianDate } from '../../lib/format.js';
 import { useApi } from '../../lib/useApi.js';
 import { useListParams } from '../../lib/useListParams.js';
 
+const groups = [
+  ['', 'Everyone'],
+  ['admins', 'Administrators'],
+  ['blocked', 'Blocked customers'],
+];
+
 export default function Users() {
-  const { values, page, query, change, goTo } = useListParams(['q']);
+  const { values, page, query, change, goTo } = useListParams(['q', 'group']);
   const users = useApi(`/admin/users?${query}`);
   const me = useUser();
   const notify = useToast();
@@ -31,11 +38,14 @@ export default function Users() {
 
   return (
     <AdminPage title="Users">
-      <SearchForm label="Name or email" value={values.q} onSearch={(q) => change({ q })} />
+      <div className="flex flex-wrap items-start gap-x-4">
+        <SearchForm label="Name or email" value={values.q} onSearch={(q) => change({ q })} />
+        <Select label="Show" value={values.group} onChange={(event) => change({ group: event.target.value })} options={groups} className="mb-6" />
+      </div>
       <Loaded request={users}>
         {({ items, pages }) =>
           items.length === 0 ? (
-            <p className="text-haze">No user matches this search.</p>
+            <p className="text-haze">{values.q ? 'No user matches this search.' : 'No customer is blocked.'}</p>
           ) : (
             <>
               <Table label="Users" columns={['Name', 'Email', 'Role', 'Joined', 'Change']}>
