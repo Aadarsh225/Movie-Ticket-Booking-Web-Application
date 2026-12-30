@@ -266,7 +266,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T237** Other showtimes from a cancelled or expired booking. *Check: only while the film has a page.*
 - [x] **T238** Sort snacks by what was sold or earned. *Check: equal ones stay in order of name; the choice stays after a change.*
 - [x] **T239** When the last showtime of a film is. *Check: follows the chosen city; one showtime alone says nothing more.*
-- [ ] **T240** How many showtimes and films a cinema has, and the lowest price. *Check: sold-out shows give no price.*
+- [x] **T240** How many showtimes and films a cinema has, and the lowest price. *Check: sold-out shows give no price.*
 - [ ] **T241** How many seats are sold on a day, on the day plan. *Check: follows the chosen cinema; also on paper.*
 - [ ] **T242** The best day in the revenue. *Check: only when there are several days to compare.*
 - [ ] **T243** Sort promo codes by what they brought in or how often they were used. *Check: works together with the state.*

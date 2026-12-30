@@ -219,3 +219,15 @@ test('a film is found among those of a cinema, also when it is not on today', as
   await screen.findByRole('heading', { level: 2, name: 'Night Train' });
   expect(screen.queryByLabelText('Film')).not.toBeInTheDocument();
 });
+
+test('the showtimes of a cinema are summed up, without prices of sold-out shows', async () => {
+  let shows = [show, { ...show, id: 's2', movie: { ...show.movie, id: 'm2', title: 'Paper Moons' }, prices: { standard: 9900, premium: 9900, recliner: 9900 }, takenSeats: show.seatCount }, { ...show, id: 's3', startsAt: '2027-01-11T05:00:00.000Z' }];
+  mockApi(() => ({ ...regal, shows }));
+  open('/cinemas/k1');
+  expect(await screen.findByText(/^3 showtimes of 2 films, tickets from ₹200/)).toBeInTheDocument();
+  expect(screen.getByText(/^The last one so far is on Mon, 11 Jan/)).toBeInTheDocument();
+  cleanup();
+  shows = [{ ...show, takenSeats: show.seatCount }];
+  open('/cinemas/k1');
+  expect(await screen.findByText('1 showtime of 1 film, all sold out')).toBeInTheDocument();
+});

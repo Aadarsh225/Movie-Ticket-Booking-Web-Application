@@ -5,6 +5,7 @@ import ShareButton from '../components/movies/ShareButton.jsx';
 import ShowsByDay from '../components/movies/ShowsByDay.jsx';
 import ShowtimeFilters from '../components/movies/ShowtimeFilters.jsx';
 import ShowtimeLinks from '../components/movies/ShowtimeLinks.jsx';
+import ShowtimeSummary from '../components/movies/ShowtimeSummary.jsx';
 import Button from '../components/ui/Button.jsx';
 import CallLink from '../components/ui/CallLink.jsx';
 import Input from '../components/ui/Input.jsx';
@@ -49,6 +50,7 @@ function CinemaShowtimes({ shows }) {
   const wanted = shows.filter((show) => show.movie.title.toLowerCase().includes(text.trim().toLowerCase()));
   return (
     <>
+      <ShowtimeSummary shows={shows} atCinema />
       {hasSeveral && <Input label="Film" type="search" maxLength={100} autoComplete="off" value={text} onChange={(event) => setText(event.target.value)} className="mb-6 max-w-lg" />}
       <div aria-live="polite">{wanted.length === 0 && <p className="rounded-lg bg-midnight px-5 py-8 text-haze">No film showing here has this in its title.</p>}</div>
       {wanted.length > 0 && <ShowtimeFilters shows={wanted}>{(matching) => <ShowsByDay shows={matching}>{(dayShows) => <Films shows={dayShows} />}</ShowsByDay>}</ShowtimeFilters>}

@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { formatPrice, formatShowDay, formatShowTime } from '../../lib/format.js';
 import { groupBy } from '../../lib/groupBy.js';
 import { useApi } from '../../lib/useApi.js';
 import { cityOptions, useCity } from '../../lib/useCity.js';
@@ -12,6 +11,7 @@ import { ErrorState } from '../ui/StateMessage.jsx';
 import ShowsByDay from './ShowsByDay.jsx';
 import ShowtimeFilters from './ShowtimeFilters.jsx';
 import ShowtimeLinks from './ShowtimeLinks.jsx';
+import ShowtimeSummary from './ShowtimeSummary.jsx';
 
 function CinemaShowtimes({ shows }) {
   const [favourites] = useFavourites();
@@ -43,20 +43,6 @@ function CinemaShowtimes({ shows }) {
   );
 }
 
-const countOf = (number, word) => `${number} ${word}${number === 1 ? '' : 's'}`;
-
-// "12 showtimes at 3 cinemas, tickets from ₹200. The last one so far is on …". The shows are in order of time. Only shows that still have seats give the price.
-function Summary({ shows }) {
-  const cinemas = new Set(shows.map((show) => show.cinema.id)).size;
-  const prices = shows.filter((show) => show.takenSeats < show.seatCount).flatMap((show) => Object.values(show.prices));
-  return (
-    <p className="mb-6 text-lg">
-      {countOf(shows.length, 'showtime')} at {countOf(cinemas, 'cinema')}, {prices.length > 0 ? `tickets from ${formatPrice(Math.min(...prices))}` : 'all sold out'}
-      {shows.length > 1 && <span className="block text-base text-haze">The last one so far is on {formatShowDay(shows.at(-1).startsAt)}, {formatShowTime(shows.at(-1).startsAt)}</span>}
-    </p>
-  );
-}
-
 function CityShowtimes({ shows }) {
   const [city, chooseCity] = useCity();
   const [favourites] = useFavourites();
@@ -74,7 +60,7 @@ function CityShowtimes({ shows }) {
   return (
     <>
       {hasChoice && <Select label="City" value={city} onChange={(event) => chooseCity(event.target.value)} options={options} className="mb-6 max-w-xs" />}
-      {nearby.length > 0 && <Summary shows={nearby} />}
+      {nearby.length > 0 && <ShowtimeSummary shows={nearby} />}
       {canNarrow && (
         <div className="mb-4">
           <Checkbox label="Only my favourite cinemas" checked={onlyFavourites} onChange={(event) => setOnlyFavourites(event.target.checked)} />
