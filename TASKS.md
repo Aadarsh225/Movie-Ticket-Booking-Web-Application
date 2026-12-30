@@ -268,7 +268,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T239** When the last showtime of a film is. *Check: follows the chosen city; one showtime alone says nothing more.*
 - [x] **T240** How many showtimes and films a cinema has, and the lowest price. *Check: sold-out shows give no price.*
 - [x] **T241** How many seats are sold on a day, on the day plan. *Check: follows the chosen cinema; also on paper.*
-- [ ] **T242** The best day in the revenue. *Check: only when there are several days to compare.*
+- [x] **T242** The best day in the revenue. *Check: only when there are several days to compare.*
 - [ ] **T243** Sort promo codes by what they brought in or how often they were used. *Check: works together with the state.*
 
 ## Phase 12: Testing and security

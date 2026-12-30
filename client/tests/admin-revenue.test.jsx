@@ -103,3 +103,16 @@ test('the average of a booking and a ticket is shown for the chosen dates', asyn
   fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-03-05' } });
   expect(await screen.findByText('On average ₹0 for a booking and ₹0 for a ticket, with snacks')).toBeInTheDocument();
 });
+
+test('the best day is named when there are several, and of equal ones the latest', async () => {
+  const day = (date, revenue) => ({ ...sales, date, revenue });
+  let days = [day('2026-03-10', 20000), day('2026-03-09', 30050), day('2026-03-02', 30050)];
+  mockAdminApi(() => ({ ...report, days }));
+  open('/admin/revenue');
+  expect(await screen.findByText('Best day: 9 March 2026, with ₹300.50')).toBeInTheDocument();
+  cleanup();
+  days = [day('2026-03-10', 20000)];
+  open('/admin/revenue');
+  await screen.findByRole('region', { name: 'By day' });
+  expect(screen.queryByText(/^Best day/)).not.toBeInTheDocument();
+});

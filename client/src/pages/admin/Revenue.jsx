@@ -49,6 +49,17 @@ function DownloadButton({ what, column, rows, dates, nameOf }) {
   );
 }
 
+// Of equal days, the latest.
+function BestDay({ days }) {
+  if (days.length < 2) return null;
+  const best = days.reduce((most, day) => (day.revenue > most.revenue ? day : most));
+  return (
+    <p className="mt-1">
+      Best day: {formatReleaseDate(best.date)}, with {formatPrice(best.revenue)}
+    </p>
+  );
+}
+
 const DAY = 24 * 60 * 60 * 1000;
 
 function daysBefore(from, to) {
@@ -87,6 +98,7 @@ export default function Revenue() {
                 <p className="mt-1">
                   On average {formatPrice(Math.round(total.revenue / total.bookings))} for a booking and {formatPrice(Math.round(total.revenue / total.tickets))} for a ticket, with snacks
                 </p>
+                <BestDay days={days} />
                 <p className="mt-1">{describeChange(total.revenue, before.revenue, daysBefore(from, to))}</p>
                 <SalesTable title="By movie" column="Movie" rows={movies} total={total.revenue} nameOf={(row) => row.name} />
                 <DownloadButton what="films" column="Movie" rows={movies} dates={dates} nameOf={(row) => row.name} />
