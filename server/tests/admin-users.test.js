@@ -202,3 +202,22 @@ test('a note about a customer is only for administrators and the own data of the
   expect((await send('get', `/users/${ravi.id}`)).body.staffNote).toBeNull();
   expect((await send('get', '/activity')).body.items.map(({ action, subject }) => [action, subject])).toEqual([['Removed the note about a customer', 'ravi'], ['Changed the note about a customer', 'ravi']]);
 });
+
+test('cancelled bookings count for a customer only when they were paid and the show went on', async () => {
+  const asha = await make.user({ clerkId: 'asha' });
+  const screen = await make.screen(await make.cinema());
+  const film = await make.movie();
+  const show = await make.show(film, screen);
+  const withdrawn = await make.show(film, await make.screen(await make.cinema()), undefined, { cancelledAt: new Date() });
+  const paid = { confirmedAt: new Date() };
+  for (const [customer, on, values] of [
+    [asha, show, { ...paid, status: 'cancelled' }],
+    [asha, show, { ...paid, status: 'cancelled' }],
+    [asha, show, { ...paid, status: 'confirmed' }],
+    [asha, show, { status: 'cancelled' }],
+    [asha, show, { status: 'expired' }],
+    [asha, withdrawn, { ...paid, status: 'cancelled' }],
+    [boss, show, { ...paid, status: 'cancelled' }],
+  ]) await make.booking(customer, on, values);
+  expect((await send('get', `/users/${asha.id}`).expect(200)).body).toMatchObject({ paidBookings: 1, cancelledBookings: 2 });
+});
