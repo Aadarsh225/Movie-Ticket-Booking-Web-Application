@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import AdminPage from '../../components/admin/AdminPage.jsx';
 import Loaded from '../../components/admin/Loaded.jsx';
@@ -22,6 +23,18 @@ function hoursOf(shows, midnight) {
   return { start: midnight + first * HOUR, length: last - first };
 }
 
+const MINUTE = 60_000;
+
+// Moves on by itself, so a screen in the office stays right.
+function useNow() {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), MINUTE);
+    return () => clearInterval(timer);
+  }, []);
+  return now;
+}
+
 const count = new Intl.NumberFormat('en-IN');
 const percent = new Intl.NumberFormat('en-IN', { style: 'percent' });
 
@@ -36,10 +49,11 @@ function DayTotal({ shows }) {
 }
 
 // Leads to the door list.
-function ShowBlock({ show, hours }) {
+function ShowBlock({ show, hours, now }) {
   const percent = (from, to) => `${((to - from) / (hours.length * HOUR)) * 100}%`;
   const start = Math.max(time(show.startsAt), hours.start);
-  const details = `${formatShowTime(show.startsAt)} to ${formatShowTime(show.endsAt)}, ${describeVersion(show)}, ${show.soldSeats} of ${show.seatCount} sold`;
+  const isRunning = time(show.startsAt) <= now && now < time(show.endsAt);
+  const details = `${isRunning ? 'running now, ' : ''}${formatShowTime(show.startsAt)} to ${formatShowTime(show.endsAt)}, ${describeVersion(show)}, ${show.soldSeats} of ${show.seatCount} sold`;
   return (
     <li title={`${show.movie.title}, ${details}`} style={{ left: percent(hours.start, start), width: percent(start, time(show.endsAt)) }} className="absolute inset-y-0 overflow-hidden rounded-md border-l-4 border-marquee bg-velvet hover:bg-seam">
       <Link to={`/admin/shows/${show.id}/door`} className="block size-full px-2 py-1.5 -outline-offset-3">
@@ -55,11 +69,21 @@ function ShowBlock({ show, hours }) {
 
 function Timeline({ halls, midnight }) {
   const hours = hoursOf(halls.flatMap((hall) => hall.shows), midnight);
+  const now = useNow();
+  const passed = (now - hours.start) / (hours.length * HOUR);
   // Two hours apart, so the labels never touch.
   const marks = Array.from({ length: Math.ceil(hours.length / 2) }, (_, index) => index * 2);
   return (
     <div role="region" aria-label="Day plan" tabIndex={0} className="overflow-x-auto rounded-xl bg-midnight p-5 print:hidden">
-      <div className="min-w-4xl">
+      <div className="relative min-w-4xl">
+        {/* The shows that run now say so themselves. */}
+        {passed >= 0 && passed <= 1 && (
+          <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 left-36 z-10">
+            <div style={{ left: `${passed * 100}%` }} className="absolute inset-y-0 border-l-2 border-screen">
+              <span className="absolute -top-4 -translate-x-1/2 rounded-sm bg-screen px-1.5 text-xs font-semibold text-ink">Now</span>
+            </div>
+          </div>
+        )}
         <div aria-hidden="true" className="relative ml-36 h-6 text-sm text-haze">
           {marks.map((hour) => (
             <span key={hour} style={{ left: `${(hour / hours.length) * 100}%` }} className="absolute border-l border-seam pl-1.5 whitespace-nowrap">
@@ -82,7 +106,7 @@ function Timeline({ halls, midnight }) {
                 ) : (
                   <ul className="relative h-14 flex-1 rounded-md bg-ink">
                     {hall.shows.map((show) => (
-                      <ShowBlock key={show.id} show={show} hours={hours} />
+                      <ShowBlock key={show.id} show={show} hours={hours} now={now} />
                     ))}
                   </ul>
                 )}

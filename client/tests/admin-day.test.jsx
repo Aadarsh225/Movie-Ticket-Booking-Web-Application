@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { clerk } from './clerk-mock.jsx';
 import { adminShow, mockAdminApi, open } from './helpers.jsx';
@@ -94,4 +94,22 @@ test('the seats sold on the day are added up, also for one cinema', async () => 
   expect(screen.getByText('2 showtimes, 46 of 252 seats sold (18%)')).toBeInTheDocument();
   await userEvent.selectOptions(screen.getByLabelText('Cinema'), 'Palace, Puri');
   expect(screen.getByText('1 showtime, 0 of 1,200 seats sold (0%)')).toBeInTheDocument();
+});
+
+test('the present time is marked on the plan of today and moves on, but on no other day', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date(at('18:29')) });
+  mockAdminApi(() => plan);
+  open('/admin/day');
+  // The plan runs from midnight to 8 pm.
+  const line = (await screen.findByText('Now')).parentElement;
+  expect(Number.parseFloat(line.style.left)).toBeCloseTo((18 * 60 + 29) / 12, 0);
+  const evening = () => within(screen.getByRole('region', { name: 'Day plan' })).getAllByRole('listitem')[1];
+  expect(evening()).not.toHaveTextContent('running now');
+  await act(() => vi.advanceTimersByTimeAsync(61_000));
+  expect(evening()).toHaveTextContent('running now, 6:30 pm to 8:00 pm');
+  vi.setSystemTime(new Date(at('09:00', 11)));
+  await act(() => vi.advanceTimersByTimeAsync(60_000));
+  expect(screen.queryByText('Now')).not.toBeInTheDocument();
+  expect(evening()).not.toHaveTextContent('running now');
+  vi.useRealTimers();
 });
