@@ -25,6 +25,7 @@ const sorts = [
   ['newest', 'Newest first'],
   ['soonest', 'Oldest first'],
   ['title', 'Title A to Z'],
+  ['shortest', 'Shortest first'],
 ];
 
 const ages = [

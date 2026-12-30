@@ -23,6 +23,7 @@ export const orders = {
   newest: [desc(movies.releaseDate)],
   soonest: [asc(movies.releaseDate)],
   title: [asc(movies.title)],
+  shortest: [asc(movies.runtime), asc(movies.title)],
   rating: [sql`${movies.rating} desc nulls last`],
 };
 

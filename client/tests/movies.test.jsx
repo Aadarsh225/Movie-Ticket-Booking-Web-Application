@@ -187,3 +187,10 @@ test('titles are suggested after a pause in the typing, and a failure changes no
   await userEvent.type(field, '{Enter}');
   await waitFor(() => expect(router.state.location.search).toBe('?q=nigh'));
 });
+
+test('films can be sorted by length', async () => {
+  mockList(() => list([movie]));
+  const router = open('/movies?language=hi');
+  await userEvent.selectOptions(await screen.findByLabelText('Sort by'), 'Shortest first');
+  expect(router.state.location.search).toBe('?language=hi&sort=shortest');
+});

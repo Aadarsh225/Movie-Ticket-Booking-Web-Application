@@ -199,3 +199,9 @@ test('films are found by format, in one show together with the city and day', as
   expect(await found({ format: 'IMAX 3D', city: 'Puri' })).toEqual([]);
   await request(app).get('/api/movies?format=4D').expect(400);
 });
+
+test('films can be sorted by length, also with other filters', async () => {
+  for (const [title, runtime, language] of [['Long', 180, 'hi'], ['Same B', 95, 'hi'], ['Same A', 95, 'hi'], ['Short', 60, 'en']]) await make.movie({ title, runtime, language });
+  expect(await titles('?sort=shortest')).toEqual(['Short', 'Same A', 'Same B', 'Long']);
+  expect(await titles('?sort=shortest&language=hi')).toEqual(['Same A', 'Same B', 'Long']);
+});
