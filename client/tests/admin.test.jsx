@@ -66,6 +66,8 @@ test('the announcement is shown on every page and can be changed', async () => {
   await userEvent.type(field, 'Open again');
   await userEvent.click(screen.getByRole('button', { name: 'Save announcement' }));
   expect(put).toHaveBeenCalledWith('/admin/notice', { text: 'Open again', lastDay: null });
+  // Closed here, because both messages are the same and each disappears by itself after a while.
+  await userEvent.click(await screen.findByRole('button', { name: 'Dismiss notification' }));
   fireEvent.change(screen.getByLabelText('Last day'), { target: { value: '2099-01-10' } });
   await userEvent.click(screen.getByRole('button', { name: 'Save announcement' }));
   expect(put).toHaveBeenLastCalledWith('/admin/notice', { text: 'Open again', lastDay: '2099-01-10' });
