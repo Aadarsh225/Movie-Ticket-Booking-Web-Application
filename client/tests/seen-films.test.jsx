@@ -71,3 +71,19 @@ test('the own review is shown as plain text and can be changed while the film is
   expect(screen.getByRole('link', { name: 'Change your review of Night Train' })).toHaveAttribute('href', '/movies/m1#reviews');
   expect(screen.queryByRole('link', { name: /Gone/ })).not.toBeInTheDocument();
 });
+
+test('seen films are searched by title from the first page, and nothing found is said', async () => {
+  const get = mockApi((url) => {
+    if (url.pathname === '/me') return { id: 'u1', role: 'user' };
+    return url.searchParams.get('q') ? { ...page([], 0), minutes: 0 } : { ...page([film]), minutes: 125 };
+  });
+  const router = open('/films-seen?sort=rating&page=2');
+  await userEvent.type(await screen.findByLabelText('Title'), 'moon{Enter}');
+  expect(router.state.location.search).toBe('?sort=rating&q=moon');
+  expect(await screen.findByText('None of these films has this in its title.')).toBeInTheDocument();
+  expect(get.mock.lastCall[0]).toBe('/me/films?sort=rating&q=moon&page=1');
+  expect(screen.queryByRole('heading', { name: 'No films yet' })).not.toBeInTheDocument();
+  await userEvent.clear(screen.getByLabelText('Title'));
+  await userEvent.type(screen.getByLabelText('Title'), '{Enter}');
+  expect(await screen.findByText('1 film, 2 h 5 min in the cinema')).toBeInTheDocument();
+});

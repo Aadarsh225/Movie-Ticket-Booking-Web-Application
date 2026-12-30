@@ -4,6 +4,7 @@ import Stars from '../components/movies/Stars.jsx';
 import Button from '../components/ui/Button.jsx';
 import Checkbox from '../components/ui/Checkbox.jsx';
 import Pagination from '../components/ui/Pagination.jsx';
+import SearchForm from '../components/ui/SearchForm.jsx';
 import Select from '../components/ui/Select.jsx';
 import Skeleton from '../components/ui/Skeleton.jsx';
 import { EmptyState, ErrorState } from '../components/ui/StateMessage.jsx';
@@ -53,22 +54,24 @@ function SeenFilm({ film }) {
 }
 
 export default function SeenFilms() {
-  const { values, page, query, change, goTo } = useListParams(['show', 'sort']);
+  const { values, page, query, change, goTo } = useListParams(['show', 'sort', 'q']);
   const { data, error, loading, reload } = useApi(`/me/films?${query}`);
   const unrated = values.show === 'unrated';
+  const { q } = values;
 
   return (
     <div className="mx-auto max-w-4xl px-4 pt-10 sm:px-6">
       <title>Films you have seen | Movie Ticket Booking</title>
       <h1 className="text-5xl font-extrabold sm:text-6xl">Films you have seen</h1>
-      {data?.total > 0 && !unrated && (
+      {data?.total > 0 && !unrated && !q && (
         <p className="mt-3 text-haze">
           {data.total} {data.total === 1 ? 'film' : 'films'}, {formatRuntime(data.minutes)} in the cinema
         </p>
       )}
       {/* Stays while loading, so that the field keeps the focus. */}
-      {(unrated || data?.total !== 0) && (
+      {(unrated || q || data?.total !== 0) && (
         <div className="mt-4 flex flex-wrap items-end gap-x-8 gap-y-3">
+          <SearchForm label="Title" value={q} onSearch={(text) => change({ q: text })} />
           {!unrated && <Select label="Sort by" value={values.sort} onChange={(event) => change({ sort: event.target.value })} options={sorts} />}
           <Checkbox label="Only films I have not rated" checked={unrated} onChange={(event) => change({ show: event.target.checked ? 'unrated' : '', sort: '' })} />
         </div>
@@ -82,8 +85,9 @@ export default function SeenFilms() {
           </div>
         )}
         {error && <ErrorState message={error.message} onRetry={reload} />}
-        {data?.total === 0 && unrated && <EmptyState title="Nothing left to rate" message="You have rated every film you have seen that is still on the site." />}
-        {data?.total === 0 && !unrated && (
+        {data?.total === 0 && q && <p className="text-haze">None of these films has this in its title.</p>}
+        {data?.total === 0 && !q && unrated && <EmptyState title="Nothing left to rate" message="You have rated every film you have seen that is still on the site." />}
+        {data?.total === 0 && !q && !unrated && (
           <EmptyState title="No films yet" message="After your first show, the film appears here and you can rate it.">
             <Button to="/movies?section=now-showing">See what is showing</Button>
           </EmptyState>

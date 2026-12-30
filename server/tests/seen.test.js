@@ -78,3 +78,22 @@ test('the films the customer rated best can come first, those without a rating l
   expect((await films('asha')).items.map((film) => film.title)).toEqual(Object.keys(ratings));
   await request(app).get('/api/me/films?sort=title').set(as('asha')).expect(400);
 });
+
+test('the films can be searched by title, also those without a rating', async () => {
+  const asha = await make.user({ clerkId: 'asha' });
+  const screen = await make.screen(await make.cinema());
+  for (const [index, title] of ['Night Train', 'Last Reel', 'Midnight 100%'].entries()) {
+    const movie = await make.movie({ title, runtime: 100 });
+    await make.booking(asha, await make.show(movie, screen, inHours(-10 * (index + 1))), paid);
+    if (index === 0) await db.insert(reviews).values({ movieId: movie.id, userId: asha.id, rating: 4 });
+  }
+  const found = async (query) => {
+    const { items, total, minutes } = await films('asha', `?${new URLSearchParams(query)}`);
+    expect([total, minutes]).toEqual([items.length, items.length * 100]);
+    return items.map((film) => film.title);
+  };
+  expect(await found({ q: ' NIGHT ' })).toEqual(['Night Train', 'Midnight 100%']);
+  expect(await found({ q: 'night', show: 'unrated' })).toEqual(['Midnight 100%']);
+  expect(await found({ q: '%' })).toEqual(['Midnight 100%']);
+  expect(await found({ q: 'moon' })).toEqual([]);
+});
