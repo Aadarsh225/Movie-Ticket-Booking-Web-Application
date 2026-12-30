@@ -175,3 +175,12 @@ test('a screen is copied with its seats, also when it has showtimes', async () =
   await userEvent.click(screen.getByRole('button', { name: 'Save screen' }));
   expect(post).toHaveBeenCalledWith('/admin/screens', { cinemaId: 'k1', name: 'Screen 2', rows: [{ row: 'A', category: 'standard', numbers: [1, 2, 4] }] });
 });
+
+test('each cinema says until when showtimes are planned, and an open one warns without any', async () => {
+  const cinema = { id: 'k1', name: 'Regal', city: 'Puri', address: '1 Main Road', facilities: [], screens: [], isActive: true, lastShowAt: '2027-01-03T19:00:00Z' };
+  mockAdminApi(() => ({ items: [cinema, { ...cinema, id: 'k2', name: 'Palace', lastShowAt: null }, { ...cinema, id: 'k3', name: 'Closed', isActive: false, lastShowAt: null }] }));
+  open('/admin/cinemas');
+  // Past midnight in India.
+  expect(await screen.findByText('Showtimes planned until Mon, 4 Jan')).toBeInTheDocument();
+  expect(screen.getAllByText('No showtimes to come')).toHaveLength(1);
+});

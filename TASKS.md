@@ -299,7 +299,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T270** The list of films for staff fits on a laptop again, with the number of showtimes on their button. *Check: nothing is cut off at 1280 pixels.*
 - [x] **T271** How long an answer takes on average, for customers who write. *Check: the same number as staff see, and nothing before the first answer.*
 - [x] **T272** How many bookings match the filters and what was paid for them, for staff. *Check: every page counts, and cancelled bookings bring nothing.*
-- [ ] **T273** Until when the showtimes of each cinema are planned, for staff. *Check: cancelled and past showtimes do not count.*
+- [x] **T273** Until when the showtimes of each cinema are planned, for staff. *Check: cancelled and past showtimes do not count.*
 - [ ] **T274** The share of reviews with 4 or 5 stars. *Check: only shown from 5 reviews on.*
 - [ ] **T275** Warning before booking a show that is too close to be cancelled. *Check: only within 2 hours of the start.*
 

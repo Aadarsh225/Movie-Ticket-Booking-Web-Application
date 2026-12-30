@@ -11,6 +11,7 @@ import { EmptyState } from '../../components/ui/StateMessage.jsx';
 import { useToast } from '../../context/toast-context.js';
 import { api, fieldError } from '../../lib/api.js';
 import { facilities } from '../../lib/facilities.js';
+import { formatShowDay } from '../../lib/format.js';
 import { useApi } from '../../lib/useApi.js';
 import { useSubmit } from '../../lib/useSubmit.js';
 
@@ -70,6 +71,7 @@ function CinemaCard({ cinema, onEdit, onDelete }) {
               {countOf(cinema.screens.length, 'screen')}, {countOf(cinema.screens.reduce((sum, screen) => sum + screen.seatCount, 0), 'seat')}
             </p>
           )}
+          {cinema.lastShowAt ? <p className="mt-1">Showtimes planned until {formatShowDay(cinema.lastShowAt)}</p> : cinema.isActive && <p className="mt-1 text-marquee">No showtimes to come</p>}
           {cinema.facilities.length > 0 && <p className="mt-1 text-sm">{cinema.facilities.map((name) => facilities[name]).join(', ')}</p>}
           {cinema.phone && <p className="mt-1 text-sm">{cinema.phone}</p>}
           {cinema.notice && <p className="mt-1 max-w-prose break-words">Message: {cinema.notice}</p>}

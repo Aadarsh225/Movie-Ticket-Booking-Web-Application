@@ -1,6 +1,6 @@
 import request from 'supertest';
 import { afterAll, beforeEach, expect, test } from 'vitest';
-import { factories } from './factories.js';
+import { factories, inHours } from './factories.js';
 import { adminClient, as, testApp } from './test-app.js';
 import { connectTestDb } from './test-db.js';
 
@@ -85,4 +85,15 @@ test('each screen says how many seats it has, also when it has none', async () =
   await make.seats(small, [{ row: 'A', number: 1 }]);
   const { body } = await send('get', '/cinemas').expect(200);
   expect(Object.fromEntries(body.items[0].screens.map(({ name, seatCount }) => [name, seatCount]))).toEqual({ Big: 3, Small: 1, Empty: 0 });
+});
+
+test('each cinema says when its last planned showtime is', async () => {
+  const [busy, empty] = [await make.cinema({ name: 'Busy' }), await make.cinema({ name: 'Empty' })];
+  const [movie, one, two, other] = [await make.movie(), await make.screen(busy), await make.screen(busy, { name: 'Screen 2' }), await make.screen(empty)];
+  await make.show(movie, one, inHours(5));
+  const last = await make.show(movie, two, inHours(50));
+  await make.show(movie, one, inHours(80), { cancelledAt: new Date() });
+  await make.show(movie, other, inHours(-5));
+  const { body } = await send('get', '/cinemas').expect(200);
+  expect(body.items.map(({ name, lastShowAt }) => [name, lastShowAt])).toEqual([['Busy', last.startsAt.toISOString()], ['Empty', null]]);
 });

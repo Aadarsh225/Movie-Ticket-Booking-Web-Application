@@ -1,17 +1,24 @@
-import { asc, count, eq } from 'drizzle-orm';
+import { and, asc, count, eq, gt, isNull, max } from 'drizzle-orm';
 import { deleteOrArchive } from '../../db/errors.js';
-import { cinemas, seats } from '../../db/schema.js';
+import { cinemas, screens, seats, shows } from '../../db/schema.js';
 import { HttpError } from '../../errors.js';
 
 const notFound = () => new HttpError(404, 'CINEMA_NOT_FOUND', 'This cinema does not exist.');
 
 export async function listCinemas(db) {
-  const [items, counts] = await Promise.all([
+  const [items, counts, plans] = await Promise.all([
     db.query.cinemas.findMany({ orderBy: [asc(cinemas.city), asc(cinemas.name), asc(cinemas.id)], with: { screens: true } }),
     db.select({ screenId: seats.screenId, seatCount: count() }).from(seats).groupBy(seats.screenId),
+    db
+      .select({ cinemaId: screens.cinemaId, lastShowAt: max(shows.startsAt) })
+      .from(shows)
+      .innerJoin(screens, eq(screens.id, shows.screenId))
+      .where(and(gt(shows.startsAt, new Date()), isNull(shows.cancelledAt)))
+      .groupBy(screens.cinemaId),
   ]);
   const seatCounts = new Map(counts.map(({ screenId, seatCount }) => [screenId, seatCount]));
-  return items.map((cinema) => ({ ...cinema, screens: cinema.screens.map((screen) => ({ ...screen, seatCount: seatCounts.get(screen.id) ?? 0 })) }));
+  const plannedUntil = new Map(plans.map(({ cinemaId, lastShowAt }) => [cinemaId, lastShowAt]));
+  return items.map((cinema) => ({ ...cinema, lastShowAt: plannedUntil.get(cinema.id) ?? null, screens: cinema.screens.map((screen) => ({ ...screen, seatCount: seatCounts.get(screen.id) ?? 0 })) }));
 }
 
 export async function getCinema(db, id) {
