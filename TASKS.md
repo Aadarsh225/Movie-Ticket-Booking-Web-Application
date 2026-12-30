@@ -263,7 +263,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T234** Narrow showtimes to a price. *Check: offered only when prices differ; a choice from another city does not hide anything.*
 - [x] **T235** Sort films by length. *Check: the shortest first, also with other filters.*
 - [x] **T236** Large ticket code for the door. *Check: the screen stays on only while it is open; not for used or past tickets.*
-- [ ] **T237** Other showtimes from a cancelled or expired booking. *Check: only while the film has a page.*
+- [x] **T237** Other showtimes from a cancelled or expired booking. *Check: only while the film has a page.*
 - [ ] **T238** Sort snacks by what was sold or earned. *Check: equal ones stay in order of name; the choice stays after a change.*
 
 ## Phase 12: Testing and security

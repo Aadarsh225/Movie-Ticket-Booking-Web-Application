@@ -249,3 +249,24 @@ test('a used or past ticket needs no large code, and a browser that cannot keep 
   await userEvent.click(await screen.findByRole('button', { name: 'Show large code' }));
   expect(screen.getByTitle('Large ticket code for booking ABCD2345')).toBeInTheDocument();
 });
+
+test('a cancelled or expired booking leads to other showtimes, while the film has a page', async () => {
+  const listed = { ...booking, movieId: 'm1', isFilmListed: true };
+  let answer;
+  mockBooking(() => answer);
+  for (const [change, offered] of [
+    [{ status: 'expired' }, true],
+    [{ status: 'cancelled', showCancelled: true }, true],
+    [{ status: 'cancelled', isFilmListed: false }, false],
+    [{ status: 'confirmed' }, false],
+    [{ status: 'pending' }, false],
+  ]) {
+    answer = { ...listed, ...change };
+    open('/bookings/b1');
+    await screen.findByText('ABCD2345');
+    const link = screen.queryByRole('link', { name: 'See other showtimes' });
+    if (offered) expect(link).toHaveAttribute('href', '/movies/m1');
+    else expect(link).not.toBeInTheDocument();
+    cleanup();
+  }
+});

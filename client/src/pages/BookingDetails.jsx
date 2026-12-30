@@ -247,6 +247,11 @@ export default function BookingDetails() {
           </Button>
         )}
         {(booking.status === 'expired' || booking.status === 'cancelled') && !booking.showCancelled && new Date(booking.startsAt) > new Date() && <Button to={showPath}>Choose seats again</Button>}
+        {(booking.status === 'expired' || booking.status === 'cancelled') && booking.isFilmListed && (
+          <Button variant="secondary" to={`/movies/${booking.movieId}`}>
+            See other showtimes
+          </Button>
+        )}
         <Button variant="quiet" to={`/help?${new URLSearchParams({ booking: booking.reference })}`}>
           Get help
         </Button>
