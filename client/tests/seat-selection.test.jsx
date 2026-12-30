@@ -7,7 +7,10 @@ import { clerk } from './clerk-mock.jsx';
 import { booking, httpError, mockApi, open, seat, show } from './helpers.jsx';
 
 vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
-beforeEach(() => clerk.reset());
+beforeEach(() => {
+  clerk.reset();
+  localStorage.clear();
+});
 afterEach(() => vi.restoreAllMocks());
 
 const mockShow = (items) =>

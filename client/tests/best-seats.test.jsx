@@ -1,11 +1,14 @@
-import { screen } from '@testing-library/react';
+import { cleanup, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { bestSeats } from '../src/components/seats/best-seats.js';
 import { clerk } from './clerk-mock.jsx';
 import { mockApi, open, seat, show } from './helpers.jsx';
 
 vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
-beforeEach(() => clerk.reset());
+beforeEach(() => {
+  clerk.reset();
+  localStorage.clear();
+});
 afterEach(() => vi.restoreAllMocks());
 
 // Four rows of seats 1 to 4 and 6 to 9; 5 is the aisle.
@@ -38,4 +41,19 @@ test('the choice replaces earlier seats, and a full hall is explained', async ()
   await userEvent.click(screen.getByRole('button', { name: 'Choose best seats' }));
   expect(await screen.findByText(/no 5 free seats together/i)).toBeInTheDocument();
   expect(chosen()).toEqual(['C3', 'C4']);
+});
+
+test('the number of seats together is remembered, but not a wrong one', async () => {
+  mockApi((url) => (url.pathname.endsWith('/seats') ? { items: hall() } : show));
+  open('/shows/s1');
+  expect(await screen.findByLabelText('Seats together')).toHaveValue('2');
+  await userEvent.selectOptions(screen.getByLabelText('Seats together'), '4');
+  await userEvent.click(screen.getByRole('button', { name: 'Choose best seats' }));
+  cleanup();
+  open('/shows/s1');
+  expect(await screen.findByLabelText('Seats together')).toHaveValue('4');
+  cleanup();
+  localStorage.setItem('seats-together', '99');
+  open('/shows/s1');
+  expect(await screen.findByLabelText('Seats together')).toHaveValue('2');
 });

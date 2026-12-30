@@ -3,7 +3,7 @@
 One task = one tested commit. A box is ticked only when the work is implemented and its check has been run.
 Design details are in [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
-**Current task:** none, all tasks are done
+**Current task:** T276 to T280, more features
 **Known errors:** none
 **Next step:** Razorpay can replace the demo gateway once its keys are available. Payments use a demo gateway because Razorpay keys are not available.
 
@@ -302,6 +302,11 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T273** Until when the showtimes of each cinema are planned, for staff. *Check: cancelled and past showtimes do not count.*
 - [x] **T274** The share of reviews with 4 or 5 stars. *Check: only shown from 5 reviews on.*
 - [x] **T275** Warning before booking a show that is too close to be cancelled. *Check: only within 2 hours of the start.*
+- [x] **T276** Remember how many seats together a customer chose last. *Check: kept on the device, and a wrong value is ignored.*
+- [ ] **T277** How much of the revenue is snacks, for staff. *Check: only bookings whose money was kept.*
+- [ ] **T278** Sort cinemas by the number of films or the next show. *Check: favourites stay first, and cinemas without shows come last.*
+- [ ] **T279** Customers without a paid booking, for staff. *Check: refunded and unpaid bookings do not count, and administrators are left out.*
+- [ ] **T280** Share the chosen seats with a friend. *Check: the link opens the showtime with the same seats, as far as they are free.*
 
 ## Phase 12: Testing and security
 - [x] **T52** Full customer and admin journeys in a browser. *Check: findings fixed and rerun.*
