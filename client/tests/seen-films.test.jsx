@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { cleanup, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { clerk } from './clerk-mock.jsx';
 import { booking, httpError, mockApi, open, page } from './helpers.jsx';
@@ -86,4 +86,17 @@ test('seen films are searched by title from the first page, and nothing found is
   await userEvent.clear(screen.getByLabelText('Title'));
   await userEvent.type(screen.getByLabelText('Title'), '{Enter}');
   expect(await screen.findByText('1 film, 2 h 5 min in the cinema')).toBeInTheDocument();
+});
+
+test('the genre and cinema chosen most are shown, each only when there is one', async () => {
+  let habits = { genre: 'Drama', cinema: 'Regal, Cuttack' };
+  mockApi((url) => ({ '/me': { id: 'u1', role: 'user' }, '/me/habits': habits })[url.pathname] ?? { ...page([film]), minutes: 125 });
+  open('/films-seen');
+  expect((await screen.findByText('Genre you see most')).parentElement).toHaveTextContent('Drama');
+  expect(screen.getByText('Cinema you go to most').parentElement).toHaveTextContent('Regal, Cuttack');
+  cleanup();
+  habits = { genre: null, cinema: 'Regal, Cuttack' };
+  open('/films-seen');
+  expect(await screen.findByText('Regal, Cuttack')).toBeInTheDocument();
+  expect(screen.queryByText('Genre you see most')).not.toBeInTheDocument();
 });

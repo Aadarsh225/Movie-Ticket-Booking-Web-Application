@@ -53,6 +53,27 @@ function SeenFilm({ film }) {
   );
 }
 
+// An extra: nothing appears without habits, or when they cannot be loaded.
+function Habits() {
+  const { data } = useApi('/me/habits');
+  if (!data?.genre && !data?.cinema) return null;
+  return (
+    <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-2">
+      {[
+        ['Genre you see most', data.genre],
+        ['Cinema you go to most', data.cinema],
+      ]
+        .filter(([, value]) => value)
+        .map(([label, value]) => (
+          <div key={label}>
+            <dt className="text-sm text-haze">{label}</dt>
+            <dd className="font-medium">{value}</dd>
+          </div>
+        ))}
+    </dl>
+  );
+}
+
 export default function SeenFilms() {
   const { values, page, query, change, goTo } = useListParams(['show', 'sort', 'q']);
   const { data, error, loading, reload } = useApi(`/me/films?${query}`);
@@ -68,6 +89,7 @@ export default function SeenFilms() {
           {data.total} {data.total === 1 ? 'film' : 'films'}, {formatRuntime(data.minutes)} in the cinema
         </p>
       )}
+      <Habits />
       {/* Stays while loading, so that the field keeps the focus. */}
       {(unrated || q || data?.total !== 0) && (
         <div className="mt-4 flex flex-wrap items-end gap-x-8 gap-y-3">

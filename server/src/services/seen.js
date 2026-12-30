@@ -1,5 +1,5 @@
 import { and, countDistinct, desc, eq, ilike, isNull, lte, max, sql, sum } from 'drizzle-orm';
-import { bookings, movies, reviews, shows } from '../db/schema.js';
+import { bookings, cinemas, movies, reviews, screens, shows } from '../db/schema.js';
 import { containsPattern } from './search.js';
 
 const PER_PAGE = 20;
@@ -33,4 +33,28 @@ export async function listSeenFilms(db, user, { page, show, sort, q }) {
     db.select({ total: countDistinct(visits.movieId), minutes: sum(visits.runtime).mapWith(Number) }).from(visits),
   ]);
   return { items, page, pages: Math.ceil(total / PER_PAGE), total, minutes: minutes ?? 0 };
+}
+
+// The value that appears most, the first of them when there are several. Once is not a habit, so then there is none.
+function mostOf(values) {
+  const times = new Map();
+  for (const value of values) times.set(value, (times.get(value) ?? 0) + 1);
+  const most = Math.max(0, ...times.values());
+  return most > 1 ? [...times.keys()].find((value) => times.get(value) === most) : null;
+}
+
+// The genre of most films someone has seen, and the cinema they went to most. The latest visit decides between equals.
+export async function findHabits(db, user) {
+  // Two bookings for the same show are one visit.
+  const visits = await db
+    .selectDistinct({ showId: shows.id, startsAt: shows.startsAt, movieId: movies.id, genres: movies.genres, cinema: cinemas.name, city: cinemas.city })
+    .from(bookings)
+    .innerJoin(shows, eq(shows.id, bookings.showId))
+    .innerJoin(movies, eq(movies.id, shows.movieId))
+    .innerJoin(screens, eq(screens.id, shows.screenId))
+    .innerJoin(cinemas, eq(cinemas.id, screens.cinemaId))
+    .where(and(eq(bookings.userId, user.id), eq(bookings.status, 'confirmed'), lte(shows.startsAt, new Date())))
+    .orderBy(desc(shows.startsAt), shows.id);
+  const films = new Map(visits.map(({ movieId, genres }) => [movieId, genres]));
+  return { genre: mostOf([...films.values()].flat()), cinema: mostOf(visits.map(({ cinema, city }) => `${cinema}, ${city}`)) };
 }

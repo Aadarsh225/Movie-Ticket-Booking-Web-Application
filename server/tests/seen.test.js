@@ -97,3 +97,27 @@ test('the films can be searched by title, also those without a rating', async ()
   expect(await found({ q: '%' })).toEqual(['Midnight 100%']);
   expect(await found({ q: 'moon' })).toEqual([]);
 });
+
+test('the genre and cinema chosen most come from paid shows that have begun, from the second time on', async () => {
+  const asha = await make.user({ clerkId: 'asha' });
+  const habits = async () => (await request(app).get('/api/me/habits').set(as('asha')).expect(200)).body;
+  const regal = await make.screen(await make.cinema({ name: 'Regal', city: 'Cuttack' }));
+  const palace = await make.screen(await make.cinema({ name: 'Palace', city: 'Puri' }));
+  const train = await make.movie({ genres: ['Drama', 'Thriller'] });
+  const reel = await make.movie({ genres: ['Comedy', 'Drama'] });
+  expect(await habits()).toEqual({ genre: null, cinema: null });
+  const first = await make.show(train, regal, inHours(-50));
+  // Two bookings for one show are one visit.
+  for (let count = 0; count < 2; count++) await make.booking(asha, first, paid);
+  await make.booking(asha, await make.show(reel, palace, inHours(5)), paid);
+  await make.booking(asha, await make.show(reel, regal, inHours(-20)), { status: 'cancelled' });
+  expect(await habits()).toEqual({ genre: null, cinema: null });
+  // The same film again is another visit, but not another film.
+  await make.booking(asha, await make.show(train, palace, inHours(-40)), paid);
+  await make.booking(asha, await make.show(train, palace, inHours(-30)), paid);
+  expect(await habits()).toEqual({ genre: null, cinema: 'Palace, Puri' });
+  await make.booking(asha, await make.show(reel, regal, inHours(-10)), paid);
+  // Both cinemas were visited twice, and Regal is the latest.
+  expect(await habits()).toEqual({ genre: 'Drama', cinema: 'Regal, Cuttack' });
+  await request(app).get('/api/me/habits').expect(401);
+});

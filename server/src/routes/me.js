@@ -4,7 +4,7 @@ import { limitPerUser } from '../middleware/limits.js';
 import { validate } from '../middleware/validate.js';
 import { collectData } from '../services/my-data.js';
 import { listPicks } from '../services/picks.js';
-import { listSeenFilms } from '../services/seen.js';
+import { findHabits, listSeenFilms } from '../services/seen.js';
 import { chooseEmails, publicUser, saveProfile } from '../services/users.js';
 import { patchOf } from './admin/schemas.js';
 
@@ -28,6 +28,10 @@ export function meRouter({ db, loadProfile }) {
 
   router.get('/films', validate({ query: z.strictObject({ page: z.coerce.number().int().min(1).max(1000).default(1), show: z.enum(['unrated']).optional(), sort: z.enum(['rating']).optional(), q: z.string().trim().max(100).optional() }) }), async (req, res) => {
     res.json(await listSeenFilms(db, req.user, req.valid.query));
+  });
+
+  router.get('/habits', async (req, res) => {
+    res.json(await findHabits(db, req.user));
   });
 
   router.get('/picks', async (req, res) => {
