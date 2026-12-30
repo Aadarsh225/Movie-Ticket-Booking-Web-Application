@@ -60,11 +60,25 @@ export default function DoorList() {
       }
     >
       <Loaded request={list}>
-        {({ show, items }) => (
+        {({ show, items, snacks }) => (
           <>
             <p className="mb-6">
               <strong>{show.movie.title}</strong>, {formatShowDay(show.startsAt)}, {formatShowTime(show.startsAt)}, {show.cinema.name}, {show.screen.name}
             </p>
+            {snacks.length > 0 && (
+              <section aria-labelledby="snacks" className="mb-6 rounded-xl bg-midnight p-5">
+                <h2 id="snacks" className="text-2xl">
+                  Snacks to prepare
+                </h2>
+                <ul className="mt-2 flex flex-wrap gap-x-6 gap-y-1">
+                  {snacks.map(({ name, quantity }) => (
+                    <li key={name} className="wrap-anywhere">
+                      {quantity} × {name}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
             {items.length === 0 ? <p className="text-haze">No seats are sold yet.</p> : <Seats items={items} />}
           </>
         )}

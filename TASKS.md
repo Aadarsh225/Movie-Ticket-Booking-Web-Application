@@ -287,7 +287,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T258** Revenue by weekday. *Check: only when there are several days; the days of a weekday are added up.*
 - [x] **T259** Search box in line with the fields beside it, on the watchlist and the films seen. *Check: the lower edges are level.*
 - [x] **T260** List only vegetarian snacks while booking. *Check: snacks already chosen stay in the list; the choice is only offered when the menu has both kinds.*
-- [ ] **T261** Snacks to prepare for a showtime, on the door list. *Check: only paid bookings whose snacks were not handed over count, and equal snacks are added up.*
+- [x] **T261** Snacks to prepare for a showtime, on the door list. *Check: only paid bookings whose snacks were not handed over count, and equal snacks are added up.*
 - [ ] **T262** Long reviews stay short until opened. *Check: only long ones get the button, and it says whether the review is open.*
 - [ ] **T263** How many showtimes of each film can still be booked, for staff. *Check: past and cancelled ones do not count.*
 - [ ] **T264** How many seats of each type are free, below the seat map. *Check: the numbers follow the map when a seat is taken.*

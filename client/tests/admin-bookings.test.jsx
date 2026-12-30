@@ -116,7 +116,7 @@ test('refunds that have not gone through can be listed from the overview', async
 
 test('the door list of a showtime names every seat and can be printed', async () => {
   const seats = [{ id: 's1', label: 'A1', wheelchair: true, customer: 'Asha Rao', reference: 'PAID2345', checkedInAt: null }, { id: 's2', label: 'A2', wheelchair: false, customer: 'Ravi Das', reference: 'PAID6789', checkedInAt: '2027-01-10T13:00:00Z' }];
-  mockAdminApi((url) => (url.pathname.endsWith('/door') ? { show: adminShow, items: seats } : url.pathname.startsWith('/admin/shows/') ? adminShow : page([])));
+  mockAdminApi((url) => (url.pathname.endsWith('/door') ? { show: adminShow, snacks: [], items: seats } : url.pathname.startsWith('/admin/shows/') ? adminShow : page([])));
   window.print = vi.fn();
   open('/admin/bookings?showId=s1');
   await userEvent.click(await screen.findByRole('link', { name: 'Door list' }));
@@ -129,7 +129,7 @@ test('the door list of a showtime names every seat and can be printed', async ()
 test('the door list can show only the seats that are not checked in', async () => {
   const arrived = { id: 's1', label: 'A1', wheelchair: false, customer: 'Asha Rao', reference: 'PAID2345', checkedInAt: '2027-01-10T13:00:00Z' };
   let items = [arrived, { ...arrived, id: 's2', label: 'B7', customer: 'Ravi Das', checkedInAt: null }];
-  mockAdminApi(() => ({ show: adminShow, items }));
+  mockAdminApi(() => ({ show: adminShow, snacks: [], items }));
   open('/admin/shows/s1/door');
   expect(await screen.findByText('1 of 2 sold seats checked in')).toBeInTheDocument();
   await userEvent.click(screen.getByLabelText('Only seats not checked in yet'));
@@ -164,7 +164,7 @@ test('staff list the snacks still to hand over, together with the day', async ()
 
 test('the door list is searched by seat, name and reference while typing', async () => {
   const arrived = { id: 's1', label: 'A1', wheelchair: false, customer: 'Asha Rao', reference: 'PAID2345', checkedInAt: '2027-01-10T13:00:00Z' };
-  mockAdminApi(() => ({ show: adminShow, items: [arrived, { ...arrived, id: 's2', label: 'B7', customer: 'Ravi Das', reference: 'WAIT6789', checkedInAt: null }] }));
+  mockAdminApi(() => ({ show: adminShow, snacks: [], items: [arrived, { ...arrived, id: 's2', label: 'B7', customer: 'Ravi Das', reference: 'WAIT6789', checkedInAt: null }] }));
   open('/admin/shows/s1/door');
   const field = await screen.findByLabelText('Seat, name or reference');
   for (const text of ['b7', ' ravi ', 'wait67']) {
@@ -195,7 +195,7 @@ test('the door list renews itself, and keeps the search and the choice', async (
   vi.useFakeTimers({ shouldAdvanceTime: true });
   const seat = (label, customer) => ({ id: label, label, wheelchair: false, customer, reference: `REF${label}`, checkedInAt: null });
   let items = [seat('A1', 'Asha Rao'), seat('A2', 'Asha Sen'), seat('A3', 'Ravi Das')];
-  mockAdminApi(() => ({ show: adminShow, items }));
+  mockAdminApi(() => ({ show: adminShow, snacks: [], items }));
   open('/admin/shows/s1/door');
   expect(await screen.findByText('0 of 3 sold seats checked in')).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText('Seat, name or reference'), { target: { value: 'asha' } });
@@ -206,4 +206,17 @@ test('the door list renews itself, and keeps the search and the choice', async (
   const names = screen.getAllByRole('row').slice(1).map((row) => within(row).getAllByRole('cell')[1].textContent);
   expect(names).toEqual(['Asha Sen']);
   vi.useRealTimers();
+});
+
+test('the door list says which snacks to prepare, and nothing without any', async () => {
+  let snacks = [{ name: 'Popcorn', quantity: 3 }, { name: 'Cola', quantity: 1 }];
+  mockAdminApi(() => ({ show: adminShow, items: [], snacks }));
+  open('/admin/shows/s1/door');
+  const list = within(await screen.findByRole('region', { name: 'Snacks to prepare' }));
+  expect(list.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['3 × Popcorn', '1 × Cola']);
+  cleanup();
+  snacks = [];
+  open('/admin/shows/s1/door');
+  await screen.findByText('No seats are sold yet.');
+  expect(screen.queryByText('Snacks to prepare')).not.toBeInTheDocument();
 });

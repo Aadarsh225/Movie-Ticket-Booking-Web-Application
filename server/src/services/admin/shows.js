@@ -1,6 +1,6 @@
-import { and, asc, count, eq, gt, gte, inArray, isNull, lt, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, gte, inArray, isNull, lt, sql, sum } from 'drizzle-orm';
 import { EXCLUSION_VIOLATION, FOREIGN_KEY_VIOLATIONS, refuse } from '../../db/errors.js';
-import { bookings, bookingSeats, cinemas, movies, screens, seats, shows, users } from '../../db/schema.js';
+import { bookings, bookingSeats, bookingSnacks, cinemas, movies, screens, seats, shows, users } from '../../db/schema.js';
 import { HttpError } from '../../errors.js';
 import { indianDayRange } from '../../time.js';
 import { cancelBookingsOfCancelledShows } from '../payments.js';
@@ -100,7 +100,7 @@ export async function getShow(db, id) {
   return show;
 }
 
-// Every paid seat with its customer, in the order of the hall. For staff at the door when the site cannot be reached there.
+// Every paid seat with its customer, in the order of the hall, and the snacks still to hand over. For staff at the door when the site cannot be reached there.
 export async function getDoorList(db, id) {
   const show = await getShow(db, id);
   const items = await db
@@ -112,7 +112,15 @@ export async function getDoorList(db, id) {
     .where(and(eq(bookings.showId, id), eq(bookings.status, 'confirmed')))
     // Row Z comes before row AA.
     .orderBy(sql`length(${seats.row})`, asc(seats.row), asc(seats.number));
-  return { show, items };
+  const quantity = sum(bookingSnacks.quantity).mapWith(Number);
+  const snacks = await db
+    .select({ name: bookingSnacks.name, quantity })
+    .from(bookingSnacks)
+    .innerJoin(bookings, eq(bookings.id, bookingSnacks.bookingId))
+    .where(and(eq(bookings.showId, id), eq(bookings.status, 'confirmed'), isNull(bookings.snacksGivenAt)))
+    .groupBy(bookingSnacks.name)
+    .orderBy(desc(quantity), asc(bookingSnacks.name));
+  return { show, items, snacks };
 }
 
 export async function createShow(db, { movieId, screenId, startsAt, format, language, subtitles, note, prices }) {

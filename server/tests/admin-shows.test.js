@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeEach, expect, test, vi } from 'vitest';
-import { bookings, bookingSeats, payments, seatAlerts, shows } from '../src/db/schema.js';
+import { bookings, bookingSeats, bookingSnacks, payments, seatAlerts, shows, snacks } from '../src/db/schema.js';
 import { createEmails } from '../src/services/emails.js';
 import { cancelBookingsOfCancelledShows } from '../src/services/payments.js';
 import { indianDate } from '../src/time.js';
@@ -391,4 +391,21 @@ test('shows that have begun are left alone, and customers cannot cancel a day', 
   expect(codeOf(await send('post', '/shows/cancel-day', body).expect(400))).toBe('NO_SHOWS_TO_CANCEL');
   await send('post', '/shows/cancel-day', { date: body.date }).expect(400);
   await request(app).post('/api/admin/shows/cancel-day').set(as('customer')).send(body).expect(403);
+});
+
+test('the door list adds up the snacks that are still to be handed over', async () => {
+  const show = await make.show(movie, screen, START);
+  const other = await make.show(movie, screen, minutesOn(1, 0));
+  const menu = await db.insert(snacks).values(['Cola', 'Popcorn'].map((name) => ({ name, price: 9000 }))).returning();
+  const order = async (name, at, values, amounts) => {
+    const booking = await make.booking(await make.user({ name }), at, { reference: name, status: 'confirmed', confirmedAt: new Date(), ...values });
+    await db.insert(bookingSnacks).values(amounts.map((quantity, index) => ({ bookingId: booking.id, snackId: menu[index].id, name: menu[index].name, price: 9000, quantity })));
+  };
+  await order('Asha', show, {}, [1, 2]);
+  await order('Ravi', show, {}, [1, 3]);
+  await order('Meera', show, { snacksGivenAt: new Date() }, [9]);
+  await order('Kiran', show, { status: 'cancelled' }, [9]);
+  await order('Dev', other, {}, [9]);
+  const { body } = await send('get', `/shows/${show.id}/door`).expect(200);
+  expect(body.snacks).toEqual([{ name: 'Popcorn', quantity: 5 }, { name: 'Cola', quantity: 2 }]);
 });
