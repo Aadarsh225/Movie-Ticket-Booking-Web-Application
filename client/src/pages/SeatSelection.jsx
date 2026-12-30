@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
+import { CANCEL_UNTIL_MS } from '../components/bookings/status.js';
 import BestSeats from '../components/seats/BestSeats.jsx';
 import { seatLabel } from '../components/seats/categories.js';
 import PriceSummary from '../components/seats/PriceSummary.jsx';
@@ -12,7 +13,7 @@ import { useToast } from '../context/toast-context.js';
 import { useUser } from '../context/user-context.js';
 import { api, describeError } from '../lib/api.js';
 import { certificates } from '../lib/certificates.js';
-import { formatShowDay, formatShowTime } from '../lib/format.js';
+import { formatRuntime, formatShowDay, formatShowTime } from '../lib/format.js';
 import { describeVersion } from '../lib/formats.js';
 import { useApi } from '../lib/useApi.js';
 
@@ -108,6 +109,8 @@ function SeatSelectionForShow({ showId, path }) {
   }
 
   const { movie, cinema, screen, startsAt, endsAt, prices } = show.data;
+  // Kept up to date by the seats, which are loaded again all the time.
+  const wait = new Date(startsAt) - new Date();
   const isSoldOut = !seats.data.items.some((seat) => seat.available);
   const selected = seats.data.items.filter((seat) => selectedIds.includes(seat.id));
 
@@ -126,6 +129,7 @@ function SeatSelectionForShow({ showId, path }) {
       <p className="text-haze">
         {cinema.name}, {cinema.city}, {screen.name}, {describeVersion(show.data)}
       </p>
+      {wait > 0 && wait <= CANCEL_UNTIL_MS && <p className="mt-3 font-semibold text-marquee">This show begins in {formatRuntime(Math.ceil(wait / 60_000))}. Once paid, a booking for it cannot be cancelled.</p>}
       {cinema.notice && <p className="mt-3 max-w-prose font-semibold break-words text-marquee">{cinema.notice}</p>}
       {show.data.note && <p className="mt-3 font-semibold break-words">{show.data.note}</p>}
       {movie.certificate === 'A' && <p className="mt-3 font-semibold text-marquee">Adults only. Everyone must be 18 or older and may be asked for proof of age.</p>}

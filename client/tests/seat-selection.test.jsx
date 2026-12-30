@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { bestSeats } from '../src/components/seats/best-seats.js';
 import { api } from '../src/lib/api.js';
@@ -273,4 +273,19 @@ test('the free seats of each type are counted', async () => {
   const types = within(await screen.findByRole('list', { name: 'Seat types' }));
   expect(types.getByText('Standard ₹200, 2 free')).toBeInTheDocument();
   expect(types.getByText('Premium ₹300.50, 0 free')).toBeInTheDocument();
+});
+
+test('a show that is too close to be cancelled is announced before booking', async () => {
+  let minutes = 80;
+  mockApi((url) => {
+    if (url.pathname === '/me') return { id: 'u1', role: 'user' };
+    return url.pathname.endsWith('/seats') ? { items: [seat('A1')] } : { ...show, startsAt: new Date(Date.now() + minutes * 60_000).toISOString() };
+  });
+  open('/shows/s1');
+  expect(await screen.findByText('This show begins in 1 h 20 min. Once paid, a booking for it cannot be cancelled.')).toBeInTheDocument();
+  cleanup();
+  minutes = 125;
+  open('/shows/s1');
+  await screen.findByRole('button', { name: /^A1/ });
+  expect(screen.queryByText(/^This show begins in/)).not.toBeInTheDocument();
 });

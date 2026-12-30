@@ -5,7 +5,7 @@ import EmailTicket from '../components/bookings/EmailTicket.jsx';
 import PaymentDialog from '../components/bookings/PaymentDialog.jsx';
 import PromoForm from '../components/bookings/PromoForm.jsx';
 import SnackPicker from '../components/bookings/SnackPicker.jsx';
-import { statuses } from '../components/bookings/status.js';
+import { CANCEL_UNTIL_MS, statuses } from '../components/bookings/status.js';
 import TicketCode from '../components/bookings/TicketCode.jsx';
 import Poster from '../components/movies/Poster.jsx';
 import ShareButton from '../components/movies/ShareButton.jsx';
@@ -38,9 +38,6 @@ const refundMessages = {
   due: 'Your payment is being refunded in full.',
   done: 'Your payment was refunded in full.',
 };
-
-// The same as on the server, which decides.
-const CANCEL_UNTIL_MS = 2 * 60 * 60 * 1000;
 
 function Fact({ label, children }) {
   return (
