@@ -22,6 +22,19 @@ function hoursOf(shows, midnight) {
   return { start: midnight + first * HOUR, length: last - first };
 }
 
+const count = new Intl.NumberFormat('en-IN');
+const percent = new Intl.NumberFormat('en-IN', { style: 'percent' });
+
+function DayTotal({ shows }) {
+  const sum = (name) => shows.reduce((total, show) => total + show[name], 0);
+  const [sold, seats] = [sum('soldSeats'), sum('seatCount')];
+  return (
+    <p className="mb-4 text-lg">
+      {shows.length} {shows.length === 1 ? 'showtime' : 'showtimes'}, {count.format(sold)} of {count.format(seats)} seats sold ({percent.format(seats && sold / seats)})
+    </p>
+  );
+}
+
 // Leads to the door list.
 function ShowBlock({ show, hours }) {
   const percent = (from, to) => `${((to - from) / (hours.length * HOUR)) * 100}%`;
@@ -155,6 +168,7 @@ export default function DayPlan() {
           const halls = cinemaId ? items.filter((hall) => hall.cinema.id === cinemaId) : items;
           return halls.some((hall) => hall.shows.length > 0) ? (
             <>
+              <DayTotal shows={halls.flatMap((hall) => hall.shows)} />
               <Timeline halls={halls} midnight={time(`${date}T00:00:00+05:30`)} />
               <PrintedPlan halls={halls} date={date} />
             </>

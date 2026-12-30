@@ -82,3 +82,16 @@ test('the printed plan lists every show of the chosen cinema in order of time', 
   await userEvent.click(screen.getByRole('button', { name: 'Print plan' }));
   expect(window.print).toHaveBeenCalledOnce();
 });
+
+test('the seats sold on the day are added up, also for one cinema', async () => {
+  const palace = { id: 'k2', name: 'Palace', city: 'Puri' };
+  const big = { ...adminShow, id: 's9', startsAt: at('12:00'), endsAt: at('14:00'), soldSeats: 0, seatCount: 1200 };
+  mockAdminApi((url) => (url.pathname === '/admin/cinemas' ? { items: [cinema, palace] } : { items: [...plan.items, { id: 'c3', name: 'Balcony', cinema: palace, shows: [big] }] }));
+  open('/admin/day?date=2027-01-10');
+  // The two shows at Regal have sold 23 of 126 each.
+  expect(await screen.findByText('3 showtimes, 46 of 1,452 seats sold (3%)')).toBeInTheDocument();
+  await userEvent.selectOptions(await screen.findByLabelText('Cinema'), 'Regal, Cuttack');
+  expect(screen.getByText('2 showtimes, 46 of 252 seats sold (18%)')).toBeInTheDocument();
+  await userEvent.selectOptions(screen.getByLabelText('Cinema'), 'Palace, Puri');
+  expect(screen.getByText('1 showtime, 0 of 1,200 seats sold (0%)')).toBeInTheDocument();
+});
