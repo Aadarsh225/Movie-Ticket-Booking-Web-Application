@@ -135,4 +135,6 @@ test('staff see how long customers waited on average, for the answers of the las
   const answered = (from, to) => ({ userId: user.id, text: 'Hello', answer: 'Hi', createdAt: inHours(from), answeredAt: inHours(to) });
   await db.insert(messages).values([answered(-10, -8), answered(-30, -26), answered(-1000, -800), { userId: user.id, text: 'Still open' }]);
   expect(await average()).toBeCloseTo(3 * 3600, 0);
+  const { body } = await request(app).get('/api/messages').set(as('asha')).expect(200);
+  expect(body).toMatchObject({ items: [], answerSeconds: await average() });
 });

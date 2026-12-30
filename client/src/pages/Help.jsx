@@ -11,7 +11,7 @@ import { ErrorState } from '../components/ui/StateMessage.jsx';
 import { useToast } from '../context/toast-context.js';
 import { useUser } from '../context/user-context.js';
 import { api, fieldError } from '../lib/api.js';
-import { formatReleaseDate, indianDate } from '../lib/format.js';
+import { formatDuration, formatReleaseDate, indianDate } from '../lib/format.js';
 import { topics } from '../lib/topics.js';
 import { useApi } from '../lib/useApi.js';
 import { useSubmit } from '../lib/useSubmit.js';
@@ -112,6 +112,7 @@ function Contact() {
     <>
       <MessageForm topic={booking ? 'booking' : 'other'} start={booking ? `Booking ${booking}: ` : ''} onSent={finish} />
       <h2 className="mt-14 mb-4 text-3xl">Your messages</h2>
+      {data?.answerSeconds != null && <p className="mb-4 text-haze">An answer takes {formatDuration(data.answerSeconds * 1000)} on average.</p>}
       {loading && <Skeleton className="h-32" />}
       {error && <ErrorState message={error.message} onRetry={reload} />}
       {data?.items.length === 0 && <p className="text-haze">You have not sent any messages yet.</p>}

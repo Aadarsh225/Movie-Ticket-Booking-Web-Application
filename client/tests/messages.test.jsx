@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { api } from '../src/lib/api.js';
 import { clerk } from './clerk-mock.jsx';
@@ -124,4 +124,16 @@ test('staff see how long a message has been waiting, but not on answered ones', 
   mockAdminApi(() => ({ ...page([...waiting, { ...waiting[4], id: 'done', answer: 'Yes' }]), waiting: 5 }));
   open('/admin/messages');
   expect((await screen.findAllByText(/^Waiting for/)).map((line) => line.textContent)).toEqual(['less than an hour', '1 hour', '23 hours', '1 day', '3 days'].map((time) => `Waiting for ${time}`));
+});
+
+test('a customer reads how long an answer takes, but not before the first one', async () => {
+  let answerSeconds = 3 * 3600 + 100;
+  mockApi((url) => ({ '/me': { id: 'u1', role: 'user' }, '/questions': { items: [] } })[url.pathname] ?? { ...page([]), answerSeconds });
+  open('/help');
+  expect(await screen.findByText('An answer takes 3 hours on average.')).toBeInTheDocument();
+  cleanup();
+  answerSeconds = null;
+  open('/help');
+  await screen.findByText('You have not sent any messages yet.');
+  expect(screen.queryByText(/^An answer takes/)).not.toBeInTheDocument();
 });
