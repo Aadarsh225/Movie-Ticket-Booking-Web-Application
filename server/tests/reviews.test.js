@@ -293,3 +293,17 @@ test('staff narrow any list of reviews to a number of stars', async () => {
   expect(await seen('rating=5')).toEqual([]);
   for (const rating of [0, 6, 1.5, 'x']) await send('get', `/reviews?rating=${rating}`).expect(400);
 });
+
+test('staff sort reviews by the fewest stars or the oldest, within any list', async () => {
+  for (const [id, rating] of [['asha', 3], ['ravi', 1], ['kiran', 5]]) {
+    await viewer(id, id);
+    await review(id, { rating, text: `By ${id}` });
+  }
+  const seen = async (query) => (await send('get', `/reviews?${query}`).expect(200)).body.items.map((item) => item.text);
+  expect(await seen('show=all')).toEqual(['By kiran', 'By ravi', 'By asha']);
+  expect(await seen('show=all&sort=oldest')).toEqual(['By asha', 'By ravi', 'By kiran']);
+  expect(await seen('show=unanswered&sort=lowest')).toEqual(['By ravi', 'By asha', 'By kiran']);
+  expect(await seen('show=all&sort=lowest&q=By%20a')).toEqual(['By asha']);
+  expect(await seen('sort=lowest')).toEqual([]);
+  await send('get', '/reviews?sort=highest').expect(400);
+});

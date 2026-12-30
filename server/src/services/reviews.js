@@ -119,8 +119,10 @@ export async function reportReview(db, user, id, reason) {
   await judge(db, user, id, save);
 }
 
-// 'reported' has only those that customers reported, the most reported first. 'unanswered' has those with a text and no reply.
-export async function listForStaff(db, { show, q, rating, page, limit }) {
+const staffOrders = { lowest: [asc(reviews.rating)], oldest: [asc(reviews.createdAt)] };
+
+// 'reported' has only those that customers reported, the most reported first unless another order is chosen. 'unanswered' has those with a text and no reply.
+export async function listForStaff(db, { show, q, rating, sort, page, limit }) {
   const matches = q ? or(...[movies.title, users.name, reviews.text].map((column) => ilike(column, containsPattern(q)))) : undefined;
   const where = and(show === 'unanswered' ? and(isNull(reviews.reply), ne(reviews.text, '')) : undefined, rating && eq(reviews.rating, rating), matches);
   const reports = count(reviewReports.userId);
@@ -143,7 +145,7 @@ export async function listForStaff(db, { show, q, rating, page, limit }) {
       .where(where)
       .groupBy(reviews.id, movies.id, users.id)
       .having(show === 'reported' ? gt(reports, 0) : undefined)
-      .orderBy(...(show === 'reported' ? [desc(reports)] : []), desc(reviews.createdAt), reviews.id)
+      .orderBy(...(staffOrders[sort] ?? (show === 'reported' ? [desc(reports)] : [])), desc(reviews.createdAt), reviews.id)
       .limit(limit)
       .offset((page - 1) * limit),
     db

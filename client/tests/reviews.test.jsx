@@ -268,3 +268,16 @@ test('staff choose a number of stars within a list, and none is explained', asyn
   expect(await screen.findByText('No review in this list has this number of stars.')).toBeInTheDocument();
   expect(get.mock.calls.map(([url]) => url)).toContain('/admin/reviews?show=unanswered&rating=1&page=1');
 });
+
+test('staff sort a list of reviews, and the first order says what it is', async () => {
+  clerk.state.signedIn = true;
+  const get = mockAdminApi(() => page([]));
+  const router = open('/admin/reviews');
+  const first = async () => (await screen.findByLabelText('Sort by')).options[0].text;
+  expect(await first()).toBe('Most reported first');
+  await userEvent.selectOptions(screen.getByLabelText('Show'), 'All reviews');
+  expect(await first()).toBe('Newest first');
+  await userEvent.selectOptions(screen.getByLabelText('Sort by'), 'Fewest stars first');
+  expect(router.state.location.search).toBe('?show=all&sort=lowest');
+  expect(get.mock.calls.map(([url]) => url)).toContain('/admin/reviews?show=all&sort=lowest&page=1');
+});

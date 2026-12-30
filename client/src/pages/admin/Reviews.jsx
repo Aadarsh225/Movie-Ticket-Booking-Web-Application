@@ -89,7 +89,7 @@ const ratings = [['', 'Any number'], ...[5, 4, 3, 2, 1].map((number) => [String(
 const nothing = { '': 'There are no reported reviews.', unanswered: 'Every review with a text has a reply.', all: 'Nobody has written a review yet.' };
 
 export default function Reviews() {
-  const { values, page, query, change, goTo } = useListParams(['show', 'q', 'rating']);
+  const { values, page, query, change, goTo } = useListParams(['show', 'q', 'rating', 'sort']);
   const reviews = useApi(`/admin/reviews?${query}`);
   const notify = useToast();
   const [removing, setRemoving] = useState(null);
@@ -113,6 +113,17 @@ export default function Reviews() {
         <SearchForm label="Film, customer or text" value={values.q} onSearch={(q) => change({ q })} />
         <Select label="Show" value={values.show} onChange={(event) => change({ show: event.target.value })} options={lists} className="mb-6" />
         <Select label="Stars" value={values.rating} onChange={(event) => change({ rating: event.target.value })} options={ratings} className="mb-6" />
+        <Select
+          label="Sort by"
+          value={values.sort}
+          onChange={(event) => change({ sort: event.target.value })}
+          options={[
+            ['', values.show ? 'Newest first' : 'Most reported first'],
+            ['oldest', 'Oldest first'],
+            ['lowest', 'Fewest stars first'],
+          ]}
+          className="mb-6"
+        />
       </div>
       <Loaded request={reviews}>
         {({ items, pages }) =>
