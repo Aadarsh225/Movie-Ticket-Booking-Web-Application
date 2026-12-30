@@ -22,6 +22,13 @@ const diets = [
   ['false', 'Not vegetarian'],
 ];
 
+// The server lists them by name, and equal ones stay in that order.
+const sorts = [
+  ['name', 'Name A to Z'],
+  ['sold', 'Most sold first'],
+  ['income', 'Highest income first'],
+];
+
 function SnackForm({ snack, onSaved }) {
   const { busy, error, submit } = useSubmit();
 
@@ -58,6 +65,7 @@ export default function Snacks() {
   // The snack in the form; an empty one is new.
   const [chosen, setChosen] = useState(null);
   const [deleting, setDeleting] = useState(null);
+  const [sort, setSort] = useState('name');
 
   function finish(message) {
     setChosen(null);
@@ -68,13 +76,14 @@ export default function Snacks() {
   return (
     <AdminPage title="Snacks" actions={<Button onClick={() => setChosen({})}>Add snack</Button>}>
       <p className="mb-6 max-w-prose text-haze">Customers can add these to a booking before they pay. Changes do not affect bookings that already include them. Sold counts paid bookings, without cancelled ones; the income is before promo codes.</p>
+      <Select label="Sort by" value={sort} onChange={(event) => setSort(event.target.value)} options={sorts} className="mb-6 max-w-xs" />
       <Loaded request={snacks}>
         {({ items }) =>
           items.length === 0 ? (
             <p className="text-haze">There are no snacks yet, so customers are not offered any.</p>
           ) : (
             <Table label="Snacks" columns={['Name', 'Price', 'Food mark', 'On the menu', 'Sold', 'Income', 'Change']}>
-              {items.map((snack) => (
+              {(sort === 'name' ? items : items.toSorted((a, b) => b[sort] - a[sort])).map((snack) => (
                 <tr key={snack.id}>
                   <td className="min-w-40 wrap-anywhere">
                     {snack.name}

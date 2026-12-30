@@ -114,3 +114,20 @@ test('a snack that was not sold can be deleted, and a refusal is explained', asy
   expect(remove).toHaveBeenLastCalledWith('/admin/snacks/n2');
   expect(await screen.findByText('Typo was deleted.')).toBeInTheDocument();
 });
+
+test('snacks are sorted by what was sold or earned, also after a change', async () => {
+  const snack = (id, name, sold, income) => ({ ...popcorn, id, name, sold, income, isActive: true });
+  mockAdminApi(() => ({ items: [snack('n1', 'Chips', 2, 90000), snack('n2', 'Cola', 7, 63000), snack('n3', 'Samosa', 2, 10000)] }));
+  vi.spyOn(api, 'patch').mockResolvedValue({ data: popcorn });
+  open('/admin/snacks');
+  const names = async () => (await screen.findAllByRole('button', { name: /^Edit / })).map((button) => button.getAttribute('aria-label').slice(5));
+  expect(await names()).toEqual(['Chips', 'Cola', 'Samosa']);
+  await userEvent.selectOptions(screen.getByLabelText('Sort by'), 'Highest income first');
+  expect(await names()).toEqual(['Chips', 'Cola', 'Samosa']);
+  await userEvent.selectOptions(screen.getByLabelText('Sort by'), 'Most sold first');
+  expect(await names()).toEqual(['Cola', 'Chips', 'Samosa']);
+  await userEvent.click(screen.getByRole('button', { name: 'Edit Cola' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Save snack' }));
+  expect(await screen.findByText('Popcorn was saved.')).toBeInTheDocument();
+  expect(await names()).toEqual(['Cola', 'Chips', 'Samosa']);
+});
