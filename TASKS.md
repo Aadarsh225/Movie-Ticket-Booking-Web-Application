@@ -262,7 +262,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T233** Choose the order of the common questions. *Check: the Help page follows it; a new question comes last.*
 - [x] **T234** Narrow showtimes to a price. *Check: offered only when prices differ; a choice from another city does not hide anything.*
 - [x] **T235** Sort films by length. *Check: the shortest first, also with other filters.*
-- [ ] **T236** Large ticket code for the door. *Check: the screen stays on only while it is open; not for used or past tickets.*
+- [x] **T236** Large ticket code for the door. *Check: the screen stays on only while it is open; not for used or past tickets.*
 - [ ] **T237** Other showtimes from a cancelled or expired booking. *Check: only while the film has a page.*
 - [ ] **T238** Sort snacks by what was sold or earned. *Check: equal ones stay in order of name; the choice stays after a change.*
 

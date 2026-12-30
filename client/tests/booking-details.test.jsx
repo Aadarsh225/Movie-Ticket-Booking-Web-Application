@@ -210,3 +210,42 @@ test('friends see an equal share that covers the total, and one seat has none', 
     expect(screen.queryByText(/Shared equally/)).not.toBeInTheDocument();
   }
 });
+
+test('the ticket code is shown large, and the screen stays on only meanwhile', async () => {
+  const release = vi.fn().mockResolvedValue();
+  const request = vi.fn().mockResolvedValue({ release });
+  Object.defineProperty(navigator, 'wakeLock', { value: { request }, configurable: true });
+  mockBooking(() => ({ ...booking, status: 'confirmed' }));
+  open('/bookings/b1');
+  await userEvent.click(await screen.findByRole('button', { name: 'Show large code' }));
+  const dialog = within(screen.getByRole('dialog', { name: 'Your ticket' }));
+  expect(dialog.getByTitle('Large ticket code for booking ABCD2345')).toBeInTheDocument();
+  expect(dialog.getByText('Seats A2, A10')).toBeInTheDocument();
+  expect(request).toHaveBeenCalledExactlyOnceWith('screen');
+  expect(release).not.toHaveBeenCalled();
+  await userEvent.click(dialog.getByRole('button', { name: 'Close' }));
+  await vi.waitFor(() => expect(release).toHaveBeenCalledOnce());
+  // A phone that saves power refuses, and the code appears all the same.
+  request.mockRejectedValue(new Error('Low battery'));
+  await userEvent.click(screen.getByRole('button', { name: 'Show large code' }));
+  expect(screen.getByTitle('Large ticket code for booking ABCD2345')).toBeInTheDocument();
+  delete navigator.wakeLock;
+});
+
+test('a used or past ticket needs no large code, and a browser that cannot keep the screen on shows it', async () => {
+  let answer = { ...booking, status: 'confirmed', checkedInAt: '2027-01-10T12:30:00Z' };
+  mockBooking(() => answer);
+  open('/bookings/b1');
+  expect(await screen.findByText('This ticket has been used. Enjoy the film.')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Show large code' })).not.toBeInTheDocument();
+  cleanup();
+  answer = { ...booking, status: 'confirmed', startsAt: '2026-01-10T13:00:00.000Z', endsAt: '2026-01-10T15:05:00.000Z' };
+  open('/bookings/b1');
+  await screen.findByTitle('Ticket code for booking ABCD2345');
+  expect(screen.queryByRole('button', { name: 'Show large code' })).not.toBeInTheDocument();
+  cleanup();
+  answer = { ...booking, status: 'confirmed' };
+  open('/bookings/b1');
+  await userEvent.click(await screen.findByRole('button', { name: 'Show large code' }));
+  expect(screen.getByTitle('Large ticket code for booking ABCD2345')).toBeInTheDocument();
+});
