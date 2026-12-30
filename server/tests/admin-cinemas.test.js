@@ -75,3 +75,14 @@ test('the phone number of a cinema is optional, but must be a number', async () 
   await send('patch', `/cinemas/${cinema.id}`, { phone: '' }).expect(200);
   expect(await seen()).toBeNull();
 });
+
+test('each screen says how many seats it has, also when it has none', async () => {
+  const cinema = await make.cinema();
+  const big = await make.screen(cinema, { name: 'Big' });
+  const small = await make.screen(cinema, { name: 'Small' });
+  await make.screen(cinema, { name: 'Empty' });
+  await make.seats(big, [1, 2, 3].map((number) => ({ row: 'A', number, outOfOrder: number === 3 })));
+  await make.seats(small, [{ row: 'A', number: 1 }]);
+  const { body } = await send('get', '/cinemas').expect(200);
+  expect(Object.fromEntries(body.items[0].screens.map(({ name, seatCount }) => [name, seatCount]))).toEqual({ Big: 3, Small: 1, Empty: 0 });
+});

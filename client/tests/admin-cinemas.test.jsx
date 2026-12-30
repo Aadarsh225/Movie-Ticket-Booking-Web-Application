@@ -50,7 +50,7 @@ describe('layout changes', () => {
   });
 });
 
-const cinema = { id: 'k1', name: 'Regal', city: 'Cuttack', address: '2 River Road', facilities: ['parking', 'lift'], isActive: true, screens: [{ id: 'c1', name: 'Screen 1', isActive: false }] };
+const cinema = { id: 'k1', name: 'Regal', city: 'Cuttack', address: '2 River Road', facilities: ['parking', 'lift'], isActive: true, screens: [{ id: 'c1', name: 'Screen 1', isActive: false, seatCount: 126 }, { id: 'c2', name: 'Studio', isActive: true, seatCount: 1 }] };
 const saved = {
   id: 'c1',
   name: 'Screen 1',
@@ -70,7 +70,9 @@ test('cinemas are listed with their screens, and one can be edited', async () =>
   mockCinemas();
   const patch = vi.spyOn(api, 'patch').mockResolvedValue({ data: { ...cinema, name: 'Regal East' } });
   open('/admin/cinemas');
-  expect(await screen.findByRole('link', { name: 'Screen 1 closed' })).toHaveAttribute('href', '/admin/screens/c1');
+  expect(await screen.findByRole('link', { name: 'Screen 1 126 seats closed' })).toHaveAttribute('href', '/admin/screens/c1');
+  expect(screen.getByRole('link', { name: 'Studio 1 seat' })).toBeInTheDocument();
+  expect(screen.getByText('2 screens, 127 seats')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Edit Regal' }));
   const dialog = within(screen.getByRole('dialog', { name: 'Edit cinema' }));
   fireEvent.change(dialog.getByLabelText('Name'), { target: { value: 'Regal East' } });

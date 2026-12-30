@@ -54,6 +54,8 @@ function CinemaForm({ cinema, onSaved }) {
   );
 }
 
+const countOf = (number, word) => `${number} ${word}${number === 1 ? '' : 's'}`;
+
 function CinemaCard({ cinema, onEdit, onDelete }) {
   return (
     <li className="rounded-xl bg-midnight p-5">
@@ -63,6 +65,11 @@ function CinemaCard({ cinema, onEdit, onDelete }) {
           <p className="mt-1 text-haze">
             {cinema.address}, {cinema.city}
           </p>
+          {cinema.screens.length > 0 && (
+            <p className="mt-1">
+              {countOf(cinema.screens.length, 'screen')}, {countOf(cinema.screens.reduce((sum, screen) => sum + screen.seatCount, 0), 'seat')}
+            </p>
+          )}
           {cinema.facilities.length > 0 && <p className="mt-1 text-sm">{cinema.facilities.map((name) => facilities[name]).join(', ')}</p>}
           {cinema.phone && <p className="mt-1 text-sm">{cinema.phone}</p>}
           {cinema.notice && <p className="mt-1 max-w-prose break-words">Message: {cinema.notice}</p>}
@@ -81,7 +88,7 @@ function CinemaCard({ cinema, onEdit, onDelete }) {
         {cinema.screens.map((screen) => (
           <li key={screen.id}>
             <Link to={`/admin/screens/${screen.id}`} className="flex min-h-11 items-center rounded-md bg-velvet px-4 hover:bg-seam">
-              {screen.name}{' '}
+              {screen.name} <span className="ml-2 text-sm text-haze">{countOf(screen.seatCount, 'seat')}</span>{' '}
               {!screen.isActive && <span className="ml-2 text-marquee">closed</span>}
             </Link>
           </li>

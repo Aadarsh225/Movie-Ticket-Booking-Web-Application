@@ -1,11 +1,18 @@
-import { asc, eq } from 'drizzle-orm';
+import { asc, count, eq } from 'drizzle-orm';
 import { deleteOrArchive } from '../../db/errors.js';
-import { cinemas } from '../../db/schema.js';
+import { cinemas, seats } from '../../db/schema.js';
 import { HttpError } from '../../errors.js';
 
 const notFound = () => new HttpError(404, 'CINEMA_NOT_FOUND', 'This cinema does not exist.');
 
-export const listCinemas = (db) => db.query.cinemas.findMany({ orderBy: [asc(cinemas.city), asc(cinemas.name), asc(cinemas.id)], with: { screens: true } });
+export async function listCinemas(db) {
+  const [items, counts] = await Promise.all([
+    db.query.cinemas.findMany({ orderBy: [asc(cinemas.city), asc(cinemas.name), asc(cinemas.id)], with: { screens: true } }),
+    db.select({ screenId: seats.screenId, seatCount: count() }).from(seats).groupBy(seats.screenId),
+  ]);
+  const seatCounts = new Map(counts.map(({ screenId, seatCount }) => [screenId, seatCount]));
+  return items.map((cinema) => ({ ...cinema, screens: cinema.screens.map((screen) => ({ ...screen, seatCount: seatCounts.get(screen.id) ?? 0 })) }));
+}
 
 export async function getCinema(db, id) {
   const cinema = await db.query.cinemas.findFirst({ where: eq(cinemas.id, id), with: { screens: true } });

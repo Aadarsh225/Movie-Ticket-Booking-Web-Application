@@ -243,7 +243,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T214** The next showtime of each film on the watchlist. *Check: only shows that can still be booked count.*
 - [x] **T215** Search the films you have seen. *Check: works together with the sorting and the films not rated yet.*
 - [x] **T216** The share of the revenue of each film, cinema and day. *Check: the shares add up to the whole.*
-- [ ] **T217** How many seats each screen and cinema has, for staff. *Check: a screen without seats says 0.*
+- [x] **T217** How many seats each screen and cinema has, for staff. *Check: a screen without seats says 0.*
 - [ ] **T218** How long each customer message has been waiting. *Check: answered messages say nothing.*
 
 ## Phase 12: Testing and security
