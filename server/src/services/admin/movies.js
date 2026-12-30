@@ -1,6 +1,6 @@
-import { and, count, desc, eq, getTableColumns, ilike, inArray, isNull, not, or, sql } from 'drizzle-orm';
+import { and, avg, count, desc, eq, getTableColumns, ilike, inArray, isNull, not, or, sql } from 'drizzle-orm';
 import { deleteOrArchive, refuse, UNIQUE_VIOLATION } from '../../db/errors.js';
-import { movies, watchlist } from '../../db/schema.js';
+import { movies, reviews, watchlist } from '../../db/schema.js';
 import { HttpError } from '../../errors.js';
 import { hasUpcomingShow } from '../movies.js';
 import { containsPattern } from '../search.js';
@@ -17,17 +17,31 @@ export const states = {
   incomplete: () => or(isNull(movies.posterUrl), isNull(movies.certificate), eq(movies.overview, '')),
 };
 
+// The order for each choice, from the columns that listAllMovies adds.
+export const sorts = {
+  wanted: ({ savedBy }) => desc(savedBy),
+  best: ({ stars }) => sql`${stars} desc nulls last`,
+  worst: ({ stars }) => sql`${stars} asc nulls last`,
+};
+
 export async function listAllMovies(db, { q, state, sort, page, limit }) {
   const saved = db.select({ movieId: watchlist.movieId, people: count().as('people') }).from(watchlist).groupBy(watchlist.movieId).as('saved');
-  const savedBy = sql`coalesce(${saved.people}, 0)`.mapWith(Number);
+  const reviewed = db.select({ movieId: reviews.movieId, stars: avg(reviews.rating).as('stars'), written: count().as('written') }).from(reviews).groupBy(reviews.movieId).as('reviewed');
+  const added = {
+    savedBy: sql`coalesce(${saved.people}, 0)`.mapWith(Number),
+    // The average of our customers; `rating` is the one from TMDB.
+    stars: sql`${reviewed.stars}`.mapWith(Number),
+    reviewCount: sql`coalesce(${reviewed.written}, 0)`.mapWith(Number),
+  };
   const where = and(q ? ilike(movies.title, containsPattern(q)) : undefined, states[state]?.(db));
   const [items, [{ total }]] = await Promise.all([
     db
-      .select({ ...getTableColumns(movies), savedBy })
+      .select({ ...getTableColumns(movies), ...added })
       .from(movies)
       .leftJoin(saved, eq(saved.movieId, movies.id))
+      .leftJoin(reviewed, eq(reviewed.movieId, movies.id))
       .where(where)
-      .orderBy(...(sort === 'wanted' ? [desc(savedBy)] : []), desc(movies.createdAt), movies.id)
+      .orderBy(...(sort ? [sorts[sort](added)] : []), desc(movies.createdAt), movies.id)
       .limit(limit)
       .offset((page - 1) * limit),
     db.select({ total: count() }).from(movies).where(where),

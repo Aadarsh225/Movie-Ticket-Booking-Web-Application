@@ -37,6 +37,8 @@ const missingFrom = (movie) =>
 const sorts = [
   ['', 'Added last first'],
   ['wanted', 'Most wanted first'],
+  ['best', 'Best reviewed first'],
+  ['worst', 'Worst reviewed first'],
 ];
 
 export default function Movies() {
@@ -73,7 +75,7 @@ export default function Movies() {
             <p className="text-haze">{values.q || values.state ? 'No movie matches this search.' : 'There are no movies yet. Add the first one.'}</p>
           ) : (
             <>
-              <Table label="Movies" columns={['Title', 'Release date', 'State', 'On watchlists', 'Change']}>
+              <Table label="Movies" columns={['Title', 'Release date', 'State', 'On watchlists', 'Customer reviews', 'Change']}>
                 {items.map((movie) => (
                   <tr key={movie.id}>
                     <td>
@@ -85,6 +87,16 @@ export default function Movies() {
                     <td className="whitespace-nowrap">{formatReleaseDate(movie.releaseDate)}</td>
                     <td className={movie.isActive ? '' : 'text-haze'}>{stateOf(movie)}</td>
                     <td>{movie.savedBy}</td>
+                    <td className="whitespace-nowrap">
+                      {movie.reviewCount > 0 ? (
+                        <Link to={`/admin/reviews?${new URLSearchParams({ show: 'all', q: movie.title })}`} aria-label={`${movie.stars.toFixed(1)} of 5, reviews of ${movie.title}`} className="inline-flex min-h-11 items-center font-semibold text-marquee underline underline-offset-4">
+                          {movie.stars.toFixed(1)} of 5
+                        </Link>
+                      ) : (
+                        <span className="text-haze">None yet</span>
+                      )}
+                      {movie.reviewCount > 0 && <span className="block text-sm text-haze">{movie.reviewCount === 1 ? '1 review' : `${movie.reviewCount} reviews`}</span>}
+                    </td>
                     <td>
                       <div className="flex gap-2">
                         <Button variant="secondary" to={`/admin/shows?movieId=${movie.id}`} aria-label={`Showtimes of ${movie.title}`}>

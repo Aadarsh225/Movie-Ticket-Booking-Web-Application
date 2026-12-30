@@ -126,3 +126,14 @@ test('films with missing details are listed with what is missing', async () => {
   expect(screen.getByText('Missing: age rating')).toBeInTheDocument();
   expect(get.mock.lastCall[0]).toBe('/admin/movies?state=incomplete&page=1');
 });
+
+test('the list shows what customers think of a film, leads to the reviews and can begin with the worst', async () => {
+  const get = mockAdminApi(() => page([{ ...saved, stars: 4.25, reviewCount: 4 }, { ...saved, id: 'm2', title: 'Unseen', stars: null, reviewCount: 0 }]));
+  open('/admin/movies');
+  expect(await screen.findByRole('link', { name: '4.3 of 5, reviews of Night Train' })).toHaveAttribute('href', '/admin/reviews?show=all&q=Night+Train');
+  expect(screen.getByText('4 reviews')).toBeInTheDocument();
+  expect(screen.getByRole('row', { name: /Unseen/ })).toHaveTextContent('None yet');
+  await userEvent.selectOptions(screen.getByLabelText('Sort by'), 'Worst reviewed first');
+  await screen.findByText('4 reviews');
+  expect(get.mock.lastCall[0]).toBe('/admin/movies?sort=worst&page=1');
+});

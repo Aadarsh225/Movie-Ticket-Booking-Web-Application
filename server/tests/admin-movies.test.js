@@ -1,6 +1,6 @@
 import request from 'supertest';
 import { afterAll, beforeEach, expect, test } from 'vitest';
-import { watchlist } from '../src/db/schema.js';
+import { reviews, watchlist } from '../src/db/schema.js';
 import { factories, inHours } from './factories.js';
 import { adminClient, as, testApp } from './test-app.js';
 import { connectTestDb } from './test-db.js';
@@ -115,4 +115,20 @@ test('staff find films without a poster, age rating or description', async () =>
   const { body } = await send('get', '/movies?state=incomplete').expect(200);
   expect(body.total).toBe(3);
   expect(body.items.map((movie) => movie.title).sort()).toEqual(['No age rating', 'No description', 'No poster']);
+});
+
+test('staff see what customers think of each film, and can begin with the best or worst', async () => {
+  const [good, bad] = [await make.movie({ title: 'Good', rating: 2 }), await make.movie({ title: 'Bad', rating: 9 })];
+  await make.movie({ title: 'Unseen' });
+  const [asha, ravi] = [await make.user(), await make.user({ name: 'Ravi', email: 'ravi@example.com' })];
+  await db.insert(reviews).values([{ userId: asha.id, movieId: good.id, rating: 5 }, { userId: ravi.id, movieId: good.id, rating: 4 }, { userId: ravi.id, movieId: bad.id, rating: 1 }]);
+  await db.insert(watchlist).values([{ userId: asha.id, movieId: good.id }, { userId: ravi.id, movieId: good.id }]);
+  const seen = async (query) => {
+    const { body } = await send('get', `/movies?${query}`).expect(200);
+    expect(body.total).toBe(body.items.length);
+    return body.items.map(({ title, stars, reviewCount, savedBy }) => [title, stars, reviewCount, savedBy]);
+  };
+  expect(await seen('sort=best')).toEqual([['Good', 4.5, 2, 2], ['Bad', 1, 1, 0], ['Unseen', null, 0, 0]]);
+  expect(await seen('sort=worst')).toEqual([['Bad', 1, 1, 0], ['Good', 4.5, 2, 2], ['Unseen', null, 0, 0]]);
+  expect(await seen('sort=worst&q=good')).toEqual([['Good', 4.5, 2, 2]]);
 });
