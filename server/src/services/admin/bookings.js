@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gte, ilike, inArray, isNotNull, isNull, lt, or } from 'drizzle-orm';
+import { and, count, desc, eq, gte, ilike, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 import { bookings, bookingSnacks, payments, users } from '../../db/schema.js';
 import { HttpError } from '../../errors.js';
 import { indianDayRange } from '../../time.js';
@@ -43,11 +43,12 @@ export async function exportBookings(db, filters) {
 
 export async function listAllBookings(db, { page, limit, ...filters }) {
   const where = matching(db, filters);
-  const [items, [{ total }]] = await Promise.all([
+  const [items, [{ total, paid }]] = await Promise.all([
     db.query.bookings.findMany({ where, ...view, orderBy: newestFirst, limit, offset: (page - 1) * limit }),
-    db.select({ total: count() }).from(bookings).where(where),
+    // Only what is still paid for: a cancelled booking was refunded.
+    db.select({ total: count(), paid: sql`coalesce(sum(${bookings.total}) filter (where ${bookings.status} = 'confirmed'), 0)`.mapWith(Number) }).from(bookings).where(where),
   ]);
-  return { items: items.map(present), page, pages: Math.ceil(total / limit), total };
+  return { items: items.map(present), page, pages: Math.ceil(total / limit), total, paid };
 }
 
 async function getAnyBooking(db, id) {

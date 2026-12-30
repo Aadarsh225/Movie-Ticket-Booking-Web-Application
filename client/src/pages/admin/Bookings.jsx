@@ -138,11 +138,15 @@ export default function Bookings() {
         <Checkbox label="Only with a reason for cancelling" checked={values.reason === 'given'} onChange={(event) => change({ reason: event.target.checked ? 'given' : '' })} />
       </div>
       <Loaded request={bookings}>
-        {({ items, pages }) =>
+        {({ items, pages, total, paid }) =>
           items.length === 0 ? (
             <p className="text-haze">{Object.values(values).some(Boolean) ? 'No booking matches these filters.' : 'There are no bookings yet.'}</p>
           ) : (
             <>
+              <p className="mb-4">
+                {total} {total === 1 ? 'booking' : 'bookings'}
+                {paid > 0 && `, ${formatPrice(paid)} paid`}
+              </p>
               <Table label="Bookings" columns={['Reference', 'Customer', 'Showtime', 'Seats and snacks', 'Total', 'Status', 'Change']}>
                 {items.map((booking) => {
                   const action = actionFor(booking);

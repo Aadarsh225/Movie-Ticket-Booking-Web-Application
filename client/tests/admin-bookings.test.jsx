@@ -220,3 +220,14 @@ test('the door list says which snacks to prepare, and nothing without any', asyn
   await screen.findByText('No seats are sold yet.');
   expect(screen.queryByText('Snacks to prepare')).not.toBeInTheDocument();
 });
+
+test('the list of bookings begins with their number and what was paid', async () => {
+  let answer = { ...page([{ ...booking, user: { name: 'Asha', email: 'asha@example.com' } }], 3), total: 52, paid: 1240050 };
+  mockAdminApi(() => answer);
+  open('/admin/bookings');
+  expect(await screen.findByText('52 bookings, ₹12,400.50 paid')).toBeInTheDocument();
+  cleanup();
+  answer = { ...answer, total: 1, paid: 0 };
+  open('/admin/bookings');
+  expect(await screen.findByText('1 booking')).toBeInTheDocument();
+});

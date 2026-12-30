@@ -234,3 +234,16 @@ test('cancelled bookings with a reason can be listed and downloaded', async () =
   expect(text).not.toContain('SILENT22');
   await send('get', '/bookings?reason=none').expect(400);
 });
+
+test('the list says how many bookings match and what was paid for them, on every page', async () => {
+  const user = await make.user({ name: 'Meera', email: 'meera@example.com' });
+  for (const [reference, status, total] of [['R1', 'confirmed', 20000], ['R2', 'confirmed', 35050], ['R3', 'cancelled', 90000]]) await make.booking(user, show, { reference, status, total, confirmedAt: new Date() });
+  const sums = async (query) => {
+    const { body } = await send('get', `/bookings?${query}`).expect(200);
+    return [body.items.length, body.total, body.paid];
+  };
+  expect(await sums('limit=1&page=2')).toEqual([1, 3, 55050]);
+  expect(await sums('q=R2')).toEqual([1, 1, 35050]);
+  expect(await sums('status=cancelled')).toEqual([1, 1, 0]);
+  expect(await sums('q=nobody')).toEqual([0, 0, 0]);
+});
