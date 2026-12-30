@@ -270,3 +270,19 @@ test('a cancelled or expired booking leads to other showtimes, while the film ha
     cleanup();
   }
 });
+
+test('a paid booking says until when it can be cancelled, and nothing once it is too late', async () => {
+  // Half past one at night in India, so the last moment is on the day before.
+  const paid = { ...booking, status: 'confirmed', secondsLeft: 0, startsAt: '2099-01-10T20:00:00.000Z' };
+  let answer = paid;
+  mockBooking(() => answer);
+  open('/bookings/b1');
+  expect(await screen.findByText(/^You can cancel for a full refund until Sat, 10 Jan, 11:30\spm\.$/)).toBeInTheDocument();
+  for (const next of [{ ...paid, canCancel: false }, booking]) {
+    cleanup();
+    answer = next;
+    open('/bookings/b1');
+    await screen.findByRole('heading', { level: 1 });
+    expect(screen.queryByText(/full refund/)).not.toBeInTheDocument();
+  }
+});

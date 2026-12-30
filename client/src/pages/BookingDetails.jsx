@@ -28,7 +28,7 @@ import { useApi } from '../lib/useApi.js';
 
 const headings = {
   pending: ['Review your booking', 'Your seats are held for you until the time runs out.'],
-  confirmed: ['Your booking is confirmed', 'Show the booking reference at the cinema. You can cancel for a full refund up to 2 hours before the show.'],
+  confirmed: ['Your booking is confirmed', 'Show the booking reference at the cinema.'],
   cancelled: ['This booking was cancelled', 'The seats have been released.'],
   expired: ['This booking has expired', 'The seats were not paid for in time and have been released.'],
 };
@@ -38,6 +38,9 @@ const refundMessages = {
   due: 'Your payment is being refunded in full.',
   done: 'Your payment was refunded in full.',
 };
+
+// The same as on the server, which decides.
+const CANCEL_UNTIL_MS = 2 * 60 * 60 * 1000;
 
 function Fact({ label, children }) {
   return (
@@ -86,6 +89,7 @@ export default function BookingDetails() {
   const [title, usual] = headings[booking.status];
   const refunded = (booking.status !== 'confirmed' && refundMessages[booking.refund]) || usual;
   const message = booking.showCancelled ? `The cinema cancelled this showtime. ${refunded}` : refunded;
+  const cancelUntil = booking.status === 'confirmed' && booking.canCancel && new Date(booking.startsAt) - CANCEL_UNTIL_MS;
   const showPath = `/shows/${booking.showId}`;
 
   async function cancel(event) {
@@ -126,6 +130,11 @@ export default function BookingDetails() {
       <title>{`${title} | Movie Ticket Booking`}</title>
       <h1 className="text-5xl font-extrabold sm:text-6xl">{title}</h1>
       <p className="mt-3 text-haze">{message}</p>
+      {cancelUntil && (
+        <p className="text-haze print:hidden">
+          You can cancel for a full refund until {formatShowDay(cancelUntil)}, {formatShowTime(cancelUntil)}.
+        </p>
+      )}
 
       {booking.status === 'pending' && (
         <p className="mt-6 flex items-baseline gap-3">
