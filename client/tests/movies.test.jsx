@@ -201,3 +201,27 @@ test('films that end soon are one of the choices', async () => {
   await userEvent.selectOptions(await screen.findByLabelText('Show'), 'Last chance, ending within 3 days');
   expect(router.state.location.search).toBe('?section=last-chance');
 });
+
+test('one film of all that match is chosen, and a failure is explained', async () => {
+  const get = mockApi((url) => {
+    if (url.pathname === '/movies/filters') return filters;
+    if (url.pathname === '/movies') return url.searchParams.get('limit') === '1' ? list([{ ...movie, id: 'm9' }]) : list([movie], { pages: 3, total: 50 });
+    return url.pathname === '/movies/m9' ? { ...movie, id: 'm9' } : { items: [] };
+  });
+  vi.spyOn(Math, 'random').mockReturnValue(0.999);
+  const router = open('/movies?genre=Drama&page=2');
+  const button = await screen.findByRole('button', { name: 'Choose a film for me' });
+  get.mockRejectedValueOnce(httpError(500, 'X', 'Broken'));
+  await userEvent.click(button);
+  expect(await screen.findByRole('alert')).toHaveTextContent('Broken');
+  await userEvent.click(button);
+  await waitFor(() => expect(router.state.location.pathname).toBe('/movies/m9'));
+  expect(get.mock.calls.map(([url]) => url)).toContain('/movies?page=50&genre=Drama&limit=1');
+});
+
+test('a single film needs no choice', async () => {
+  mockList(() => list([movie]));
+  open('/movies');
+  expect(await screen.findByText('1 movie')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Choose a film for me' })).not.toBeInTheDocument();
+});

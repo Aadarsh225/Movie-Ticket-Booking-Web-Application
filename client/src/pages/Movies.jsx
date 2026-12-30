@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { useSearchParams } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import MovieCard, { movieGrid, MovieCardsLoading } from '../components/movies/MovieCard.jsx';
 import MovieSearchField from '../components/movies/MovieSearchField.jsx';
 import Button from '../components/ui/Button.jsx';
@@ -7,9 +7,11 @@ import Input from '../components/ui/Input.jsx';
 import Pagination from '../components/ui/Pagination.jsx';
 import Select from '../components/ui/Select.jsx';
 import { EmptyState, ErrorState } from '../components/ui/StateMessage.jsx';
+import { api } from '../lib/api.js';
 import { formatLanguage, indianDate } from '../lib/format.js';
 import { formats } from '../lib/formats.js';
 import { useApi } from '../lib/useApi.js';
+import { useSubmit } from '../lib/useSubmit.js';
 
 const sections = [
   ['', 'All movies'],
@@ -45,6 +47,36 @@ const lengths = [
 ];
 
 const filterNames = ['q', 'person', 'section', 'date', 'city', 'format', 'genre', 'language', 'age', 'length', 'sort'];
+
+// The last page the server gives.
+const MAX_PAGE = 1000;
+
+// One film of all that match, also of those on other pages.
+function Surprise({ query, total }) {
+  const navigate = useNavigate();
+  const { busy, error, submit } = useSubmit();
+
+  async function choose() {
+    const params = new URLSearchParams(query);
+    params.set('limit', 1);
+    params.set('page', 1 + Math.floor(Math.random() * Math.min(total, MAX_PAGE)));
+    const found = await submit(() => api.get(`/movies?${params}`));
+    if (found?.items.length) navigate(`/movies/${found.items[0].id}`);
+  }
+
+  return (
+    <div>
+      <Button variant="secondary" loading={busy} onClick={choose}>
+        Choose a film for me
+      </Button>
+      {error && (
+        <p role="alert" className="mt-2 text-blush">
+          {error.message}
+        </p>
+      )}
+    </div>
+  );
+}
 
 // A filter from a shared link stays visible even if no movie has it any more.
 const withCurrent = (values, current) => (current && !values.includes(current) ? [...values, current] : values);
@@ -136,9 +168,12 @@ export default function Movies() {
         {data && data.items.length === 0 && <EmptyState title="No movies found" message="Try a different title or fewer filters." />}
         {data && data.items.length > 0 && (
           <>
-            <p role="status" className="mb-5 text-haze">
-              {data.total === 1 ? '1 movie' : `${data.total} movies`}
-            </p>
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+              <p role="status" className="text-haze">
+                {data.total === 1 ? '1 movie' : `${data.total} movies`}
+              </p>
+              {data.total > 1 && <Surprise query={query} total={data.total} />}
+            </div>
             <h2 className="sr-only">Results</h2>
             <div className={movieGrid}>
               {data.items.map((movie) => (
