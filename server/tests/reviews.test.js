@@ -274,3 +274,22 @@ test('staff search reviews by film, customer and text within the chosen list', a
   expect(await found('ravi', 'reported')).toEqual(['Ravi Das: Night Train']);
   expect(await found('asha', 'reported')).toEqual([]);
 });
+
+test('staff narrow any list of reviews to a number of stars', async () => {
+  await viewer('asha');
+  await viewer('ravi', 'Ravi Das');
+  await viewer('kiran', 'Kiran');
+  await review('asha', { rating: 1, text: 'Too loud' });
+  await review('ravi', { rating: 1, text: '' });
+  await review('kiran', { rating: 5, text: 'Lovely' });
+  const seen = async (query) => {
+    const { body } = await send('get', `/reviews?${query}`).expect(200);
+    expect(body.total).toBe(body.items.length);
+    return body.items.map(({ user }) => user.name);
+  };
+  expect(await seen('show=all&rating=1')).toEqual(['Ravi Das', 'Asha Rao']);
+  expect(await seen('show=unanswered&rating=1')).toEqual(['Asha Rao']);
+  expect(await seen('show=all&rating=1&q=lovely')).toEqual([]);
+  expect(await seen('rating=5')).toEqual([]);
+  for (const rating of [0, 6, 1.5, 'x']) await send('get', `/reviews?rating=${rating}`).expect(400);
+});

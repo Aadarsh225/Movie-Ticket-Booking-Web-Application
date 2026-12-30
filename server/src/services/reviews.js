@@ -120,9 +120,9 @@ export async function reportReview(db, user, id, reason) {
 }
 
 // 'reported' has only those that customers reported, the most reported first. 'unanswered' has those with a text and no reply.
-export async function listForStaff(db, { show, q, page, limit }) {
+export async function listForStaff(db, { show, q, rating, page, limit }) {
   const matches = q ? or(...[movies.title, users.name, reviews.text].map((column) => ilike(column, containsPattern(q)))) : undefined;
-  const where = and(show === 'unanswered' ? and(isNull(reviews.reply), ne(reviews.text, '')) : undefined, matches);
+  const where = and(show === 'unanswered' ? and(isNull(reviews.reply), ne(reviews.text, '')) : undefined, rating && eq(reviews.rating, rating), matches);
   const reports = count(reviewReports.userId);
   const [items, [{ total }]] = await Promise.all([
     db

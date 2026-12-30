@@ -258,3 +258,13 @@ test('a search by staff stays in the chosen list', async () => {
   expect(await screen.findByText('No review in this list matches the search.')).toBeInTheDocument();
   expect(get.mock.calls.map(([url]) => url)).toContain('/admin/reviews?show=all&q=night&page=1');
 });
+
+test('staff choose a number of stars within a list, and none is explained', async () => {
+  clerk.state.signedIn = true;
+  const get = mockAdminApi(() => page([]));
+  const router = open('/admin/reviews?show=unanswered&page=2');
+  await userEvent.selectOptions(await screen.findByLabelText('Stars'), '1 star');
+  expect(router.state.location.search).toBe('?show=unanswered&rating=1');
+  expect(await screen.findByText('No review in this list has this number of stars.')).toBeInTheDocument();
+  expect(get.mock.calls.map(([url]) => url)).toContain('/admin/reviews?show=unanswered&rating=1&page=1');
+});

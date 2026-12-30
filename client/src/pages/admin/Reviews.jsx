@@ -85,14 +85,17 @@ const lists = [
   ['unanswered', 'Without a reply'],
   ['all', 'All reviews'],
 ];
+const ratings = [['', 'Any number'], ...[5, 4, 3, 2, 1].map((number) => [String(number), `${number} ${number === 1 ? 'star' : 'stars'}`])];
 const nothing = { '': 'There are no reported reviews.', unanswered: 'Every review with a text has a reply.', all: 'Nobody has written a review yet.' };
 
 export default function Reviews() {
-  const { values, page, query, change, goTo } = useListParams(['show', 'q']);
+  const { values, page, query, change, goTo } = useListParams(['show', 'q', 'rating']);
   const reviews = useApi(`/admin/reviews?${query}`);
   const notify = useToast();
   const [removing, setRemoving] = useState(null);
   const [replying, setReplying] = useState(null);
+
+  const empty = values.rating ? 'No review in this list has this number of stars.' : nothing[values.show];
 
   // `gone` says that the review is no longer in this list.
   function finish(message, gone) {
@@ -109,11 +112,12 @@ export default function Reviews() {
       <div className="flex flex-wrap items-start gap-x-4">
         <SearchForm label="Film, customer or text" value={values.q} onSearch={(q) => change({ q })} />
         <Select label="Show" value={values.show} onChange={(event) => change({ show: event.target.value })} options={lists} className="mb-6" />
+        <Select label="Stars" value={values.rating} onChange={(event) => change({ rating: event.target.value })} options={ratings} className="mb-6" />
       </div>
       <Loaded request={reviews}>
         {({ items, pages }) =>
           items.length === 0 ? (
-            <p className="text-haze">{values.q ? 'No review in this list matches the search.' : nothing[values.show]}</p>
+            <p className="text-haze">{values.q ? 'No review in this list matches the search.' : empty}</p>
           ) : (
             <>
               <ul className="space-y-4">
