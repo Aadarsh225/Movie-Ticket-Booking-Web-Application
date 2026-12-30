@@ -35,6 +35,14 @@ const daysFromNow = new Intl.RelativeTimeFormat('en-IN', { numeric: 'auto' });
 // "today", "tomorrow" or "in 5 days", by the calendar in India: a show after midnight is tomorrow, however soon it starts.
 export const daysAway = (instant) => daysFromNow.format((Date.parse(indianDate(instant)) - Date.parse(indianDate(new Date()))) / 86_400_000, 'day');
 
+// "less than an hour", "5 hours" or "3 days", rounded down.
+export function timeSince(instant) {
+  const hours = Math.floor((new Date() - new Date(instant)) / 3_600_000);
+  if (hours < 1) return 'less than an hour';
+  const [number, unit] = hours < 24 ? [hours, 'hour'] : [Math.floor(hours / 24), 'day'];
+  return `${number} ${unit}${number === 1 ? '' : 's'}`;
+}
+
 const localTime = new Intl.DateTimeFormat('sv-SE', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Kolkata' });
 // Between an instant and the value of a date and time field, which is always cinema time.
 export const toTimeField = (instant) => localTime.format(new Date(instant)).replace(' ', 'T');

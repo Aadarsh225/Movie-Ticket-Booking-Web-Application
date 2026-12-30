@@ -10,7 +10,7 @@ import SearchForm from '../../components/ui/SearchForm.jsx';
 import Select from '../../components/ui/Select.jsx';
 import { useToast } from '../../context/toast-context.js';
 import { api, fieldError } from '../../lib/api.js';
-import { formatShowDay, formatShowTime } from '../../lib/format.js';
+import { formatShowDay, formatShowTime, timeSince } from '../../lib/format.js';
 import { topics } from '../../lib/topics.js';
 import { useApi } from '../../lib/useApi.js';
 import { useListParams } from '../../lib/useListParams.js';
@@ -84,9 +84,12 @@ export default function Messages() {
                     {message.answer ? (
                       <p className="mt-4 border-l-4 border-marquee pl-4 break-words whitespace-pre-line">{message.answer}</p>
                     ) : (
-                      <Button className="mt-4" aria-label={`Answer ${message.user.name}`} onClick={() => setChosen(message)}>
-                        Answer
-                      </Button>
+                      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+                        <Button aria-label={`Answer ${message.user.name}`} onClick={() => setChosen(message)}>
+                          Answer
+                        </Button>
+                        <span className="text-marquee">Waiting for {timeSince(message.createdAt)}</span>
+                      </div>
                     )}
                   </li>
                 ))}

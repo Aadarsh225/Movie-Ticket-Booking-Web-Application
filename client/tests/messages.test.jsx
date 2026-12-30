@@ -115,3 +115,13 @@ test('staff list only what waits for an answer, and see when nothing does', asyn
   expect(await screen.findByText('No such message is waiting for an answer.')).toBeInTheDocument();
   expect(get.mock.calls.map(([url]) => url)).toContain('/admin/messages?topic=payment&state=waiting&page=1');
 });
+
+test('staff see how long a message has been waiting, but not on answered ones', async () => {
+  const HOUR = 3_600_000;
+  const ages = [0.5, 1, 23.9, 24, 80];
+  const from = { ...message, user: { name: 'Asha Rao', email: 'asha@example.com' } };
+  const waiting = ages.map((hours) => ({ ...from, id: `q${hours}`, createdAt: new Date(Date.now() - hours * HOUR - 1000).toISOString() }));
+  mockAdminApi(() => ({ ...page([...waiting, { ...waiting[4], id: 'done', answer: 'Yes' }]), waiting: 5 }));
+  open('/admin/messages');
+  expect((await screen.findAllByText(/^Waiting for/)).map((line) => line.textContent)).toEqual(['less than an hour', '1 hour', '23 hours', '1 day', '3 days'].map((time) => `Waiting for ${time}`));
+});
