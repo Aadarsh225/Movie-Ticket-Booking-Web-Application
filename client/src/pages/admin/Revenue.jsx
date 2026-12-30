@@ -7,6 +7,7 @@ import Button from '../../components/ui/Button.jsx';
 import Input from '../../components/ui/Input.jsx';
 import { EmptyState } from '../../components/ui/StateMessage.jsx';
 import { describeChange } from '../../lib/compare.js';
+import { toCsv } from '../../lib/csv.js';
 import { saveFile } from '../../lib/download.js';
 import { formatPrice, formatReleaseDate, indianDate } from '../../lib/format.js';
 import { quickDates } from '../../lib/quick-dates.js';
@@ -34,10 +35,18 @@ function SalesTable({ title, column, rows, total, nameOf }) {
   );
 }
 
-// Only dates and numbers, so nothing needs quotes.
-function daysCsv(days) {
-  const rows = days.map(({ date, bookings, tickets, revenue }) => [date, bookings, tickets, (revenue / 100).toFixed(2)]);
-  return [['Day', 'Bookings', 'Tickets', 'Revenue (INR)'], ...rows].map((row) => `${row.join(',')}\r\n`).join('');
+// `what` names the button and the file.
+function DownloadButton({ what, column, rows, dates, nameOf }) {
+  function download() {
+    const sheet = rows.map((row) => [nameOf(row), row.bookings, row.tickets, (row.revenue / 100).toFixed(2)]);
+    saveFile(`revenue-${what}-${dates}.csv`, 'text/csv', toCsv([[column, 'Bookings', 'Tickets', 'Revenue (INR)'], ...sheet]));
+  }
+
+  return (
+    <Button variant="secondary" className="mt-4" onClick={download}>
+      Download {what} as spreadsheet
+    </Button>
+  );
 }
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -54,6 +63,7 @@ export default function Revenue() {
   const from = params.get('from') || quick[1][1];
   const to = params.get('to') || today;
   const report = useApi(`/admin/reports/revenue?${new URLSearchParams({ from, to })}`);
+  const dates = `${from}-to-${to}`;
   const change = (field) => (event) => setParams({ from, to, [field]: event.target.value }, { replace: true });
 
   return (
@@ -76,11 +86,11 @@ export default function Revenue() {
                 </p>
                 <p className="mt-1">{describeChange(total.revenue, before.revenue, daysBefore(from, to))}</p>
                 <SalesTable title="By movie" column="Movie" rows={movies} total={total.revenue} nameOf={(row) => row.name} />
+                <DownloadButton what="films" column="Movie" rows={movies} dates={dates} nameOf={(row) => row.name} />
                 <SalesTable title="By cinema" column="Cinema" rows={cinemas} total={total.revenue} nameOf={(row) => `${row.name}, ${row.city}`} />
+                <DownloadButton what="cinemas" column="Cinema" rows={cinemas} dates={dates} nameOf={(row) => `${row.name}, ${row.city}`} />
                 <SalesTable title="By day" column="Day" rows={days} total={total.revenue} nameOf={(row) => formatReleaseDate(row.date)} />
-                <Button variant="secondary" className="mt-4" onClick={() => saveFile(`revenue-${from}-to-${to}.csv`, 'text/csv', daysCsv(days))}>
-                  Download days as spreadsheet
-                </Button>
+                <DownloadButton what="days" column="Day" rows={days} dates={dates} nameOf={(row) => row.date} />
               </>
             )
           }

@@ -46,7 +46,7 @@ test('the days can be downloaded with the numbers of the page', async () => {
   mockAdminApi(() => ({ ...report, days: [{ date: '2026-03-10', revenue: 80050, bookings: 3, tickets: 4 }, { date: '2026-03-09', revenue: 20000, bookings: 1, tickets: 1 }] }));
   open('/admin/revenue?from=2026-03-01&to=2026-03-31');
   await userEvent.click(await screen.findByRole('button', { name: 'Download days as spreadsheet' }));
-  expect(saveFile).toHaveBeenCalledWith('revenue-2026-03-01-to-2026-03-31.csv', 'text/csv', 'Day,Bookings,Tickets,Revenue (INR)\r\n2026-03-10,3,4,800.50\r\n2026-03-09,1,1,200.00\r\n');
+  expect(saveFile).toHaveBeenCalledWith('revenue-days-2026-03-01-to-2026-03-31.csv', 'text/csv', '\uFEFFDay,Bookings,Tickets,Revenue (INR)\r\n2026-03-10,3,4,800.50\r\n2026-03-09,1,1,200.00\r\n');
 });
 
 test('quick dates are whole months, also over the new year and in a leap year', () => {
@@ -84,4 +84,14 @@ test('each film shows its share of the revenue, also when nothing was earned', a
   mockAdminApi(() => ({ ...report, total: { ...sales, revenue: 0 }, movies: films(0) }));
   open('/admin/revenue');
   expect(await shares()).toEqual(['0%']);
+});
+
+test('films and cinemas are downloaded with safe names', async () => {
+  const films = ['Rain, "Rain" again', '=1+1', 'दंगल'].map((name, index) => ({ id: `m${index}`, name, bookings: 1, tickets: 2, revenue: 12345 }));
+  mockAdminApi(() => ({ ...report, movies: films }));
+  open('/admin/revenue?from=2026-03-01&to=2026-03-31');
+  await userEvent.click(await screen.findByRole('button', { name: 'Download films as spreadsheet' }));
+  expect(saveFile).toHaveBeenLastCalledWith('revenue-films-2026-03-01-to-2026-03-31.csv', 'text/csv', `\uFEFFMovie,Bookings,Tickets,Revenue (INR)\r\n"Rain, ""Rain"" again",1,2,123.45\r\n'=1+1,1,2,123.45\r\nदंगल,1,2,123.45\r\n`);
+  await userEvent.click(screen.getByRole('button', { name: 'Download cinemas as spreadsheet' }));
+  expect(saveFile).toHaveBeenLastCalledWith('revenue-cinemas-2026-03-01-to-2026-03-31.csv', 'text/csv', '\uFEFFCinema,Bookings,Tickets,Revenue (INR)\r\n"Regal, Cuttack",3,4,800.00\r\n');
 });
