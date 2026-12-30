@@ -256,7 +256,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T227** The genre and cinema a customer chooses most. *Check: only from paid shows that have begun, and not before the second time.*
 - [x] **T228** Find a film among the showtimes of a cinema. *Check: offered only when the cinema shows several films.*
 - [x] **T229** Search the watchlist by title. *Check: works together with the sorting and the films that can be booked.*
-- [ ] **T230** What an average booking and ticket bring in. *Check: rounded to whole paise; follows the chosen dates.*
+- [x] **T230** What an average booking and ticket bring in. *Check: rounded to whole paise; follows the chosen dates.*
 - [ ] **T231** Print the day plan. *Check: every show once with its full title, in order of time; also for one cinema.*
 - [ ] **T232** A note about a customer, for staff. *Check: only administrators see it on the site; it is part of the customer's own data.*
 - [ ] **T233** Choose the order of the common questions. *Check: the Help page follows it; a new question comes last.*

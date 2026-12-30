@@ -84,6 +84,9 @@ export default function Revenue() {
                 <p className="mt-2 text-haze">
                   {total.tickets} {total.tickets === 1 ? 'ticket' : 'tickets'} in {total.bookings} {total.bookings === 1 ? 'booking' : 'bookings'}, without refunds
                 </p>
+                <p className="mt-1">
+                  On average {formatPrice(Math.round(total.revenue / total.bookings))} for a booking and {formatPrice(Math.round(total.revenue / total.tickets))} for a ticket, with snacks
+                </p>
                 <p className="mt-1">{describeChange(total.revenue, before.revenue, daysBefore(from, to))}</p>
                 <SalesTable title="By movie" column="Movie" rows={movies} total={total.revenue} nameOf={(row) => row.name} />
                 <DownloadButton what="films" column="Movie" rows={movies} dates={dates} nameOf={(row) => row.name} />

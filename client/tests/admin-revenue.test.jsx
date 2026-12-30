@@ -95,3 +95,11 @@ test('films and cinemas are downloaded with safe names', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Download cinemas as spreadsheet' }));
   expect(saveFile).toHaveBeenLastCalledWith('revenue-cinemas-2026-03-01-to-2026-03-31.csv', 'text/csv', '\uFEFFCinema,Bookings,Tickets,Revenue (INR)\r\n"Regal, Cuttack",3,4,800.00\r\n');
 });
+
+test('the average of a booking and a ticket is shown for the chosen dates', async () => {
+  mockAdminApi((url) => (url.searchParams.get('from') === '2026-03-01' ? report : { ...report, total: { revenue: 0, bookings: 1, tickets: 2 } }));
+  open('/admin/revenue?from=2026-03-01&to=2026-03-31');
+  expect(await screen.findByText('On average ₹266.67 for a booking and ₹200 for a ticket, with snacks')).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-03-05' } });
+  expect(await screen.findByText('On average ₹0 for a booking and ₹0 for a ticket, with snacks')).toBeInTheDocument();
+});
