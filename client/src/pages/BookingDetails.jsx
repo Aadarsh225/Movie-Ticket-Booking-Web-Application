@@ -11,6 +11,7 @@ import Poster from '../components/movies/Poster.jsx';
 import ShareButton from '../components/movies/ShareButton.jsx';
 import { categories, seatName } from '../components/seats/categories.js';
 import Button from '../components/ui/Button.jsx';
+import CopyButton from '../components/ui/CopyButton.jsx';
 import CallLink from '../components/ui/CallLink.jsx';
 import MapLink from '../components/ui/MapLink.jsx';
 import Input from '../components/ui/Input.jsx';
@@ -144,7 +145,10 @@ export default function BookingDetails() {
               {booking.note && <span className="block text-marquee">{booking.note}</span>}
             </Fact>
             <Fact label="Booking reference">
-              <span className="tracking-wider">{booking.reference}</span>
+              <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                <span className="tracking-wider">{booking.reference}</span>
+                <CopyButton text={booking.reference} className="print:hidden" />
+              </span>
             </Fact>
             <Fact label="Cinema">
               {booking.cinemaName}, {booking.screenName}, {describeVersion(booking)}

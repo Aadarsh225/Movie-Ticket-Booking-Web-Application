@@ -85,7 +85,7 @@ test('the home page lists the offers', async () => {
   expect(within(section).getByText('Until 5 January 2027')).toBeInTheDocument();
   expect(within(section).getAllByText(/^On bookings of/).map((note) => note.textContent)).toEqual(['On bookings of ₹500 or more']);
   expect(within(section).getAllByText('On your first booking')).toHaveLength(1);
-  expect(within(section).queryByRole('button')).not.toBeInTheDocument();
+  expect(within(section).getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual(['Copy DIWALI25', 'Copy TEN']);
 });
 
 test('a code without paid bookings can be deleted, and a refusal is explained', async () => {

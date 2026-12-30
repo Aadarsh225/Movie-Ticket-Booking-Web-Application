@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import HomeBookings from '../components/bookings/HomeBookings.jsx';
 import Offers from '../components/bookings/Offers.jsx';
+import CopyButton from '../components/ui/CopyButton.jsx';
 import MovieCard, { movieGrid, MovieCardsLoading } from '../components/movies/MovieCard.jsx';
 import MovieSearchField from '../components/movies/MovieSearchField.jsx';
 import PickedForYou from '../components/movies/PickedForYou.jsx';
@@ -150,7 +151,7 @@ export default function Home() {
       <Search />
       <Days />
       <StartingSoon />
-      <Offers title="Offers" className="mx-auto max-w-7xl px-4 pt-14 sm:px-6" />
+      <Offers title="Offers" action={(code) => <CopyButton text={code} />} className="mx-auto max-w-7xl px-4 pt-14 sm:px-6" />
       <MovieSection title="Now showing" query="section=now-showing" empty="No showtimes are open for booking yet. Check back soon." />
       {status === 'ready' && <PickedForYou />}
       <RecentMovies />
