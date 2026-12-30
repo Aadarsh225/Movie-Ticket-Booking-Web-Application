@@ -251,7 +251,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T222** Copy a promo code or booking reference. *Check: a browser that refuses is explained.*
 - [x] **T223** What customers think of each film, for staff. *Check: films without reviews come last in both orders.*
 - [x] **T224** How many showtimes and cinemas a film has, and the lowest price. *Check: counts the chosen city; sold-out shows give no price.*
-- [ ] **T225** Day plan of one cinema. *Check: the cinema stays chosen on other days.*
+- [x] **T225** Day plan of one cinema. *Check: the cinema stays chosen on other days.*
 - [ ] **T226** Download the revenue of each film and cinema. *Check: names with commas, or that look like formulas, are safe.*
 - [ ] **T227** The genre and cinema a customer chooses most. *Check: only from paid shows that have begun, and not before the second time.*
 - [ ] **T228** Find a film among the showtimes of a cinema. *Check: offered only when the cinema shows several films.*

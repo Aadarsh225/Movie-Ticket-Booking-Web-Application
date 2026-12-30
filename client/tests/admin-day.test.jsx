@@ -44,3 +44,20 @@ test('shows stand at their time, and the days can be stepped through', async () 
   expect(get.mock.calls.at(-1)[0]).toBe('/admin/shows/day?date=2027-01-11');
   expect(screen.getByRole('link', { name: 'Change showtimes' })).toHaveAttribute('href', '/admin/shows?date=2027-01-11');
 });
+
+test('the plan of one cinema is kept while stepping through the days', async () => {
+  const palace = { id: 'k2', name: 'Palace', city: 'Puri' };
+  const both = { items: [...plan.items, { id: 'c3', name: 'Balcony', cinema: palace, shows: [{ ...adminShow, id: 's9', startsAt: at('12:00'), endsAt: at('14:00') }] }] };
+  mockAdminApi((url) => (url.pathname === '/admin/cinemas' ? { items: [cinema, palace] } : url.searchParams.get('date') === '2027-01-10' ? both : plan));
+  const router = open('/admin/day?date=2027-01-10');
+  expect(await screen.findByRole('heading', { name: 'Regal, Cuttack' })).toBeInTheDocument();
+  await userEvent.selectOptions(await screen.findByLabelText('Cinema'), 'Palace, Puri');
+  expect(screen.getByRole('heading', { name: 'Palace, Puri' })).toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: 'Regal, Cuttack' })).not.toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Change showtimes' })).toHaveAttribute('href', '/admin/shows?date=2027-01-10&cinemaId=k2');
+  await userEvent.click(screen.getByRole('button', { name: 'Day after' }));
+  expect(router.state.location.search).toBe('?date=2027-01-11&cinemaId=k2');
+  expect(await screen.findByText('Choose another day or cinema, or add showtimes.')).toBeInTheDocument();
+  await userEvent.selectOptions(screen.getByLabelText('Cinema'), 'All cinemas');
+  expect(screen.getByRole('heading', { name: 'Regal, Cuttack' })).toBeInTheDocument();
+});
