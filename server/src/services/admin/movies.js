@@ -20,6 +20,8 @@ export const states = {
 // The order for each choice, from the columns that listAllMovies adds.
 export const sorts = {
   wanted: ({ savedBy }) => desc(savedBy),
+  // Hidden films need no showtimes, so they come last.
+  fewest: ({ upcomingShows }) => sql`${movies.isActive} desc, ${upcomingShows} asc`,
   best: ({ stars }) => sql`${stars} desc nulls last`,
   worst: ({ stars }) => sql`${stars} asc nulls last`,
 };

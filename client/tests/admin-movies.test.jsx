@@ -146,3 +146,12 @@ test('the list says how many showtimes of a film can still be booked', async () 
   expect(cells[headings.indexOf('Showtimes to come')]).toHaveTextContent('24');
   expect(cells[headings.indexOf('On watchlists')]).toHaveTextContent('37');
 });
+
+test('the list can begin with the films that have the fewest showtimes', async () => {
+  const get = mockAdminApi(() => page([{ ...saved, upcomingShows: 0 }]));
+  const router = open('/admin/movies');
+  await userEvent.selectOptions(await screen.findByLabelText('Sort by'), 'Fewest showtimes first');
+  expect(router.state.location.search).toBe('?sort=fewest');
+  await screen.findByRole('link', { name: 'Night Train' });
+  expect(get.mock.lastCall[0]).toBe('/admin/movies?sort=fewest&page=1');
+});

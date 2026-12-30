@@ -144,4 +144,8 @@ test('staff see how many showtimes of each film can still be booked', async () =
   await make.show(never, closed, inHours(5));
   const { body } = await send('get', '/movies').expect(200);
   expect(Object.fromEntries(body.items.map((item) => [item.title, item.upcomingShows]))).toEqual({ Often: 2, Never: 0 });
+
+  await make.movie({ title: 'Hidden', isActive: false });
+  const sorted = await send('get', '/movies?sort=fewest').expect(200);
+  expect(sorted.body.items.map((item) => item.title)).toEqual(['Never', 'Often', 'Hidden']);
 });
