@@ -285,6 +285,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T256** How many paid bookings a customer cancelled, for staff. *Check: showtimes cancelled by the cinema and unpaid bookings do not count.*
 - [x] **T257** How many days until a film comes out. *Check: by the calendar in India; nothing for films that are out.*
 - [x] **T258** Revenue by weekday. *Check: only when there are several days; the days of a weekday are added up.*
+- [x] **T259** Search box in line with the fields beside it, on the watchlist and the films seen. *Check: the lower edges are level.*
 
 ## Phase 12: Testing and security
 - [x] **T52** Full customer and admin journeys in a browser. *Check: findings fixed and rerun.*

@@ -95,7 +95,7 @@ export default function SeenFilms() {
       {/* Stays while loading, so that the field keeps the focus. */}
       {(unrated || q || year || data?.total !== 0) && (
         <div className="mt-4 flex flex-wrap items-end gap-x-8 gap-y-3">
-          <SearchForm label="Title" value={q} onSearch={(text) => change({ q: text })} />
+          <SearchForm className="" label="Title" value={q} onSearch={(text) => change({ q: text })} />
           {!unrated && <Select label="Sort by" value={values.sort} onChange={(event) => change({ sort: event.target.value })} options={sorts} />}
           {(years.length > 1 || year) && <Select label="Seen in" value={year} onChange={(event) => change({ year: event.target.value })} options={[['', 'Any year'], ...years.map((option) => [option, option])]} />}
           <Checkbox label="Only films I have not rated" checked={unrated} onChange={(event) => change({ show: event.target.checked ? 'unrated' : '', sort: '' })} />

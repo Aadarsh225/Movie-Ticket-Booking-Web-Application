@@ -69,7 +69,7 @@ export default function Watchlist() {
       </h1>
       <p className="mt-3 max-w-prose text-haze">Save a film before its showtimes are out, and you get an email when booking opens.</p>
       <div className="mt-5 flex flex-wrap items-end gap-x-8 gap-y-3">
-        <SearchForm label="Title" value={values.q} onSearch={(q) => change({ q })} />
+        <SearchForm className="" label="Title" value={values.q} onSearch={(q) => change({ q })} />
         <Select label="Sort by" value={values.sort} onChange={(event) => change({ sort: event.target.value })} options={sorts} />
         <Checkbox label="Only films I can book now" checked={values.bookable === 'true'} onChange={(event) => change({ bookable: event.target.checked ? 'true' : '' })} />
       </div>
