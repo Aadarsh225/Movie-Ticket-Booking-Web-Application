@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { clerk } from './clerk-mock.jsx';
 import { booking, httpError, mockApi, open } from './helpers.jsx';
@@ -78,4 +78,21 @@ test('only paid shows that still have to begin say how many days away they are',
   open('/bookings');
   expect(await screen.findAllByText(/\(.*days?.*\)/)).toHaveLength(1);
   expect(screen.getByText(/\(in 5 days\)/)).toBeInTheDocument();
+});
+
+test('an unpaid booking shows the time left, and the list renews when it is up', async () => {
+  vi.useFakeTimers();
+  let items = [{ ...booking, secondsLeft: 62 }, { ...booking, id: 'b2', movieTitle: 'Paid Film', status: 'confirmed', secondsLeft: 0 }];
+  mockBookings(() => list(items));
+  open('/bookings');
+  await act(() => vi.advanceTimersByTimeAsync(0));
+  await act(() => vi.advanceTimersByTimeAsync(1000));
+  // Only the unpaid one counts down.
+  expect(screen.getByRole('timer')).toHaveTextContent('1:01');
+  expect(screen.getByRole('timer').closest('li')).toHaveTextContent(/Night Train.*left to pay/);
+  items = items.slice(1);
+  await act(() => vi.advanceTimersByTimeAsync(61_000));
+  expect(screen.queryByRole('link', { name: 'Night Train' })).not.toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Paid Film' })).toBeInTheDocument();
+  vi.useRealTimers();
 });

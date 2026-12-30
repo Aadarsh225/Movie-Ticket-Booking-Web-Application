@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import Countdown from '../components/bookings/Countdown.jsx';
 import { statuses } from '../components/bookings/status.js';
 import Poster from '../components/movies/Poster.jsx';
 import Button from '../components/ui/Button.jsx';
@@ -22,7 +23,8 @@ const nothing = {
   cancelled: ['No cancelled bookings', 'Bookings that you cancel or do not pay for in time will appear here.'],
 };
 
-function BookingRow({ booking }) {
+// `onEnd` is called when the time to pay is up.
+function BookingRow({ booking, onEnd }) {
   return (
     <li className="relative flex gap-4 rounded-xl bg-midnight p-4 hover:bg-velvet sm:gap-6">
       <Poster movie={{ title: booking.movieTitle, posterUrl: booking.moviePosterUrl }} className="w-20 shrink-0 self-start sm:w-24" />
@@ -46,6 +48,11 @@ function BookingRow({ booking }) {
           </span>
           <span className="tracking-wider text-haze">{booking.reference}</span>
         </p>
+        {booking.status === 'pending' && (
+          <p className="mt-2 flex items-baseline gap-2">
+            <Countdown key={booking.secondsLeft} seconds={booking.secondsLeft} onEnd={onEnd} /> left to pay
+          </p>
+        )}
       </div>
     </li>
   );
@@ -103,7 +110,7 @@ export default function Bookings() {
           <>
             <ul className="space-y-4">
               {data.items.map((booking) => (
-                <BookingRow key={booking.id} booking={booking} />
+                <BookingRow key={booking.id} booking={booking} onEnd={reload} />
               ))}
             </ul>
             <Pagination page={page} pages={data.pages} onChange={goTo} />
