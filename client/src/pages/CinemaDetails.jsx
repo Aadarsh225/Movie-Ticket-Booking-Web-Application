@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import Poster from '../components/movies/Poster.jsx';
 import ShareButton from '../components/movies/ShareButton.jsx';
@@ -6,6 +7,7 @@ import ShowtimeFilters from '../components/movies/ShowtimeFilters.jsx';
 import ShowtimeLinks from '../components/movies/ShowtimeLinks.jsx';
 import Button from '../components/ui/Button.jsx';
 import CallLink from '../components/ui/CallLink.jsx';
+import Input from '../components/ui/Input.jsx';
 import MapLink from '../components/ui/MapLink.jsx';
 import Skeleton from '../components/ui/Skeleton.jsx';
 import { EmptyState, ErrorState } from '../components/ui/StateMessage.jsx';
@@ -38,6 +40,19 @@ function Films({ shows }) {
         );
       })}
     </ul>
+  );
+}
+
+function CinemaShowtimes({ shows }) {
+  const [text, setText] = useState('');
+  const hasSeveral = new Set(shows.map((show) => show.movie.id)).size > 1;
+  const wanted = shows.filter((show) => show.movie.title.toLowerCase().includes(text.trim().toLowerCase()));
+  return (
+    <>
+      {hasSeveral && <Input label="Film" type="search" maxLength={100} autoComplete="off" value={text} onChange={(event) => setText(event.target.value)} className="mb-6 max-w-lg" />}
+      <div aria-live="polite">{wanted.length === 0 && <p className="rounded-lg bg-midnight px-5 py-8 text-haze">No film showing here has this in its title.</p>}</div>
+      {wanted.length > 0 && <ShowtimeFilters shows={wanted}>{(matching) => <ShowsByDay shows={matching}>{(dayShows) => <Films shows={dayShows} />}</ShowsByDay>}</ShowtimeFilters>}
+    </>
   );
 }
 
@@ -101,9 +116,7 @@ export default function CinemaDetails() {
         {cinema.shows.length === 0 ? (
           <p className="rounded-lg bg-midnight px-5 py-8 text-haze">No showtimes are open for booking here yet. Check back soon.</p>
         ) : (
-          <ShowtimeFilters key={cinema.id} shows={cinema.shows}>
-            {(matching) => <ShowsByDay shows={matching}>{(shows) => <Films shows={shows} />}</ShowsByDay>}
-          </ShowtimeFilters>
+          <CinemaShowtimes key={cinema.id} shows={cinema.shows} />
         )}
       </div>
     </div>

@@ -198,3 +198,24 @@ test('cinemas are found by words of their name or address, within the chosen cit
   await userEvent.clear(field);
   expect(screen.getByRole('link', { name: 'Regal' })).toBeInTheDocument();
 });
+
+test('a film is found among those of a cinema, also when it is not on today', async () => {
+  const other = { ...show, id: 's2', startsAt: '2027-01-11T05:00:00.000Z', movie: { ...show.movie, id: 'm2', title: 'Paper Moons' } };
+  let shows = [show, other];
+  mockApi(() => ({ ...regal, shows }));
+  open('/cinemas/k1');
+  const field = await screen.findByLabelText('Film');
+  await userEvent.type(field, ' MOON');
+  expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual(['Paper Moons']);
+  expect(screen.getByRole('button', { name: 'Mon, 11 Jan' })).toHaveAttribute('aria-pressed', 'true');
+  await userEvent.type(field, 'x');
+  expect(screen.getByText('No film showing here has this in its title.')).toBeInTheDocument();
+  await userEvent.clear(field);
+  expect(screen.getByRole('heading', { level: 2, name: 'Night Train' })).toBeInTheDocument();
+  cleanup();
+  // With one film there is nothing to find.
+  shows = [show, { ...show, id: 's3' }];
+  open('/cinemas/k1');
+  await screen.findByRole('heading', { level: 2, name: 'Night Train' });
+  expect(screen.queryByLabelText('Film')).not.toBeInTheDocument();
+});
