@@ -75,7 +75,7 @@ export default function Movies() {
             <p className="text-haze">{values.q || values.state ? 'No movie matches this search.' : 'There are no movies yet. Add the first one.'}</p>
           ) : (
             <>
-              <Table label="Movies" columns={['Title', 'Release date', 'State', 'On watchlists', 'Customer reviews', 'Change']}>
+              <Table label="Movies" columns={['Title', 'Release date', 'State', 'Showtimes to come', 'On watchlists', 'Customer reviews', 'Change']}>
                 {items.map((movie) => (
                   <tr key={movie.id}>
                     <td>
@@ -86,6 +86,7 @@ export default function Movies() {
                     </td>
                     <td className="whitespace-nowrap">{formatReleaseDate(movie.releaseDate)}</td>
                     <td className={movie.isActive ? '' : 'text-haze'}>{stateOf(movie)}</td>
+                    <td>{movie.upcomingShows}</td>
                     <td>{movie.savedBy}</td>
                     <td className="whitespace-nowrap">
                       {movie.reviewCount > 0 ? (

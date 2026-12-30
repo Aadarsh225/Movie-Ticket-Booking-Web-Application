@@ -2,7 +2,7 @@ import { and, avg, count, desc, eq, getTableColumns, ilike, inArray, isNull, not
 import { deleteOrArchive, refuse, UNIQUE_VIOLATION } from '../../db/errors.js';
 import { movies, reviews, watchlist } from '../../db/schema.js';
 import { HttpError } from '../../errors.js';
-import { hasUpcomingShow } from '../movies.js';
+import { hasUpcomingShow, upcomingShows } from '../movies.js';
 import { containsPattern } from '../search.js';
 
 const notFound = () => new HttpError(404, 'MOVIE_NOT_FOUND', 'This movie does not exist.');
@@ -31,6 +31,7 @@ export async function listAllMovies(db, { q, state, sort, page, limit }) {
     savedBy: sql`coalesce(${saved.people}, 0)`.mapWith(Number),
     // The average of our customers; `rating` is the one from TMDB.
     stars: sql`${reviewed.stars}`.mapWith(Number),
+    upcomingShows: upcomingShows(db),
     reviewCount: sql`coalesce(${reviewed.written}, 0)`.mapWith(Number),
   };
   const where = and(q ? ilike(movies.title, containsPattern(q)) : undefined, states[state]?.(db));

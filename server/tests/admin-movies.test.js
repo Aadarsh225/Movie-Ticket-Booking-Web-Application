@@ -132,3 +132,16 @@ test('staff see what customers think of each film, and can begin with the best o
   expect(await seen('sort=worst')).toEqual([['Bad', 1, 1, 0], ['Good', 4.5, 2, 2], ['Unseen', null, 0, 0]]);
   expect(await seen('sort=worst&q=good')).toEqual([['Good', 4.5, 2, 2]]);
 });
+
+test('staff see how many showtimes of each film can still be booked', async () => {
+  const [often, never] = [await make.movie({ title: 'Often' }), await make.movie({ title: 'Never' })];
+  const screen = await make.screen(await make.cinema());
+  const closed = await make.screen(await make.cinema({ name: 'Closed', isActive: false }));
+  await make.show(often, screen, inHours(3));
+  await make.show(often, screen, inHours(30));
+  await make.show(often, screen, inHours(50), { cancelledAt: new Date() });
+  await make.show(never, screen, inHours(-5));
+  await make.show(never, closed, inHours(5));
+  const { body } = await send('get', '/movies').expect(200);
+  expect(Object.fromEntries(body.items.map((item) => [item.title, item.upcomingShows]))).toEqual({ Often: 2, Never: 0 });
+});

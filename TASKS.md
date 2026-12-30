@@ -289,7 +289,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T260** List only vegetarian snacks while booking. *Check: snacks already chosen stay in the list; the choice is only offered when the menu has both kinds.*
 - [x] **T261** Snacks to prepare for a showtime, on the door list. *Check: only paid bookings whose snacks were not handed over count, and equal snacks are added up.*
 - [x] **T262** Long reviews stay short until opened. *Check: only long ones get the button, and it says whether the review is open.*
-- [ ] **T263** How many showtimes of each film can still be booked, for staff. *Check: past and cancelled ones do not count.*
+- [x] **T263** How many showtimes of each film can still be booked, for staff. *Check: past and cancelled ones do not count.*
 - [ ] **T264** How many seats of each type are free, below the seat map. *Check: the numbers follow the map when a seat is taken.*
 
 ## Phase 12: Testing and security

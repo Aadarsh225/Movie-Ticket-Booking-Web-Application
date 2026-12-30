@@ -137,3 +137,12 @@ test('the list shows what customers think of a film, leads to the reviews and ca
   await screen.findByText('4 reviews');
   expect(get.mock.lastCall[0]).toBe('/admin/movies?sort=worst&page=1');
 });
+
+test('the list says how many showtimes of a film can still be booked', async () => {
+  mockAdminApi(() => page([{ ...saved, upcomingShows: 24, savedBy: 37 }]));
+  open('/admin/movies');
+  const cells = within(await screen.findByRole('row', { name: /^Night Train/ })).getAllByRole('cell');
+  const headings = screen.getAllByRole('columnheader').map((heading) => heading.textContent);
+  expect(cells[headings.indexOf('Showtimes to come')]).toHaveTextContent('24');
+  expect(cells[headings.indexOf('On watchlists')]).toHaveTextContent('37');
+});

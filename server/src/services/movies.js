@@ -41,7 +41,7 @@ export const lengths = { 90: lte(movies.runtime, 90), 120: lte(movies.runtime, 1
 // With a date, only shows that begin on that Indian day count; with a city, only those in its cinemas; with a format, only those shown in it.
 const canBeBooked = () => and(eq(shows.movieId, movies.id), gt(shows.startsAt, new Date()), isNull(shows.cancelledAt), eq(screens.isActive, true), eq(cinemas.isActive, true));
 
-// For use in a query about movies. `pick` is min or max.
+// For use in a query about movies. `pick` is min, max or count.
 const showAt = (db, pick) =>
   db
     .select({ at: pick(shows.startsAt) })
@@ -51,6 +51,8 @@ const showAt = (db, pick) =>
     .where(canBeBooked());
 
 export const nextShowAt = (db) => sql`${showAt(db, min)}`.mapWith(shows.startsAt);
+
+export const upcomingShows = (db) => sql`${showAt(db, count)}`.mapWith(Number);
 
 export function hasUpcomingShow(db, date, city, format) {
   const day = date && indianDayRange(date);
