@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { api } from '../src/lib/api.js';
 import { clerk } from './clerk-mock.jsx';
@@ -106,4 +106,25 @@ test('staff move a question, and the button keeps the focus', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Move up: Three' }));
   expect(put).toHaveBeenCalledTimes(3);
   expect(screen.getByRole('button', { name: 'Move up: Three' })).toHaveAttribute('aria-disabled', 'true');
+});
+
+test('a shared link opens its question and brings it into view, and an unknown one changes nothing', async () => {
+  const scroll = vi.fn();
+  Element.prototype.scrollIntoView = scroll;
+  const share = vi.fn().mockResolvedValue();
+  Object.defineProperty(navigator, 'share', { value: share, configurable: true });
+  mockApi(() => ({ items: [parking, { id: 'q2', question: 'Can I bring food?', answer: 'No.' }] }));
+  const router = open('/help#question-q2');
+  const item = (question) => screen.getByText(question).closest('details');
+  await screen.findByText('Can I bring food?');
+  expect([item('Is there parking?').open, item('Can I bring food?').open]).toEqual([false, true]);
+  expect(scroll.mock.contexts.at(-1)).toHaveAttribute('id', 'question-q2');
+  await userEvent.click(within(item('Can I bring food?')).getByRole('button', { name: 'Share this answer' }));
+  expect(share).toHaveBeenCalledWith({ title: 'Can I bring food?', url: `${window.location.origin}/help#question-q2` });
+  delete navigator.share;
+
+  scroll.mockClear();
+  await act(() => router.navigate('/help#question-gone'));
+  expect(screen.getByText('Is there parking?')).toBeInTheDocument();
+  expect(scroll).not.toHaveBeenCalled();
 });

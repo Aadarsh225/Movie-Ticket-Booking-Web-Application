@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
+import ShareButton from '../components/movies/ShareButton.jsx';
 import Button from '../components/ui/Button.jsx';
 import ConfirmDialog from '../components/ui/ConfirmDialog.jsx';
 import Input from '../components/ui/Input.jsx';
@@ -41,6 +42,13 @@ function MessageForm({ topic, start, onSent }) {
 function CommonQuestions() {
   const { data, error, loading, reload } = useApi('/questions');
   const [text, setText] = useState('');
+  const { hash } = useLocation();
+
+  // The questions arrive after the page, so the browser cannot find the one in a shared link by itself.
+  useEffect(() => {
+    if (data && hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+  }, [data, hash]);
+
   const words = text.toLowerCase().split(/\s+/).filter(Boolean);
   const shown = data?.items.filter(({ question, answer }) => words.every((word) => `${question} ${answer}`.toLowerCase().includes(word)));
   // Without any, there is nothing to say about them.
@@ -63,10 +71,13 @@ function CommonQuestions() {
       {shown?.length > 0 && (
         <ul className="divide-y divide-velvet rounded-xl bg-midnight px-5">
           {shown.map(({ id, question, answer }) => (
-            <li key={id}>
-              <details>
+            <li key={id} id={`question-${id}`} className="scroll-mt-24">
+              <details open={hash === `#question-${id}`}>
                 <summary className="cursor-pointer py-4 text-lg font-semibold break-words">{question}</summary>
-                <p className="pb-5 break-words whitespace-pre-line">{answer}</p>
+                <p className="break-words whitespace-pre-line">{answer}</p>
+                <div className="py-5">
+                  <ShareButton label="Share this answer" title={question} url={`${window.location.origin}/help#question-${id}`} />
+                </div>
               </details>
             </li>
           ))}
