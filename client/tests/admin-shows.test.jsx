@@ -239,3 +239,34 @@ test('a copied showtime of a hidden film or closed screen asks for another', asy
   await userEvent.click(dialog.getByRole('button', { name: 'Save showtime' }));
   expect(post).not.toHaveBeenCalled();
 });
+
+test('the form says what is already planned on the chosen screen and day', async () => {
+  const [regal] = cinemas;
+  const screens = [regal.screens[0], { id: 'c4', name: 'Balcony', isActive: true }];
+  const plan = { items: [{ id: 'c1', name: 'Screen 1', cinema: regal, shows: [{ ...adminShow, id: 's7', movie: { id: 'm7', title: 'Last Reel' } }] }, { id: 'c4', name: 'Balcony', cinema: regal, shows: [] }] };
+  const get = mockAdminApi((url) => ({ '/admin/shows/day': plan, '/admin/cinemas': { items: [{ ...regal, screens }] } })[url.pathname] ?? answer(url));
+  open('/admin/shows');
+  await userEvent.click(await screen.findByRole('button', { name: 'Add showtime' }));
+  const dialog = within(screen.getByRole('dialog', { name: 'Add showtime' }));
+  const time = await dialog.findByLabelText('Starts at (Indian time)');
+  const asked = () => get.mock.calls.map(([url]) => url).filter((url) => url.startsWith('/admin/shows/day'));
+  expect(asked()).toEqual([]);
+  // The day in India, whatever the time.
+  fireEvent.change(time, { target: { value: '2027-01-10T00:15' } });
+  expect(await dialog.findByText(/^6:30\spm to 8:35\spm, Last Reel$/)).toBeInTheDocument();
+  fireEvent.change(time, { target: { value: '2027-01-10T21:00' } });
+  expect(asked()).toEqual(['/admin/shows/day?date=2027-01-10']);
+  await userEvent.selectOptions(dialog.getByLabelText('Screen'), 'Regal, Cuttack: Balcony');
+  expect(await dialog.findByText('Nothing else is planned on this screen that day.')).toBeInTheDocument();
+  expect(dialog.queryByText(/Last Reel/)).not.toBeInTheDocument();
+});
+
+test('a showtime being changed is not named as another one on its screen, but a copied one is', async () => {
+  mockAdminApi((url) => (url.pathname === '/admin/shows/day' ? { items: [{ id: 'c1', name: 'Screen 1', cinema: cinemas[0], shows: [adminShow] }] } : answer(url)));
+  open('/admin/shows');
+  await userEvent.click(await screen.findByRole('button', { name: `Edit ${NAME}` }));
+  expect(await screen.findByText('Nothing else is planned on this screen that day.')).toBeInTheDocument();
+  await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }));
+  await userEvent.click(screen.getByRole('button', { name: `Copy ${NAME}` }));
+  expect(await screen.findByText(/^6:30\spm to 8:35\spm, Night Train$/)).toBeInTheDocument();
+});
