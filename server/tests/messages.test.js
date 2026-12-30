@@ -2,7 +2,7 @@ import request from 'supertest';
 import { afterAll, beforeEach, expect, test, vi } from 'vitest';
 import { messages } from '../src/db/schema.js';
 import { createEmails } from '../src/services/emails.js';
-import { factories } from './factories.js';
+import { factories, inHours } from './factories.js';
 import { adminClient, as, testApp } from './test-app.js';
 import { connectTestDb } from './test-db.js';
 
@@ -126,4 +126,13 @@ test('staff can list only what waits for an answer, together with a search', asy
   expect((await waiting()).items.map((message) => message.text)).toEqual(['Is there a lift?']);
   expect(await waiting('&q=parking')).toMatchObject({ items: [], total: 0 });
   await admin('get', '/messages?state=answered').expect(400);
+});
+
+test('staff see how long customers waited on average, for the answers of the last 30 days', async () => {
+  const average = async () => (await admin('get', '/messages').expect(200)).body.answerSeconds;
+  expect(await average()).toBeNull();
+  const user = await make.user({ clerkId: 'meera', name: 'Meera', email: 'meera@example.com' });
+  const answered = (from, to) => ({ userId: user.id, text: 'Hello', answer: 'Hi', createdAt: inHours(from), answeredAt: inHours(to) });
+  await db.insert(messages).values([answered(-10, -8), answered(-30, -26), answered(-1000, -800), { userId: user.id, text: 'Still open' }]);
+  expect(await average()).toBeCloseTo(3 * 3600, 0);
 });

@@ -10,7 +10,7 @@ import SearchForm from '../../components/ui/SearchForm.jsx';
 import Select from '../../components/ui/Select.jsx';
 import { useToast } from '../../context/toast-context.js';
 import { api, fieldError } from '../../lib/api.js';
-import { formatShowDay, formatShowTime, timeSince } from '../../lib/format.js';
+import { formatDuration, formatShowDay, formatShowTime, timeSince } from '../../lib/format.js';
 import { topics } from '../../lib/topics.js';
 import { useApi } from '../../lib/useApi.js';
 import { useListParams } from '../../lib/useListParams.js';
@@ -67,12 +67,15 @@ export default function Messages() {
         <Checkbox label="Only messages waiting for an answer" checked={values.state === 'waiting'} onChange={(event) => change({ state: event.target.checked ? 'waiting' : '' })} />
       </div>
       <Loaded request={messages}>
-        {({ items, pages, waiting }) =>
+        {({ items, pages, waiting, answerSeconds }) =>
           items.length === 0 ? (
             <p className="text-haze">{values.q ? 'No message matches this search.' : values.state ? 'No such message is waiting for an answer.' : values.topic ? 'No message is about this.' : 'No customer has written yet.'}</p>
           ) : (
             <>
-              <p className="mb-4">{waiting === 0 ? 'Every message is answered.' : `${waiting} waiting for an answer`}</p>
+              <div className="mb-4">
+                <p>{waiting === 0 ? 'Every message is answered.' : `${waiting} waiting for an answer`}</p>
+                {answerSeconds != null && <p className="text-haze">In the last 30 days customers waited {formatDuration(answerSeconds * 1000)} for an answer on average.</p>}
+              </div>
               <ul className="space-y-4">
                 {items.map((message) => (
                   <li key={message.id} className="rounded-xl bg-midnight p-5">

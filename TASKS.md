@@ -3,7 +3,7 @@
 One task = one tested commit. A box is ticked only when the work is implemented and its check has been run.
 Design details are in [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
-**Current task:** T265 to T269, more features
+**Current task:** none, all tasks are done
 **Known errors:** none
 **Next step:** Razorpay can replace the demo gateway once its keys are available. Payments use a demo gateway because Razorpay keys are not available.
 
@@ -295,7 +295,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T266** Characters left while writing a long text. *Check: only near the limit; also when staff insert a text that is too long.*
 - [x] **T267** Films with the fewest showtimes first, for staff. *Check: hidden films come last.*
 - [x] **T268** When the customer last saw a film, on its page. *Check: only paid shows that have begun count.*
-- [ ] **T269** How long customers wait for an answer on average, for staff. *Check: only answers of the last 30 days count.*
+- [x] **T269** How long customers wait for an answer on average, for staff. *Check: only answers of the last 30 days count.*
 
 ## Phase 12: Testing and security
 - [x] **T52** Full customer and admin journeys in a browser. *Check: findings fixed and rerun.*

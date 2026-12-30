@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, ilike, isNull, or } from 'drizzle-orm';
+import { and, asc, avg, count, desc, eq, gt, ilike, isNull, or, sql } from 'drizzle-orm';
 import { messages, users } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import { containsPattern } from './search.js';
@@ -39,11 +39,11 @@ export async function withdrawMessage(db, user, id) {
 }
 
 // Messages that wait for an answer come first, the oldest at the top; then the latest answers.
-// `waiting` counts every topic.
+// `waiting` counts every topic, and so does `answerSeconds`: how long customers waited on average for the answers of the last 30 days, or null.
 export async function listMessages(db, { page, topic, q, state }) {
   const matches = q ? or(...[messages.text, messages.answer, users.name, users.email].map((column) => ilike(column, containsPattern(q)))) : undefined;
   const where = and(topic && eq(messages.topic, topic), state && isNull(messages.answeredAt), matches);
-  const [items, [{ total }], waiting] = await Promise.all([
+  const [items, [{ total }], waiting, [{ answerSeconds }]] = await Promise.all([
     db
       .select({ ...view, user: { name: users.name, email: users.email } })
       .from(messages)
@@ -54,8 +54,12 @@ export async function listMessages(db, { page, topic, q, state }) {
       .offset((page - 1) * PER_PAGE),
     db.select({ total: count() }).from(messages).innerJoin(users, eq(users.id, messages.userId)).where(where),
     db.$count(messages, isNull(messages.answeredAt)),
+    db
+      .select({ answerSeconds: avg(sql`extract(epoch from ${messages.answeredAt} - ${messages.createdAt})`).mapWith(Number) })
+      .from(messages)
+      .where(gt(messages.answeredAt, sql`now() - interval '30 days'`)),
   ]);
-  return { items, page, pages: Math.ceil(total / PER_PAGE), total, waiting };
+  return { items, page, pages: Math.ceil(total / PER_PAGE), total, waiting, answerSeconds };
 }
 
 export async function answerMessage(db, id, answer) {
