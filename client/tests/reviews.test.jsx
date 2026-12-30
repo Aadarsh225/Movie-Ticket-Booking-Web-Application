@@ -281,3 +281,16 @@ test('staff sort a list of reviews, and the first order says what it is', async 
   expect(router.state.location.search).toBe('?show=all&sort=lowest');
   expect(get.mock.calls.map(([url]) => url)).toContain('/admin/reviews?show=all&sort=lowest&page=1');
 });
+
+test('a long review stays short until it is opened, and a short one has no button', async () => {
+  const long = 'A quiet film about a long night. '.repeat(20);
+  setUp({ items: [review, { ...review, id: 'r2', author: 'Ravi', text: long }, { ...review, id: 'r3', author: 'Meera', text: long, spoiler: true }] });
+  const button = await screen.findByRole('button', { name: 'Read all of the review by Ravi' });
+  expect(screen.getAllByRole('button', { name: /^Read all/ })).toEqual([button]);
+  const text = button.previousElementSibling;
+  expect(text).toHaveClass('line-clamp-4');
+  await userEvent.click(button);
+  expect(button).toHaveAccessibleName('Show less of the review by Ravi');
+  expect(button).toHaveAttribute('aria-expanded', 'true');
+  expect(text).not.toHaveClass('line-clamp-4');
+});

@@ -31,10 +31,20 @@ function HelpfulButton({ review, voted, onVoted }) {
   );
 }
 
-function ReviewText({ text, reply }) {
+// Longer than the four lines that are shown, also on a wide screen.
+const isLong = (text) => text.length > 400 || text.split('\n').length > 5;
+
+function ReviewText({ text, reply, author, foldable }) {
+  const [open, setOpen] = useState(false);
+  const canFold = foldable && isLong(text);
   return (
     <>
-      {text && <p className="mt-2 break-words whitespace-pre-line">{text}</p>}
+      {text && <p className={`mt-2 break-words whitespace-pre-line ${canFold && !open ? 'line-clamp-4' : ''}`}>{text}</p>}
+      {canFold && (
+        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="min-h-11 cursor-pointer font-semibold text-marquee underline underline-offset-4">
+          {open ? 'Show less' : 'Read all'} <span className="sr-only">of the review by {author}</span>
+        </button>
+      )}
       {reply && (
         <div className="mt-3 border-l-4 border-marquee pl-4">
           <p className="text-sm text-haze">Reply from the cinema</p>
@@ -64,7 +74,7 @@ export default function ReviewItem({ review, role, own, onVoted, onReport, onRep
           <ReviewText {...review} />
         </details>
       ) : (
-        <ReviewText {...review} />
+        <ReviewText {...review} foldable />
       )}
       {!canVote && review.helpful > 0 && (
         <p className="mt-2 text-sm text-haze">
