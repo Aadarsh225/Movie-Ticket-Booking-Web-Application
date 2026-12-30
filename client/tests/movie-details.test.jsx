@@ -251,9 +251,9 @@ test('the showtimes are summed up for the chosen city, without prices of sold-ou
     { ...show, id: 'd', cinema: { ...puri, id: 'k3', city: 'Konark' }, takenSeats: 100 },
   ]);
   open('/movies/m1');
-  expect(await screen.findByText('4 showtimes at 3 cinemas, tickets from ₹150.50')).toBeInTheDocument();
+  expect(await screen.findByText(/^4 showtimes at 3 cinemas, tickets from ₹150.50/)).toBeInTheDocument();
   await userEvent.selectOptions(screen.getByLabelText('City'), 'Bhubaneswar');
-  expect(screen.getByText('2 showtimes at 1 cinema, tickets from ₹200')).toBeInTheDocument();
+  expect(screen.getByText(/^2 showtimes at 1 cinema, tickets from ₹200/)).toBeInTheDocument();
   await userEvent.selectOptions(screen.getByLabelText('City'), 'Konark');
   expect(screen.getByText('1 showtime at 1 cinema, all sold out')).toBeInTheDocument();
 });
@@ -271,5 +271,18 @@ test('showtimes are narrowed to a price, when the prices differ in the chosen ci
   await userEvent.selectOptions(screen.getByLabelText('City'), 'Cuttack');
   expect(links()).toEqual(['d']);
   expect(screen.queryByLabelText('Cheapest seat')).not.toBeInTheDocument();
+  localStorage.clear();
+});
+
+test('the last showtime in the chosen city is named, unless there is only one', async () => {
+  mockMovie(movie, [show, { ...show, id: 'b', startsAt: '2027-01-11T05:00:00.000Z' }, { ...show, id: 'c', startsAt: '2027-01-12T20:00:00.000Z', cinema: { ...show.cinema, id: 'k2', city: 'Puri' } }]);
+  localStorage.clear();
+  open('/movies/m1');
+  // Half past one at night on Wednesday in India.
+  expect(await screen.findByText(/^The last one so far is on Wed, 13 Jan, 1:30\sam$/)).toBeInTheDocument();
+  await userEvent.selectOptions(screen.getByLabelText('City'), 'Bhubaneswar');
+  expect(screen.getByText(/^The last one so far is on Mon, 11 Jan, 10:30\sam$/)).toBeInTheDocument();
+  await userEvent.selectOptions(screen.getByLabelText('City'), 'Puri');
+  expect(screen.queryByText(/^The last one so far/)).not.toBeInTheDocument();
   localStorage.clear();
 });

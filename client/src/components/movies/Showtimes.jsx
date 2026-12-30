@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { formatPrice } from '../../lib/format.js';
+import { formatPrice, formatShowDay, formatShowTime } from '../../lib/format.js';
 import { groupBy } from '../../lib/groupBy.js';
 import { useApi } from '../../lib/useApi.js';
 import { cityOptions, useCity } from '../../lib/useCity.js';
@@ -45,13 +45,14 @@ function CinemaShowtimes({ shows }) {
 
 const countOf = (number, word) => `${number} ${word}${number === 1 ? '' : 's'}`;
 
-// "12 showtimes at 3 cinemas, tickets from ₹200". Only shows that still have seats give the price.
+// "12 showtimes at 3 cinemas, tickets from ₹200. The last one so far is on …". The shows are in order of time. Only shows that still have seats give the price.
 function Summary({ shows }) {
   const cinemas = new Set(shows.map((show) => show.cinema.id)).size;
   const prices = shows.filter((show) => show.takenSeats < show.seatCount).flatMap((show) => Object.values(show.prices));
   return (
     <p className="mb-6 text-lg">
       {countOf(shows.length, 'showtime')} at {countOf(cinemas, 'cinema')}, {prices.length > 0 ? `tickets from ${formatPrice(Math.min(...prices))}` : 'all sold out'}
+      {shows.length > 1 && <span className="block text-base text-haze">The last one so far is on {formatShowDay(shows.at(-1).startsAt)}, {formatShowTime(shows.at(-1).startsAt)}</span>}
     </p>
   );
 }
