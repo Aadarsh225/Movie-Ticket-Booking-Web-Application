@@ -283,7 +283,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T254** Until when a paid booking can be cancelled. *Check: the exact day and time; nothing is promised once it is too late.*
 - [x] **T255** Time left to pay in the list of bookings. *Check: the list renews when the time is up.*
 - [x] **T256** How many paid bookings a customer cancelled, for staff. *Check: showtimes cancelled by the cinema and unpaid bookings do not count.*
-- [ ] **T257** How many days until a film comes out. *Check: by the calendar in India; nothing for films that are out.*
+- [x] **T257** How many days until a film comes out. *Check: by the calendar in India; nothing for films that are out.*
 - [ ] **T258** Revenue by weekday. *Check: only when there are several days; the days of a weekday are added up.*
 
 ## Phase 12: Testing and security

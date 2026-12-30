@@ -303,3 +303,19 @@ test('every choice for the showtimes is cleared at once, and only offered when t
   expect(screen.queryByRole('button', { name: 'Clear these choices' })).not.toBeInTheDocument();
   expect(document.activeElement).toBe(screen.getByLabelText('Language'));
 });
+
+test('a film that is not out yet says in how many days, by the calendar in India', async () => {
+  // Still 9 January in London, but already the 10th in India.
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-01-09T19:00:00Z') });
+  const facts = async (releaseDate) => {
+    cleanup();
+    mockMovie({ ...movie, releaseDate });
+    open('/movies/m1');
+    return (await screen.findByText(/^(Released|Comes out)$/)).parentElement.textContent;
+  };
+  expect(await facts('2027-01-12')).toBe('Comes out12 January 2027 (in 2 days)');
+  expect(await facts('2027-01-11')).toBe('Comes out11 January 2027 (tomorrow)');
+  expect(await facts('2027-01-10')).toBe('Released10 January 2027');
+  expect(await screen.findByText(/you get an email when booking opens/)).toBeInTheDocument();
+  vi.useRealTimers();
+});

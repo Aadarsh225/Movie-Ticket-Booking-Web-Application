@@ -13,7 +13,7 @@ import Skeleton from '../components/ui/Skeleton.jsx';
 import { EmptyState, ErrorState } from '../components/ui/StateMessage.jsx';
 import { useUser } from '../context/user-context.js';
 import { certificates } from '../lib/certificates.js';
-import { formatLanguage, formatReleaseDate, formatRuntime } from '../lib/format.js';
+import { daysAway, formatLanguage, formatReleaseDate, formatRuntime, indianDate } from '../lib/format.js';
 import { forgetMovie, rememberMovie } from '../lib/recentMovies.js';
 import { useApi } from '../lib/useApi.js';
 
@@ -97,8 +97,10 @@ export default function MovieDetails() {
   }
   if (error) return <ErrorState page message={error.message} onRetry={reload} />;
 
+  // Plain calendar days, so they can be compared as text.
+  const isOut = movie.releaseDate <= indianDate(new Date());
   const facts = [
-    ['Released', formatReleaseDate(movie.releaseDate)],
+    [isOut ? 'Released' : 'Comes out', `${formatReleaseDate(movie.releaseDate)}${isOut ? '' : ` (${daysAway(`${movie.releaseDate}T00:00:00+05:30`)})`}`],
     ['Duration', formatRuntime(movie.runtime)],
     ['Language', <FilterLink name="language" value={movie.language}>{formatLanguage(movie.language)}</FilterLink>],
     [

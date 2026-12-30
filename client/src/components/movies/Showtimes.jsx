@@ -82,7 +82,7 @@ export default function Showtimes({ movieId }) {
       </h2>
       {loading && <Skeleton className="h-48" />}
       {error && <ErrorState message={error.message} onRetry={reload} />}
-      {data?.items.length === 0 && <p className="rounded-lg bg-midnight px-5 py-8 text-haze">No showtimes are open for booking yet. Check back soon.</p>}
+      {data?.items.length === 0 && <p className="rounded-lg bg-midnight px-5 py-8 text-haze">No showtimes are open for booking yet. Add the film to your watchlist, and you get an email when booking opens.</p>}
       {data?.items.length > 0 && <CityShowtimes shows={data.items} />}
     </section>
   );
