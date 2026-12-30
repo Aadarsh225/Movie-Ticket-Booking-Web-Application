@@ -196,3 +196,17 @@ test('a film can be rated from its ticket once the show is over, while it has a 
     expect(screen.queryByRole('link', { name: 'Rate this film' })).not.toBeInTheDocument();
   }
 });
+
+test('friends see an equal share that covers the total, and one seat has none', async () => {
+  let stored = { ...booking, total: 50000, seats: [...booking.seats, { label: 'A3', category: 'standard', price: 20000 }] };
+  mockBooking(() => stored);
+  open('/bookings/b1');
+  expect(await screen.findByText('Shared equally: ₹166.67 each')).toBeInTheDocument();
+  for (const change of [{ seats: booking.seats.slice(0, 1) }, { status: 'cancelled' }]) {
+    cleanup();
+    stored = { ...booking, ...change };
+    open('/bookings/b1');
+    await screen.findByText('₹500.50');
+    expect(screen.queryByText(/Shared equally/)).not.toBeInTheDocument();
+  }
+});

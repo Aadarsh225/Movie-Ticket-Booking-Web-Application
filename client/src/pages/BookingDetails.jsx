@@ -197,6 +197,8 @@ export default function BookingDetails() {
           <p aria-live="polite" className="mt-3 flex items-baseline justify-between border-t border-seam pt-3">
             Total <strong className="font-display text-4xl leading-none">{formatPrice(booking.total)}</strong>
           </p>
+          {/* Rounded up to a paisa, so that the shares always cover the total. */}
+          {booking.seats.length > 1 && ['pending', 'confirmed'].includes(booking.status) && <p className="mt-1 text-right text-haze">Shared equally: {formatPrice(Math.ceil(booking.total / booking.seats.length))} each</p>}
         </div>
       </article>
 
