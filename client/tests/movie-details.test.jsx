@@ -241,3 +241,19 @@ test('showtimes are narrowed by subtitles, also to those without', async () => {
   await screen.findByRole('heading', { level: 3 });
   expect(screen.queryByLabelText('Subtitles')).not.toBeInTheDocument();
 });
+
+test('the showtimes are summed up for the chosen city, without prices of sold-out shows', async () => {
+  const puri = { ...show.cinema, id: 'k2', city: 'Puri' };
+  mockMovie(movie, [
+    { ...show, id: 'a' },
+    { ...show, id: 'b', takenSeats: 100, prices: { standard: 9900, premium: 9900, recliner: 9900 } },
+    { ...show, id: 'c', cinema: puri, prices: { standard: 15050, premium: 20000, recliner: 30000 } },
+    { ...show, id: 'd', cinema: { ...puri, id: 'k3', city: 'Konark' }, takenSeats: 100 },
+  ]);
+  open('/movies/m1');
+  expect(await screen.findByText('4 showtimes at 3 cinemas, tickets from ₹150.50')).toBeInTheDocument();
+  await userEvent.selectOptions(screen.getByLabelText('City'), 'Bhubaneswar');
+  expect(screen.getByText('2 showtimes at 1 cinema, tickets from ₹200')).toBeInTheDocument();
+  await userEvent.selectOptions(screen.getByLabelText('City'), 'Konark');
+  expect(screen.getByText('1 showtime at 1 cinema, all sold out')).toBeInTheDocument();
+});

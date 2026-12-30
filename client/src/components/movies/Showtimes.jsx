@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
+import { formatPrice } from '../../lib/format.js';
 import { groupBy } from '../../lib/groupBy.js';
 import { useApi } from '../../lib/useApi.js';
 import { cityOptions, useCity } from '../../lib/useCity.js';
@@ -42,6 +43,19 @@ function CinemaShowtimes({ shows }) {
   );
 }
 
+const countOf = (number, word) => `${number} ${word}${number === 1 ? '' : 's'}`;
+
+// "12 showtimes at 3 cinemas, tickets from ₹200". Only shows that still have seats give the price.
+function Summary({ shows }) {
+  const cinemas = new Set(shows.map((show) => show.cinema.id)).size;
+  const prices = shows.filter((show) => show.takenSeats < show.seatCount).flatMap((show) => Object.values(show.prices));
+  return (
+    <p className="mb-6 text-lg">
+      {countOf(shows.length, 'showtime')} at {countOf(cinemas, 'cinema')}, {prices.length > 0 ? `tickets from ${formatPrice(Math.min(...prices))}` : 'all sold out'}
+    </p>
+  );
+}
+
 function CityShowtimes({ shows }) {
   const [city, chooseCity] = useCity();
   const [favourites] = useFavourites();
@@ -59,6 +73,7 @@ function CityShowtimes({ shows }) {
   return (
     <>
       {hasChoice && <Select label="City" value={city} onChange={(event) => chooseCity(event.target.value)} options={options} className="mb-6 max-w-xs" />}
+      {nearby.length > 0 && <Summary shows={nearby} />}
       {canNarrow && (
         <div className="mb-4">
           <Checkbox label="Only my favourite cinemas" checked={onlyFavourites} onChange={(event) => setOnlyFavourites(event.target.checked)} />
