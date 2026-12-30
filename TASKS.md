@@ -273,7 +273,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T244** Films whose last showtime is within three days. *Check: only showtimes that can be booked count.*
 - [x] **T245** Sort the reviews for staff by the lowest or oldest first. *Check: works together with the list, the search and the stars.*
 - [x] **T246** A link that opens one common question. *Check: the answer is open and in view; an unknown one changes nothing.*
-- [ ] **T247** Download the report of seats sold. *Check: names with commas are safe; a film without seats does not break it.*
+- [x] **T247** Download the report of seats sold. *Check: names with commas are safe; a film without seats does not break it.*
 - [ ] **T248** Door list that keeps itself up to date. *Check: the search and the choice stay while it renews.*
 
 ## Phase 12: Testing and security

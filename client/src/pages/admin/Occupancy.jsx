@@ -3,8 +3,11 @@ import AdminPage from '../../components/admin/AdminPage.jsx';
 import Loaded from '../../components/admin/Loaded.jsx';
 import QuickDates from '../../components/admin/QuickDates.jsx';
 import Table from '../../components/admin/Table.jsx';
+import Button from '../../components/ui/Button.jsx';
 import Input from '../../components/ui/Input.jsx';
 import { EmptyState } from '../../components/ui/StateMessage.jsx';
+import { toCsv } from '../../lib/csv.js';
+import { saveFile } from '../../lib/download.js';
 import { indianDate } from '../../lib/format.js';
 import { quickDates } from '../../lib/quick-dates.js';
 import { useApi } from '../../lib/useApi.js';
@@ -45,6 +48,20 @@ function SeatingTable({ title, column, rows, nameOf }) {
   );
 }
 
+// `what` names the button and the file.
+function DownloadButton({ what, column, rows, dates, nameOf }) {
+  function download() {
+    const sheet = rows.map((row) => [nameOf(row), row.shows, row.sold, row.seats, (share(row) * 100).toFixed(1)]);
+    saveFile(`seats-sold-${what}-${dates}.csv`, 'text/csv', toCsv([[column, 'Showtimes', 'Seats sold', 'Seats', 'Share sold (%)'], ...sheet]));
+  }
+
+  return (
+    <Button variant="secondary" className="mt-4" onClick={download}>
+      Download {what} as spreadsheet
+    </Button>
+  );
+}
+
 export default function Occupancy() {
   const [params, setParams] = useSearchParams();
   const today = new Date(indianDate(new Date())).getTime();
@@ -75,7 +92,9 @@ export default function Occupancy() {
                 <SeatingTable title="By weekday" column="Weekday" rows={days} nameOf={(row) => weekdays[row.id - 1]} />
                 <SeatingTable title="By time of day" column="Time" rows={parts} nameOf={(row) => times[row.id]} />
                 <SeatingTable title="By movie" column="Movie" rows={movies} nameOf={(row) => row.name} />
+                <DownloadButton what="films" column="Movie" rows={movies} dates={`${from}-to-${to}`} nameOf={(row) => row.name} />
                 <SeatingTable title="By cinema" column="Cinema" rows={cinemas} nameOf={(row) => `${row.name}, ${row.city}`} />
+                <DownloadButton what="cinemas" column="Cinema" rows={cinemas} dates={`${from}-to-${to}`} nameOf={(row) => `${row.name}, ${row.city}`} />
               </>
             )
           }
