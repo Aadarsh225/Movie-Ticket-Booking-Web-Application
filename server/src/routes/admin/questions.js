@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { validate } from '../../middleware/validate.js';
-import { createQuestion, removeQuestion, updateQuestion } from '../../services/questions.js';
+import { createQuestion, orderQuestions, removeQuestion, updateQuestion } from '../../services/questions.js';
 import { idParams } from '../movies.js';
 import { patchOf } from './schemas.js';
 
@@ -13,6 +13,11 @@ export function adminQuestionsRouter({ db }) {
 
   router.post('/', validate({ body }), async (req, res) => {
     res.status(201).json(await createQuestion(db, req.valid.body));
+  });
+
+  // Every question, in the wanted order.
+  router.put('/order', validate({ body: z.strictObject({ ids: z.array(z.uuid()).max(500) }) }), async (req, res) => {
+    res.json({ items: await orderQuestions(db, req.valid.body.ids) });
   });
 
   router.patch('/:id', validate({ params: idParams, body: patchOf(body) }), async (req, res) => {

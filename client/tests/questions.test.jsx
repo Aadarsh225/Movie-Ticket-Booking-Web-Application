@@ -83,3 +83,27 @@ test('a visitor searches questions and answers by all words', async () => {
   await userEvent.clear(field);
   expect(screen.getByText('Can I bring food?')).toBeInTheDocument();
 });
+
+test('staff move a question, and the button keeps the focus', async () => {
+  clerk.state.signedIn = true;
+  const all = ['One', 'Two', 'Three'].map((question, index) => ({ id: `q${index + 1}`, question, answer: 'Yes' }));
+  mockAdminApi(() => ({ items: all }));
+  const put = vi.spyOn(api, 'put').mockRejectedValueOnce(httpError(409, 'QUESTIONS_CHANGED', 'Load the page again.'));
+  open('/admin/questions');
+  const shown = () => screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent);
+  await userEvent.click(await screen.findByRole('button', { name: 'Move up: Three' }));
+  expect(await screen.findByText('Load the page again.')).toBeInTheDocument();
+  expect(shown()).toEqual(['One', 'Two', 'Three']);
+  put.mockImplementation(async (url, { ids }) => ({ data: { items: ids.map((id) => all.find((item) => item.id === id)) } }));
+  await userEvent.click(screen.getByRole('button', { name: 'Move up: Three' }));
+  expect(await screen.findByText('The question is now number 2 of 3.')).toBeInTheDocument();
+  expect(put).toHaveBeenLastCalledWith('/admin/questions/order', { ids: ['q1', 'q3', 'q2'] });
+  expect(shown()).toEqual(['One', 'Three', 'Two']);
+  expect(screen.getByRole('button', { name: 'Move up: Three' })).toHaveFocus();
+  await userEvent.click(screen.getByRole('button', { name: 'Move down: One' }));
+  await vi.waitFor(() => expect(shown()).toEqual(['Three', 'One', 'Two']));
+  // The first one cannot go up.
+  await userEvent.click(screen.getByRole('button', { name: 'Move up: Three' }));
+  expect(put).toHaveBeenCalledTimes(3);
+  expect(screen.getByRole('button', { name: 'Move up: Three' })).toHaveAttribute('aria-disabled', 'true');
+});

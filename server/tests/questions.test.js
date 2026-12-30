@@ -42,3 +42,22 @@ test('customers cannot change them, and empty or unknown ones are refused', asyn
   for (const [method, values] of [['patch', { answer: 'No' }], ['delete']]) await send(method, '/questions/00000000-0000-4000-8000-000000000000', values).expect(404);
   expect(await visible()).toHaveLength(1);
 });
+
+test('staff choose the order, and a new question comes last', async () => {
+  const ids = [];
+  for (const question of ['One', 'Two', 'Three']) ids.push((await send('post', '/questions', { ...parking, question }).expect(201)).body.id);
+  const [one, two, three] = ids;
+  const order = (list) => send('put', '/questions/order', { ids: list });
+  const shown = async () => (await visible()).map((item) => item.question);
+  expect((await order([three, one, two]).expect(200)).body.items.map((item) => item.question)).toEqual(['Three', 'One', 'Two']);
+  await send('patch', `/questions/${three}`, { answer: 'Changed' }).expect(200);
+  await send('post', '/questions', { ...parking, question: 'Four' }).expect(201);
+  expect(await shown()).toEqual(['Three', 'One', 'Two', 'Four']);
+  // Someone else added the fourth one, so this list is out of date; a list with one twice is no order.
+  expect((await order([one, two, three]).expect(409)).body.error.code).toBe('QUESTIONS_CHANGED');
+  await order([one, two, three, three]).expect(409);
+  await order(['x']).expect(400);
+  await request(app).put('/api/admin/questions/order').set(as('asha')).send({ ids }).expect(403);
+  expect(await shown()).toEqual(['Three', 'One', 'Two', 'Four']);
+  expect((await send('get', '/activity')).body.items.map(({ action, subject }) => [action, subject])).toContainEqual(['Changed the order of the common questions', null]);
+});

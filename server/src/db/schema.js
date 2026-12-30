@@ -497,5 +497,7 @@ export const questions = pgTable('questions', {
   id: id(),
   question: text().notNull(),
   answer: text().notNull(),
+  // Lowest first. Equal ones keep the order in which they were written.
+  position: integer().notNull().default(0),
   ...timestamps,
 });

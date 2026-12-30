@@ -6,7 +6,7 @@ import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import Input from '../../components/ui/Input.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import { useToast } from '../../context/toast-context.js';
-import { api, fieldError } from '../../lib/api.js';
+import { api, describeError, fieldError } from '../../lib/api.js';
 import { useApi } from '../../lib/useApi.js';
 import { useSubmit } from '../../lib/useSubmit.js';
 
@@ -35,6 +35,59 @@ function QuestionForm({ item, onSaved }) {
   );
 }
 
+// Shows the answer of the server after a move, instead of loading the page again, so the button keeps the focus.
+function QuestionList({ loaded, onEdit, onDelete }) {
+  const [items, setItems] = useState(loaded);
+  const { busy, submit } = useSubmit();
+  const notify = useToast();
+
+  async function move(from, to) {
+    // The buttons are never really disabled, because that would take the focus away.
+    if (busy || !items[to]) return;
+    const ids = items.map((item) => item.id);
+    ids.splice(to, 0, ...ids.splice(from, 1));
+    const saved = await submit(async () => {
+      try {
+        return await api.put('/admin/questions/order', { ids });
+      } catch (failure) {
+        notify(describeError(failure).message, 'error');
+        throw failure;
+      }
+    });
+    if (!saved) return;
+    setItems(saved.items);
+    notify(`The question is now number ${to + 1} of ${saved.items.length}.`);
+  }
+
+  return (
+    <ul className="space-y-4">
+      {items.map((item, index) => (
+        <li key={item.id} className="rounded-xl bg-midnight p-5">
+          <h2 className="text-2xl break-words">{item.question}</h2>
+          <p className="mt-2 break-words whitespace-pre-line">{item.answer}</p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <Button variant="secondary" aria-label={`Edit: ${item.question}`} onClick={() => onEdit(item)}>
+              Edit
+            </Button>
+            {items.length > 1 &&
+              [
+                ['Move up', index - 1],
+                ['Move down', index + 1],
+              ].map(([label, to]) => (
+                <Button key={label} variant="secondary" aria-label={`${label}: ${item.question}`} aria-disabled={!items[to]} className="aria-disabled:cursor-not-allowed aria-disabled:opacity-55" onClick={() => move(index, to)}>
+                  {label}
+                </Button>
+              ))}
+            <Button variant="quiet" aria-label={`Delete: ${item.question}`} onClick={() => onDelete(item)}>
+              Delete
+            </Button>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export default function Questions() {
   const questions = useApi('/questions');
   const notify = useToast();
@@ -56,22 +109,7 @@ export default function Questions() {
           items.length === 0 ? (
             <p className="text-haze">There are no common questions yet.</p>
           ) : (
-            <ul className="space-y-4">
-              {items.map((item) => (
-                <li key={item.id} className="rounded-xl bg-midnight p-5">
-                  <h2 className="text-2xl break-words">{item.question}</h2>
-                  <p className="mt-2 break-words whitespace-pre-line">{item.answer}</p>
-                  <div className="mt-4 flex gap-3">
-                    <Button variant="secondary" aria-label={`Edit: ${item.question}`} onClick={() => setChosen(item)}>
-                      Edit
-                    </Button>
-                    <Button variant="quiet" aria-label={`Delete: ${item.question}`} onClick={() => setDeleting(item)}>
-                      Delete
-                    </Button>
-                  </div>
-                </li>
-              ))}
-            </ul>
+            <QuestionList loaded={items} onEdit={setChosen} onDelete={setDeleting} />
           )
         }
       </Loaded>
