@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { formatLanguage, formatPrice, timeOfDay } from '../../lib/format.js';
+import Button from '../ui/Button.jsx';
 import Select from '../ui/Select.jsx';
 
 const times = { morning: 'Morning, before 12', afternoon: 'Afternoon, 12 to 5', evening: 'Evening, 5 to 9', night: 'Night, after 9' };
@@ -23,6 +24,7 @@ const cheapest = (show) => Math.min(...Object.values(show.prices));
 // `children` renders those that are left.
 export default function ShowtimeFilters({ shows, children }) {
   const [chosen, setChosen] = useState({});
+  const area = useRef(null);
   const choices = fields.map((field) => {
     const values = [...new Set(shows.map(field.read))].sort(field.compare);
     // A choice from another city does not count when it is not possible here.
@@ -35,9 +37,15 @@ export default function ShowtimeFilters({ shows, children }) {
   const limit = limits.find((price) => String(price) === chosen.price);
   const matching = shows.filter((show) => freeSeats(show) >= needed && (!limit || cheapest(show) <= limit) && choices.every(({ read, value }) => !value || read(show) === value));
 
+  function clear() {
+    setChosen({});
+    // The button goes, so the focus needs another place.
+    area.current.querySelector('select').focus();
+  }
+
   return (
     <>
-      <div className="flex flex-wrap gap-x-4">
+      <div ref={area} className="flex flex-wrap items-end gap-x-4">
         {choices
           .filter(({ values }) => values.length > 1)
           .map(({ name, label, any, format, values, value }) => (
@@ -52,6 +60,11 @@ export default function ShowtimeFilters({ shows, children }) {
             options={[['', 'Any price'], ...limits.map((price) => [String(price), `${formatPrice(price)} or less`])]}
             className="mb-6 w-full max-w-xs sm:w-56"
           />
+        )}
+        {(needed > 0 || limit || choices.some(({ value }) => value)) && (
+          <Button variant="secondary" className="mb-6" onClick={clear}>
+            Clear these choices
+          </Button>
         )}
       </div>
       <div aria-live="polite">{matching.length === 0 && <p className="rounded-lg bg-midnight px-5 py-8 text-haze">No showtime matches all of these choices. Change one of them.</p>}</div>

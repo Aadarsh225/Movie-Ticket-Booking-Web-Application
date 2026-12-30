@@ -286,3 +286,20 @@ test('the last showtime in the chosen city is named, unless there is only one', 
   expect(screen.queryByText(/^The last one so far/)).not.toBeInTheDocument();
   localStorage.clear();
 });
+
+test('every choice for the showtimes is cleared at once, and only offered when there is one', async () => {
+  mockMovie(movie, [show, { ...show, id: 'b', format: '2D', language: 'en' }, { ...show, id: 'c', takenSeats: 97 }]);
+  localStorage.clear();
+  open('/movies/m1');
+  const format = await screen.findByLabelText('Format');
+  expect(screen.queryByRole('button', { name: 'Clear these choices' })).not.toBeInTheDocument();
+  await userEvent.selectOptions(format, '3D');
+  await userEvent.selectOptions(screen.getByLabelText('Language'), 'English');
+  await userEvent.selectOptions(screen.getByLabelText('Free seats'), 'At least 4');
+  expect(screen.getByText(/^No showtime matches all of these choices/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Clear these choices' }));
+  expect(screen.getAllByRole('link', { name: /from ₹/ })).toHaveLength(3);
+  for (const label of ['Format', 'Language', 'Free seats']) expect(screen.getByLabelText(label)).toHaveValue('');
+  expect(screen.queryByRole('button', { name: 'Clear these choices' })).not.toBeInTheDocument();
+  expect(document.activeElement).toBe(screen.getByLabelText('Language'));
+});
