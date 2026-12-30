@@ -123,3 +123,11 @@ test('the page of a customer lists the reviews they wrote', async () => {
   expect(screen.getByRole('img', { name: '2 out of 5 stars' })).toBeInTheDocument();
   expect(screen.getByText('The latest 1 of 14 reviews.')).toBeInTheDocument();
 });
+
+test('the list can begin with the newest users', async () => {
+  const get = mockAdminApi(() => page([ravi]));
+  open('/admin/users?q=ravi');
+  await userEvent.selectOptions(await screen.findByLabelText('Sort by'), 'Newest first');
+  await screen.findByRole('row', { name: /^Ravi/ });
+  expect(get.mock.lastCall[0]).toBe('/admin/users?q=ravi&sort=newest&page=1');
+});

@@ -12,6 +12,8 @@ export async function listUsers(db, { q, group, sort, page, limit }) {
   // Refunded bookings are not confirmed, so they do not count.
   const paid = db.select({ userId: bookings.userId, amount: sum(bookings.total).as('amount') }).from(bookings).where(eq(bookings.status, 'confirmed')).groupBy(bookings.userId).as('paid');
   const spent = sql`coalesce(${paid.amount}, 0)`.mapWith(Number);
+  // Otherwise administrators come first.
+  const orders = { spent: [desc(spent)], newest: [] };
   const where = and(
     q ? or(ilike(users.name, containsPattern(q)), ilike(users.email, containsPattern(q))) : undefined,
     group === 'admins' ? eq(users.role, 'admin') : undefined,
@@ -23,8 +25,7 @@ export async function listUsers(db, { q, group, sort, page, limit }) {
       .from(users)
       .leftJoin(paid, eq(paid.userId, users.id))
       .where(where)
-      // Otherwise administrators come first.
-      .orderBy(sort === 'spent' ? desc(spent) : desc(users.role), desc(users.createdAt), users.id)
+      .orderBy(...(orders[sort] ?? [desc(users.role)]), desc(users.createdAt), users.id)
       .limit(limit)
       .offset((page - 1) * limit),
     db.select({ total: count() }).from(users).where(where),

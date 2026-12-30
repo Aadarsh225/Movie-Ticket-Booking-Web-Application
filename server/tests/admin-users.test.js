@@ -177,3 +177,11 @@ test('the page of a customer has only the reviews they wrote, the latest first',
   expect(body.reviews.total).toBe(2);
   expect(body.reviews.items.map(({ movie, rating, text }) => [movie.title, rating, text])).toEqual([['Paper Moons', 5, ''], ['Night Train', 2, 'Too loud']]);
 });
+
+test('the newest users can come first, whatever their role', async () => {
+  await make.user({ name: 'Old', createdAt: new Date('2026-01-05T10:00:00Z') });
+  await make.user({ name: 'Ravi', createdAt: new Date(Date.now() + 60_000) });
+  const names = async (query) => (await send('get', `/users?${query}`).expect(200)).body.items.map(({ name }) => name);
+  expect(await names('sort=newest')).toEqual(['Ravi', 'Boss', 'Old']);
+  expect(await names('')).toEqual(['Boss', 'Ravi', 'Old']);
+});

@@ -237,7 +237,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T208** Cancel a whole day at one cinema. *Check: everyone is refunded; other days, cinemas and started shows stay.*
 - [x] **T209** What each person owes when a booking is shared. *Check: the shares cover the total; one seat alone has no share.*
 - [x] **T210** Reviews by their number of stars, for staff. *Check: works together with the list and the search.*
-- [ ] **T211** Newest users first. *Check: administrators are no longer put first.*
+- [x] **T211** Newest users first. *Check: administrators are no longer put first.*
 - [ ] **T212** How many days until the next film. *Check: counted in the days of the cinema.*
 - [ ] **T213** Copy a showtime to another time. *Check: everything is filled in; a hidden film or closed screen must be chosen again.*
 

@@ -6,7 +6,7 @@ import { getUser, listUsers, setBlocked, setRole } from '../../services/admin/us
 import { idParams } from '../movies.js';
 import { pageQuery } from './schemas.js';
 
-const listQuery = z.strictObject({ q: z.string().trim().max(100).optional(), group: z.enum(['admins', 'blocked']).optional(), sort: z.enum(['spent']).optional(), ...pageQuery });
+const listQuery = z.strictObject({ q: z.string().trim().max(100).optional(), group: z.enum(['admins', 'blocked']).optional(), sort: z.enum(['spent', 'newest']).optional(), ...pageQuery });
 
 export function adminUsersRouter({ db }) {
   const router = Router();

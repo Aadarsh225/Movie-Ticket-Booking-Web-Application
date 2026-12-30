@@ -23,6 +23,7 @@ const groups = [
 
 const sorts = [
   ['', 'Administrators first'],
+  ['newest', 'Newest first'],
   ['spent', 'Most spent first'],
 ];
 
