@@ -10,6 +10,7 @@ import { describeChange } from '../../lib/compare.js';
 import { toCsv } from '../../lib/csv.js';
 import { saveFile } from '../../lib/download.js';
 import { formatPrice, formatReleaseDate, indianDate } from '../../lib/format.js';
+import { groupBy } from '../../lib/groupBy.js';
 import { quickDates } from '../../lib/quick-dates.js';
 import { useApi } from '../../lib/useApi.js';
 
@@ -60,6 +61,16 @@ function BestDay({ days }) {
   );
 }
 
+const weekday = new Intl.DateTimeFormat('en-IN', { weekday: 'long', timeZone: 'UTC' });
+
+// The days of each weekday added up, from Monday to Sunday.
+function weekdaysOf(days) {
+  const sum = (group, field) => group.reduce((total, day) => total + day[field], 0);
+  return [...groupBy(days, (day) => (new Date(day.date).getUTCDay() + 6) % 7)]
+    .sort(([a], [b]) => a - b)
+    .map(([id, group]) => ({ id, name: weekday.format(new Date(group[0].date)), bookings: sum(group, 'bookings'), tickets: sum(group, 'tickets'), revenue: sum(group, 'revenue') }));
+}
+
 const DAY = 24 * 60 * 60 * 1000;
 
 function daysBefore(from, to) {
@@ -104,6 +115,7 @@ export default function Revenue() {
                 <DownloadButton what="films" column="Movie" rows={movies} dates={dates} nameOf={(row) => row.name} />
                 <SalesTable title="By cinema" column="Cinema" rows={cinemas} total={total.revenue} nameOf={(row) => `${row.name}, ${row.city}`} />
                 <DownloadButton what="cinemas" column="Cinema" rows={cinemas} dates={dates} nameOf={(row) => `${row.name}, ${row.city}`} />
+                {days.length > 1 && <SalesTable title="By weekday" column="Weekday" rows={weekdaysOf(days)} total={total.revenue} nameOf={(row) => row.name} />}
                 <SalesTable title="By day" column="Day" rows={days} total={total.revenue} nameOf={(row) => formatReleaseDate(row.date)} />
                 <DownloadButton what="days" column="Day" rows={days} dates={dates} nameOf={(row) => row.date} />
               </>

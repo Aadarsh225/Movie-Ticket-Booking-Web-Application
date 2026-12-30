@@ -116,3 +116,22 @@ test('the best day is named when there are several, and of equal ones the latest
   await screen.findByRole('region', { name: 'By day' });
   expect(screen.queryByText(/^Best day/)).not.toBeInTheDocument();
 });
+
+test('the days of each weekday are added up, from Monday to Sunday', async () => {
+  const day = (date, revenue) => ({ date, bookings: 1, tickets: 2, revenue });
+  // Two Tuesdays, a Sunday and a Monday.
+  let days = [day('2026-03-10', 30000), day('2026-03-09', 10000), day('2026-03-08', 20000), day('2026-03-03', 20050)];
+  mockAdminApi(() => ({ ...report, days, total: { ...sales, revenue: 80050 } }));
+  open('/admin/revenue');
+  const rows = within(await screen.findByRole('region', { name: 'By weekday' })).getAllByRole('row').slice(1);
+  expect(rows.map((row) => within(row).getAllByRole('cell').map((cell) => cell.textContent))).toEqual([
+    ['Monday', '1', '2', '₹100', '12.5%'],
+    ['Tuesday', '2', '4', '₹500.50', '62.5%'],
+    ['Sunday', '1', '2', '₹200', '25%'],
+  ]);
+  cleanup();
+  days = [day('2026-03-10', 30000)];
+  open('/admin/revenue');
+  await screen.findByRole('region', { name: 'By day' });
+  expect(screen.queryByRole('region', { name: 'By weekday' })).not.toBeInTheDocument();
+});
