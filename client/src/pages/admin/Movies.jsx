@@ -76,7 +76,7 @@ export default function Movies() {
             <p className="text-haze">{values.q || values.state ? 'No movie matches this search.' : 'There are no movies yet. Add the first one.'}</p>
           ) : (
             <>
-              <Table label="Movies" columns={['Title', 'Release date', 'State', 'Showtimes to come', 'On watchlists', 'Customer reviews', 'Change']}>
+              <Table label="Movies" columns={['Title', 'Release date', 'State', 'On watchlists', 'Customer reviews', 'Change']}>
                 {items.map((movie) => (
                   <tr key={movie.id}>
                     <td>
@@ -87,7 +87,6 @@ export default function Movies() {
                     </td>
                     <td className="whitespace-nowrap">{formatReleaseDate(movie.releaseDate)}</td>
                     <td className={movie.isActive ? '' : 'text-haze'}>{stateOf(movie)}</td>
-                    <td>{movie.upcomingShows}</td>
                     <td>{movie.savedBy}</td>
                     <td className="whitespace-nowrap">
                       {movie.reviewCount > 0 ? (
@@ -101,8 +100,8 @@ export default function Movies() {
                     </td>
                     <td>
                       <div className="flex gap-2">
-                        <Button variant="secondary" to={`/admin/shows?movieId=${movie.id}`} aria-label={`Showtimes of ${movie.title}`}>
-                          Showtimes
+                        <Button variant="secondary" to={`/admin/shows?movieId=${movie.id}`} aria-label={`Showtimes (${movie.upcomingShows}) of ${movie.title}`}>
+                          Showtimes ({movie.upcomingShows})
                         </Button>
                         <Button variant="secondary" aria-label={`Delete ${movie.title}`} onClick={() => setChosen(movie)}>
                           Delete

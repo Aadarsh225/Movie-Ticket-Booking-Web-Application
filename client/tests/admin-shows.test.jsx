@@ -136,7 +136,7 @@ test('the sold seats lead to the bookings of that showtime', async () => {
 test('the showtimes of one film are named, keep the other filters and lead back to all', async () => {
   const get = mockAdminApi((url) => (url.pathname === '/admin/movies/m1' ? movie : answer(url)));
   const router = open('/admin/movies');
-  await userEvent.click(await screen.findByRole('link', { name: 'Showtimes of Night Train' }));
+  await userEvent.click(await screen.findByRole('link', { name: /^Showtimes .* of Night Train$/ }));
   expect((await screen.findByText('Night Train', { selector: 'strong' })).parentElement).toHaveTextContent('Only showtimes of Night Train');
   fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2027-01-10' } });
   await screen.findByRole('region', { name: 'Showtimes' });

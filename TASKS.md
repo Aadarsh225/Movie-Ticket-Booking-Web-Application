@@ -296,6 +296,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T267** Films with the fewest showtimes first, for staff. *Check: hidden films come last.*
 - [x] **T268** When the customer last saw a film, on its page. *Check: only paid shows that have begun count.*
 - [x] **T269** How long customers wait for an answer on average, for staff. *Check: only answers of the last 30 days count.*
+- [x] **T270** The list of films for staff fits on a laptop again, with the number of showtimes on their button. *Check: nothing is cut off at 1280 pixels.*
 
 ## Phase 12: Testing and security
 - [x] **T52** Full customer and admin journeys in a browser. *Check: findings fixed and rerun.*
