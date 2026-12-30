@@ -32,7 +32,7 @@ const mine = async (clerkId) => (await request(app).get(`/api/movies/${movie.id}
 
 test('someone who has seen the film can review it, change the review and delete it', async () => {
   await viewer('asha');
-  expect(await mine('asha')).toEqual({ review: null, canReview: true, voted: [] });
+  expect(await mine('asha')).toEqual({ review: null, canReview: true, lastSeen: expect.any(String), voted: [] });
   await review('asha', { rating: 4, text: ' Lovely <b>film</b> ' }).expect(200);
   await review('asha', { rating: 5, text: 'Even better the second time' }).expect(200);
   const { items, total, average } = await list();
@@ -306,4 +306,22 @@ test('staff sort reviews by the fewest stars or the oldest, within any list', as
   expect(await seen('show=all&sort=lowest&q=By%20a')).toEqual(['By asha']);
   expect(await seen('sort=lowest')).toEqual([]);
   await send('get', '/reviews?sort=highest').expect(400);
+});
+
+test('a customer sees when they last saw a film, from paid shows that have begun', async () => {
+  const user = await make.user({ clerkId: 'meera', name: 'Meera', email: 'meera@example.com' });
+  const film = await make.movie({ title: 'Seen twice' });
+  const hall = await make.screen(await make.cinema({ name: 'Other' }));
+  const visit = async (hours, status) => {
+    const show = await make.show(film, hall, inHours(hours));
+    await make.booking(user, show, { reference: `H${hours}`, status, ...(status === 'confirmed' && { confirmedAt: new Date() }) });
+    return show.startsAt.toISOString();
+  };
+  const last = async () => (await request(app).get(`/api/movies/${film.id}/review`).set(as('meera')).expect(200)).body;
+  await visit(-5, 'cancelled');
+  await visit(5, 'confirmed');
+  expect(await last()).toMatchObject({ canReview: false, lastSeen: null });
+  await visit(-50, 'confirmed');
+  const latest = await visit(-20, 'confirmed');
+  expect(await last()).toMatchObject({ canReview: true, lastSeen: latest });
 });

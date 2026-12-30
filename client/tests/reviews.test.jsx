@@ -294,3 +294,9 @@ test('a long review stays short until it is opened, and a short one has no butto
   expect(button).toHaveAttribute('aria-expanded', 'true');
   expect(text).not.toHaveClass('line-clamp-4');
 });
+
+test('the page says when the customer last saw the film', async () => {
+  setUp({ role: 'user', own: { lastSeen: '2026-12-11T19:00:00Z' } });
+  // Past midnight in India.
+  expect(await screen.findByText('You last saw this film on 12 December 2026.')).toBeInTheDocument();
+});

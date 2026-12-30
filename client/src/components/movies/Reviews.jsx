@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router';
 import { useToast } from '../../context/toast-context.js';
 import { useUser } from '../../context/user-context.js';
 import { api } from '../../lib/api.js';
+import { formatReleaseDate, indianDate } from '../../lib/format.js';
 import { useApi } from '../../lib/useApi.js';
 import { useSubmit } from '../../lib/useSubmit.js';
 import Button from '../ui/Button.jsx';
@@ -118,7 +119,12 @@ function OwnReview({ movieId, onLoaded, onChanged }) {
     reload();
     onChanged(message);
   }
-  return <ReviewForm movieId={movieId} review={data.review} onChanged={finish} />;
+  return (
+    <>
+      {data.lastSeen && <p className="mt-3">You last saw this film on {formatReleaseDate(indianDate(data.lastSeen))}.</p>}
+      <ReviewForm movieId={movieId} review={data.review} onChanged={finish} />
+    </>
+  );
 }
 
 export default function Reviews({ movieId }) {

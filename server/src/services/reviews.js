@@ -1,4 +1,4 @@
-import { and, asc, count, countDistinct, desc, eq, gt, ilike, isNull, lte, ne, or, sql } from 'drizzle-orm';
+import { and, asc, count, countDistinct, desc, eq, gt, ilike, isNull, lte, max, ne, or, sql } from 'drizzle-orm';
 import { FOREIGN_KEY_VIOLATIONS, refuse } from '../db/errors.js';
 import { bookings, movies, reviewReports, reviews, reviewVotes, shows, users } from '../db/schema.js';
 import { HttpError } from '../errors.js';
@@ -35,37 +35,36 @@ export async function listReviews(db, movieId, { page, sort, rating: chosen }) {
   return { items, page, pages: Math.ceil((chosen ? stars[chosen - 1] : total) / PER_PAGE), total, average, stars };
 }
 
-// Someone has seen a film once a show they paid for has begun.
-async function hasSeen(db, user, movieId) {
+// Someone has seen a film once a show they paid for has begun. The start of the latest such show, or null.
+async function lastSeen(db, user, movieId) {
   const [seen] = await db
-    .select({ id: bookings.id })
+    .select({ at: max(shows.startsAt) })
     .from(bookings)
     .innerJoin(shows, eq(shows.id, bookings.showId))
-    .where(and(eq(bookings.userId, user.id), eq(shows.movieId, movieId), eq(bookings.status, 'confirmed'), lte(shows.startsAt, new Date())))
-    .limit(1);
-  return Boolean(seen);
+    .where(and(eq(bookings.userId, user.id), eq(shows.movieId, movieId), eq(bookings.status, 'confirmed'), lte(shows.startsAt, new Date())));
+  return seen.at;
 }
 
 const own = (user, movieId) => and(eq(reviews.userId, user.id), eq(reviews.movieId, movieId));
 
 // What the list of reviews, which is the same for everyone, cannot tell this customer. `voted` has the ids of the reviews they found helpful.
 export async function ownReview(db, user, movieId) {
-  const [review, canReview, votes] = await Promise.all([
+  const [review, seenAt, votes] = await Promise.all([
     db.query.reviews.findFirst({ where: own(user, movieId), columns: { id: true, rating: true, text: true, spoiler: true } }),
-    hasSeen(db, user, movieId),
+    lastSeen(db, user, movieId),
     db
       .select({ id: reviewVotes.reviewId })
       .from(reviewVotes)
       .innerJoin(reviews, eq(reviews.id, reviewVotes.reviewId))
       .where(and(eq(reviewVotes.userId, user.id), eq(reviews.movieId, movieId))),
   ]);
-  return { review: review ?? null, canReview, voted: votes.map(({ id }) => id) };
+  return { review: review ?? null, canReview: Boolean(seenAt), lastSeen: seenAt, voted: votes.map(({ id }) => id) };
 }
 
 export async function saveReview(db, user, movieId, { rating, text, spoiler }) {
   const movie = await db.query.movies.findFirst({ where: and(eq(movies.id, movieId), eq(movies.isActive, true)), columns: { id: true } });
   if (!movie) throw new HttpError(404, 'MOVIE_NOT_FOUND', 'This movie is not available.');
-  if (!(await hasSeen(db, user, movieId))) throw new HttpError(403, 'NOT_SEEN', 'You can review a film after watching it with a ticket from this site.');
+  if (!(await lastSeen(db, user, movieId))) throw new HttpError(403, 'NOT_SEEN', 'You can review a film after watching it with a ticket from this site.');
   // A reply answers the words it was written for, so it goes when they change.
   const reply = sql`case when ${reviews.text} = excluded.text then ${reviews.reply} end`;
   await db
