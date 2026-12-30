@@ -86,7 +86,7 @@ test('showtimes are grouped by Indian day and cinema, and lead to their seats', 
   expect(await within(section).findByRole('button', { name: 'Sun, 10 Jan' })).toHaveAttribute('aria-pressed', 'true');
   expect(links()).toEqual(['/shows/evening']);
 
-  await userEvent.click(within(section).getByRole('button', { name: 'Mon, 11 Jan' }));
+  await userEvent.click(within(section).getByRole('button', { name: /^Mon, 11 Jan/ }));
   expect(links()).toEqual(['/shows/midnight', '/shows/elsewhere']);
   expect(within(section).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual(['Regal', 'Lighthouse']);
   expect(within(section).getByRole('link', { name: /12:15\sam.*Screen 1, 3D, Hindi, English subtitles, from ₹200/i })).toBeInTheDocument();

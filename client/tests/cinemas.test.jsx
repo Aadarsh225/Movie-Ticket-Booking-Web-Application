@@ -42,7 +42,7 @@ test('a cinema shows its films day by day', async () => {
   const films = () => screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent);
   const times = () => screen.getAllByRole('link', { name: /from ₹200/ }).map((link) => link.getAttribute('href'));
   expect([films(), times()]).toEqual([['Night Train'], ['/shows/s1', '/shows/s2']]);
-  await userEvent.click(screen.getByRole('button', { name: 'Mon, 11 Jan' }));
+  await userEvent.click(screen.getByRole('button', { name: /^Mon, 11 Jan/ }));
   expect([films(), times()]).toEqual([['Paper Moons'], ['/shows/s3']]);
   expect(screen.getByRole('link', { name: 'Paper Moons' })).toHaveAttribute('href', '/movies/m2');
   expect(within(screen.getByRole('list', { name: 'Facilities' })).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Parking', 'Wheelchair access']);
@@ -207,7 +207,7 @@ test('a film is found among those of a cinema, also when it is not on today', as
   const field = await screen.findByLabelText('Film');
   await userEvent.type(field, ' MOON');
   expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual(['Paper Moons']);
-  expect(screen.getByRole('button', { name: 'Mon, 11 Jan' })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByRole('button', { name: /^Mon, 11 Jan/ })).toHaveAttribute('aria-pressed', 'true');
   await userEvent.type(field, 'x');
   expect(screen.getByText('No film showing here has this in its title.')).toBeInTheDocument();
   await userEvent.clear(field);
