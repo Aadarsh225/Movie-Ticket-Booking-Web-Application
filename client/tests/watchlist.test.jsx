@@ -90,3 +90,11 @@ test('a film is removed on the watchlist page, and an emptied page leads to the 
   expect(router.state.location.search).toBe('?page=1');
   expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
 });
+
+test('saved films show their next showtime, or that there is none', async () => {
+  clerk.state.signedIn = true;
+  answers({}, [{ ...movie, nextShowAt: '2027-01-10T13:00:00Z' }, { ...movie, id: 'm2', title: 'Salt Road', nextShowAt: null }]);
+  open('/watchlist');
+  expect(await screen.findByText('Next show Sun, 10 Jan, 6:30 pm')).toBeInTheDocument();
+  expect(screen.getAllByText('No showtimes now')).toHaveLength(1);
+});

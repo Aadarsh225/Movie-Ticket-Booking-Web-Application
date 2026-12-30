@@ -74,3 +74,19 @@ test('the list can be sorted by rating or title, also with only films that can b
   expect(await sorted('?sort=title&bookable=true')).toEqual(['Alibi', 'Moons']);
   await call('get', '?sort=popular').expect(400);
 });
+
+test('each film says when its next show starts that can still be booked', async () => {
+  const screen = await make.screen(await make.cinema());
+  const closed = await make.screen(await make.cinema({ isActive: false }));
+  const train = await make.movie({ title: 'Train' });
+  const other = await make.movie({ title: 'Other' });
+  await make.show(train, screen, inHours(-1));
+  await make.show(train, screen, inHours(4), { cancelledAt: new Date() });
+  await make.show(train, closed, inHours(5));
+  await make.show(train, screen, inHours(20));
+  const next = await make.show(train, screen, inHours(10));
+  await make.show(other, closed, inHours(15));
+  for (const { id } of [train, other]) await call('put', `/${id}`).expect(200);
+  const { body } = await call('get').expect(200);
+  expect(body.items.map((movie) => [movie.title, movie.nextShowAt])).toEqual([['Other', null], ['Train', next.startsAt.toISOString()]]);
+});

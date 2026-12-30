@@ -1,4 +1,4 @@
-import { and, arrayContains, arrayOverlaps, asc, count, desc, eq, exists, gt, gte, ilike, inArray, isNull, lt, lte, ne, or, sql } from 'drizzle-orm';
+import { and, arrayContains, arrayOverlaps, asc, count, desc, eq, exists, gt, gte, ilike, inArray, isNull, lt, lte, min, ne, or, sql } from 'drizzle-orm';
 import { bookings, bookingSeats, cinemas, movies, screens, shows } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import { indianDate, indianDayRange } from '../time.js';
@@ -38,6 +38,17 @@ export const suitableFor = {
 export const lengths = { 90: lte(movies.runtime, 90), 120: lte(movies.runtime, 120), long: gt(movies.runtime, 120) };
 
 // With a date, only shows that begin on that Indian day count; with a city, only those in its cinemas; with a format, only those shown in it.
+const canBeBooked = () => and(eq(shows.movieId, movies.id), gt(shows.startsAt, new Date()), isNull(shows.cancelledAt), eq(screens.isActive, true), eq(cinemas.isActive, true));
+
+// For use in a query about movies.
+export const nextShowAt = (db) =>
+  sql`${db
+    .select({ at: min(shows.startsAt) })
+    .from(shows)
+    .innerJoin(screens, eq(screens.id, shows.screenId))
+    .innerJoin(cinemas, eq(cinemas.id, screens.cinemaId))
+    .where(canBeBooked())}`.mapWith(shows.startsAt);
+
 export function hasUpcomingShow(db, date, city, format) {
   const day = date && indianDayRange(date);
   return exists(
@@ -46,7 +57,7 @@ export function hasUpcomingShow(db, date, city, format) {
       .from(shows)
       .innerJoin(screens, eq(screens.id, shows.screenId))
       .innerJoin(cinemas, eq(cinemas.id, screens.cinemaId))
-      .where(and(eq(shows.movieId, movies.id), gt(shows.startsAt, new Date()), isNull(shows.cancelledAt), eq(screens.isActive, true), eq(cinemas.isActive, true), day && gte(shows.startsAt, day.start), day && lt(shows.startsAt, day.end), city ? eq(cinemas.city, city) : undefined, format && eq(shows.format, format))),
+      .where(and(canBeBooked(), day && gte(shows.startsAt, day.start), day && lt(shows.startsAt, day.end), city ? eq(cinemas.city, city) : undefined, format && eq(shows.format, format))),
   );
 }
 

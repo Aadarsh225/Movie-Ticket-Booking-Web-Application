@@ -7,6 +7,7 @@ import Select from '../components/ui/Select.jsx';
 import { EmptyState, ErrorState } from '../components/ui/StateMessage.jsx';
 import { useToast } from '../context/toast-context.js';
 import { api, describeError } from '../lib/api.js';
+import { formatShowDay, formatShowTime } from '../lib/format.js';
 import { useApi } from '../lib/useApi.js';
 import { useListParams } from '../lib/useListParams.js';
 import { useSubmit } from '../lib/useSubmit.js';
@@ -36,6 +37,7 @@ function SavedMovie({ movie, onRemoved }) {
   return (
     <div>
       <MovieCard movie={movie} />
+      <p className="mt-1 text-sm">{movie.nextShowAt ? `Next show ${formatShowDay(movie.nextShowAt)}, ${formatShowTime(movie.nextShowAt)}` : 'No showtimes now'}</p>
       <Button variant="quiet" loading={busy} onClick={remove}>
         Remove <span className="sr-only">{movie.title}</span>
       </Button>
