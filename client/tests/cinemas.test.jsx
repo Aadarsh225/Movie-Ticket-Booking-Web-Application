@@ -185,3 +185,16 @@ test('the showtimes of a film can be narrowed to favourite cinemas, when there a
   expect(screen.queryByLabelText('Only my favourite cinemas')).not.toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Regal' })).toBeInTheDocument();
 });
+
+test('cinemas are found by words of their name or address, within the chosen city', async () => {
+  mockApi(() => ({ items: [regal, palace] }));
+  open('/cinemas');
+  const field = await screen.findByLabelText('Name or address');
+  await userEvent.type(field, ' road SEA');
+  expect(screen.getByRole('link', { name: 'Palace' })).toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: 'Regal' })).not.toBeInTheDocument();
+  await userEvent.selectOptions(screen.getByLabelText('City'), 'Cuttack');
+  expect(screen.getByText('No cinema matches. Try fewer words, or another city or facility.')).toBeInTheDocument();
+  await userEvent.clear(field);
+  expect(screen.getByRole('link', { name: 'Regal' })).toBeInTheDocument();
+});

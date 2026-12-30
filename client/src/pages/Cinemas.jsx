@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { Link } from 'react-router';
+import Input from '../components/ui/Input.jsx';
 import Select from '../components/ui/Select.jsx';
 import Skeleton from '../components/ui/Skeleton.jsx';
 import { EmptyState, ErrorState } from '../components/ui/StateMessage.jsx';
@@ -16,7 +18,10 @@ function CinemaList({ cinemas }) {
     values: { facility },
     change,
   } = useListParams(['facility']);
-  const matching = cinemas.filter((cinema) => (!city || cinema.city === city) && (!facility || cinema.facilities.includes(facility)));
+  const [text, setText] = useState('');
+  const words = text.toLowerCase().split(/\s+/).filter(Boolean);
+  const isNamed = ({ name, address }) => words.every((word) => `${name} ${address}`.toLowerCase().includes(word));
+  const matching = cinemas.filter((cinema) => isNamed(cinema) && (!city || cinema.city === city) && (!facility || cinema.facilities.includes(facility)));
   const nearby = favouritesFirst(matching, favourites);
   // Only what at least one cinema has.
   const offered = Object.entries(facilities).filter(([name]) => cinemas.some((cinema) => cinema.facilities.includes(name)));
@@ -24,10 +29,11 @@ function CinemaList({ cinemas }) {
   return (
     <>
       <div className="mb-8 grid max-w-2xl gap-4 sm:grid-cols-2">
+        {cinemas.length > 1 && <Input label="Name or address" type="search" maxLength={100} autoComplete="off" value={text} onChange={(event) => setText(event.target.value)} className="sm:col-span-2" />}
         <Select label="City" value={city} onChange={(event) => chooseCity(event.target.value)} options={cityOptions(cinemas.map((cinema) => cinema.city), city)} />
         {offered.length > 0 && <Select label="Facility" value={facility} onChange={(event) => change({ facility: event.target.value })} options={[['', 'Any facility'], ...offered]} />}
       </div>
-      <div aria-live="polite">{nearby.length === 0 && <p className="text-haze">{facility ? 'No cinema matches. Choose another city or facility.' : `There is no cinema in ${city}. Choose another city.`}</p>}</div>
+      <div aria-live="polite">{nearby.length === 0 && <p className="text-haze">{words.length > 0 ? 'No cinema matches. Try fewer words, or another city or facility.' : facility ? 'No cinema matches. Choose another city or facility.' : `There is no cinema in ${city}. Choose another city.`}</p>}</div>
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {nearby.map((cinema) => (
           <li key={cinema.id} className="relative rounded-lg bg-midnight p-5 hover:bg-velvet">
