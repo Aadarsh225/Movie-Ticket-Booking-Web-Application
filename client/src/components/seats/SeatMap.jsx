@@ -105,7 +105,7 @@ export function SeatLegend({ seats, prices }) {
       {used.map((category) => (
         <li key={category} className="flex items-center gap-2">
           <span aria-hidden="true" className={`size-5 rounded-t-md rounded-b-sm border-2 bg-midnight ${categories[category].seat}`} />
-          {categories[category].label} {formatPrice(prices[category])}
+          {categories[category].label} {formatPrice(prices[category])}, {seats.filter((seat) => seat.category === category && seat.available).length} free
         </li>
       ))}
       {seats.some((seat) => seat.wheelchair) && (

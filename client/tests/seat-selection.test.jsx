@@ -266,3 +266,11 @@ test('a sold-out show leads to the nearest others in the city that have free sea
   expect(links.map((link) => link.getAttribute('href'))).toEqual(['next', 'before', 'later', 'far'].map((id) => `/shows/${id}`));
   expect(links[0]).toHaveTextContent('Sun, 10 Jan, 9:30 pmRegal, 3D');
 });
+
+test('the free seats of each type are counted', async () => {
+  mockShow([seat('A1'), seat('A2'), seat('A3', { available: false }), seat('B1', { category: 'premium', available: false })]);
+  open('/shows/s1');
+  const types = within(await screen.findByRole('list', { name: 'Seat types' }));
+  expect(types.getByText('Standard ₹200, 2 free')).toBeInTheDocument();
+  expect(types.getByText('Premium ₹300.50, 0 free')).toBeInTheDocument();
+});
