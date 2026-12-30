@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { saveFile } from '../src/lib/download.js';
 import { indianDate } from '../src/lib/format.js';
@@ -27,9 +27,9 @@ test('the report shows totals by movie, cinema and day for the chosen dates', as
   const get = mockAdminApi(() => report);
   open('/admin/revenue?from=2026-03-01&to=2026-03-31');
   expect(await screen.findByText('4 tickets in 3 bookings, without refunds')).toBeInTheDocument();
-  expect(within(screen.getByRole('region', { name: 'By movie' })).getByRole('row', { name: 'Night Train 3 4 ₹800' })).toBeInTheDocument();
-  expect(within(screen.getByRole('region', { name: 'By cinema' })).getByRole('row', { name: 'Regal, Cuttack 3 4 ₹800' })).toBeInTheDocument();
-  expect(within(screen.getByRole('region', { name: 'By day' })).getByRole('row', { name: '10 March 2026 3 4 ₹800' })).toBeInTheDocument();
+  expect(within(screen.getByRole('region', { name: 'By movie' })).getByRole('row', { name: 'Night Train 3 4 ₹800 100%' })).toBeInTheDocument();
+  expect(within(screen.getByRole('region', { name: 'By cinema' })).getByRole('row', { name: 'Regal, Cuttack 3 4 ₹800 100%' })).toBeInTheDocument();
+  expect(within(screen.getByRole('region', { name: 'By day' })).getByRole('row', { name: '10 March 2026 3 4 ₹800 100%' })).toBeInTheDocument();
 
   fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-03-05' } });
   await screen.findByText('4 tickets in 3 bookings, without refunds');
@@ -72,4 +72,16 @@ test('the revenue is compared with as many days before', async () => {
   expect(await screen.findByText('25% more than in the 10 days before')).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-03-01' } });
   expect(await screen.findByText('25% more than on the day before')).toBeInTheDocument();
+});
+
+test('each film shows its share of the revenue, also when nothing was earned', async () => {
+  const films = (...amounts) => amounts.map((revenue, index) => ({ id: `m${index}`, name: `Film ${index}`, bookings: 1, tickets: 1, revenue }));
+  const shares = async () => within(await screen.findByRole('region', { name: 'By movie' })).getAllByRole('row').slice(1).map((row) => within(row).getAllByRole('cell').at(-1).textContent);
+  mockAdminApi(() => ({ ...report, movies: films(53360, 26640, 0) }));
+  open('/admin/revenue');
+  expect(await shares()).toEqual(['66.7%', '33.3%', '0%']);
+  cleanup();
+  mockAdminApi(() => ({ ...report, total: { ...sales, revenue: 0 }, movies: films(0) }));
+  open('/admin/revenue');
+  expect(await shares()).toEqual(['0%']);
 });
