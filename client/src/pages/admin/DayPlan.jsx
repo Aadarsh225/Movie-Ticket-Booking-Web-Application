@@ -1,11 +1,12 @@
 import { Link, useSearchParams } from 'react-router';
 import AdminPage from '../../components/admin/AdminPage.jsx';
 import Loaded from '../../components/admin/Loaded.jsx';
+import Table from '../../components/admin/Table.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Input from '../../components/ui/Input.jsx';
 import Select from '../../components/ui/Select.jsx';
 import { EmptyState } from '../../components/ui/StateMessage.jsx';
-import { formatShowTime, indianDate } from '../../lib/format.js';
+import { formatReleaseDate, formatShowTime, indianDate } from '../../lib/format.js';
 import { describeVersion } from '../../lib/formats.js';
 import { groupBy } from '../../lib/groupBy.js';
 import { useApi } from '../../lib/useApi.js';
@@ -44,7 +45,7 @@ function Timeline({ halls, midnight }) {
   // Two hours apart, so the labels never touch.
   const marks = Array.from({ length: Math.ceil(hours.length / 2) }, (_, index) => index * 2);
   return (
-    <div role="region" aria-label="Day plan" tabIndex={0} className="overflow-x-auto rounded-xl bg-midnight p-5">
+    <div role="region" aria-label="Day plan" tabIndex={0} className="overflow-x-auto rounded-xl bg-midnight p-5 print:hidden">
       <div className="min-w-4xl">
         <div aria-hidden="true" className="relative ml-36 h-6 text-sm text-haze">
           {marks.map((hour) => (
@@ -81,6 +82,43 @@ function Timeline({ halls, midnight }) {
   );
 }
 
+// On paper the blocks of the timeline would be too narrow for their titles, so each cinema gets a list instead.
+function PrintedPlan({ halls, date }) {
+  const shows = halls.flatMap((hall) => hall.shows.map((show) => ({ ...show, hall }))).toSorted((a, b) => time(a.startsAt) - time(b.startsAt));
+  return (
+    <div className="hidden print:block">
+      <p>{formatReleaseDate(date)}</p>
+      {[...groupBy(shows, (show) => show.hall.cinema.id).values()].map((group) => {
+        const { id, name, city } = group[0].hall.cinema;
+        return (
+          <div key={id} className="mt-6">
+            <p className="font-display text-2xl font-bold">
+              {name}, {city}
+            </p>
+            <Table label={`Showtimes at ${name}, ${city}`} columns={['Time', 'Screen', 'Film', 'Sold']}>
+              {group.map((show) => (
+                <tr key={show.id}>
+                  <td className="whitespace-nowrap">
+                    {formatShowTime(show.startsAt)} to {formatShowTime(show.endsAt)}
+                  </td>
+                  <td>{show.hall.name}</td>
+                  <td>
+                    {show.movie.title}
+                    <span className="block text-sm text-haze">{describeVersion(show)}</span>
+                  </td>
+                  <td className="whitespace-nowrap">
+                    {show.soldSeats} of {show.seatCount}
+                  </td>
+                </tr>
+              ))}
+            </Table>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function DayPlan() {
   const [params, setParams] = useSearchParams();
   const date = params.get('date') || indianDate(new Date());
@@ -91,8 +129,18 @@ export default function DayPlan() {
   const go = (next) => change({ date: next });
 
   return (
-    <AdminPage title="Day plan" actions={<Button to={`/admin/shows?${new URLSearchParams({ date, ...(cinemaId && { cinemaId }) })}`}>Change showtimes</Button>}>
-      <div className="mb-6 flex flex-wrap items-end gap-3">
+    <AdminPage
+      title="Day plan"
+      actions={
+        <div className="flex flex-wrap gap-3 print:hidden">
+          <Button variant="secondary" onClick={() => window.print()}>
+            Print plan
+          </Button>
+          <Button to={`/admin/shows?${new URLSearchParams({ date, ...(cinemaId && { cinemaId }) })}`}>Change showtimes</Button>
+        </div>
+      }
+    >
+      <div className="mb-6 flex print:hidden flex-wrap items-end gap-3">
         <Button variant="secondary" onClick={() => go(moveDay(date, -1))}>
           Day before
         </Button>
@@ -106,7 +154,10 @@ export default function DayPlan() {
         {({ items }) => {
           const halls = cinemaId ? items.filter((hall) => hall.cinema.id === cinemaId) : items;
           return halls.some((hall) => hall.shows.length > 0) ? (
-            <Timeline halls={halls} midnight={time(`${date}T00:00:00+05:30`)} />
+            <>
+              <Timeline halls={halls} midnight={time(`${date}T00:00:00+05:30`)} />
+              <PrintedPlan halls={halls} date={date} />
+            </>
           ) : (
             <EmptyState title="No showtimes on this day" message={cinemaId ? 'Choose another day or cinema, or add showtimes.' : 'Choose another day, or add showtimes.'} />
           );

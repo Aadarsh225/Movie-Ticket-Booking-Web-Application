@@ -61,3 +61,24 @@ test('the plan of one cinema is kept while stepping through the days', async () 
   await userEvent.selectOptions(screen.getByLabelText('Cinema'), 'All cinemas');
   expect(screen.getByRole('heading', { name: 'Regal, Cuttack' })).toBeInTheDocument();
 });
+
+test('the printed plan lists every show of the chosen cinema in order of time', async () => {
+  const palace = { id: 'k2', name: 'Palace', city: 'Puri' };
+  const early = { ...adminShow, id: 's5', movie: { id: 'm5', title: 'Early Bird' }, startsAt: at('09:00'), endsAt: at('11:00') };
+  const both = { items: [...plan.items, { id: 'c4', name: 'Screen 3', cinema, shows: [early] }, { id: 'c3', name: 'Balcony', cinema: palace, shows: [{ ...adminShow, id: 's9', startsAt: at('12:00'), endsAt: at('14:00') }] }] };
+  mockAdminApi((url) => (url.pathname === '/admin/cinemas' ? { items: [cinema, palace] } : both));
+  window.print = vi.fn();
+  open('/admin/day?date=2027-01-10');
+  const list = await screen.findByRole('region', { name: 'Showtimes at Regal, Cuttack' });
+  expect(within(list).getAllByRole('row').slice(1).map((row) => row.textContent)).toEqual([
+    expect.stringMatching(/^11:00 pm to 1:00 amScreen 1Late Show/),
+    expect.stringMatching(/^9:00 am to 11:00 amScreen 3Early Bird/),
+    expect.stringMatching(/^6:30 pm to 8:00 pmScreen 1.*23 of 126$/),
+  ]);
+  expect(screen.getByText('10 January 2027')).toBeInTheDocument();
+  await userEvent.selectOptions(await screen.findByLabelText('Cinema'), 'Palace, Puri');
+  expect(screen.getByRole('region', { name: 'Showtimes at Palace, Puri' })).toBeInTheDocument();
+  expect(screen.queryByRole('region', { name: 'Showtimes at Regal, Cuttack' })).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Print plan' }));
+  expect(window.print).toHaveBeenCalledOnce();
+});
