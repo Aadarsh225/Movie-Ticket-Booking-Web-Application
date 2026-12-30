@@ -3,7 +3,7 @@
 One task = one tested commit. A box is ticked only when the work is implemented and its check has been run.
 Design details are in [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
-**Current task:** none, all tasks are done
+**Current task:** T260 to T264, more features
 **Known errors:** none
 **Next step:** Razorpay can replace the demo gateway once its keys are available. Payments use a demo gateway because Razorpay keys are not available.
 
@@ -286,6 +286,11 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T257** How many days until a film comes out. *Check: by the calendar in India; nothing for films that are out.*
 - [x] **T258** Revenue by weekday. *Check: only when there are several days; the days of a weekday are added up.*
 - [x] **T259** Search box in line with the fields beside it, on the watchlist and the films seen. *Check: the lower edges are level.*
+- [x] **T260** List only vegetarian snacks while booking. *Check: snacks already chosen stay in the list; the choice is only offered when the menu has both kinds.*
+- [ ] **T261** Snacks to prepare for a showtime, on the door list. *Check: only paid bookings whose snacks were not handed over count, and equal snacks are added up.*
+- [ ] **T262** Long reviews stay short until opened. *Check: only long ones get the button, and it says whether the review is open.*
+- [ ] **T263** How many showtimes of each film can still be booked, for staff. *Check: past and cancelled ones do not count.*
+- [ ] **T264** How many seats of each type are free, below the seat map. *Check: the numbers follow the map when a seat is taken.*
 
 ## Phase 12: Testing and security
 - [x] **T52** Full customer and admin journeys in a browser. *Check: findings fixed and rerun.*

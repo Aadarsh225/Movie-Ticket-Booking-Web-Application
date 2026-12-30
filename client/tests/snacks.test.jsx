@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { api } from '../src/lib/api.js';
 import { clerk } from './clerk-mock.jsx';
@@ -130,4 +130,20 @@ test('snacks are sorted by what was sold or earned, also after a change', async 
   await userEvent.click(screen.getByRole('button', { name: 'Save snack' }));
   expect(await screen.findByText('Popcorn was saved.')).toBeInTheDocument();
   expect(await names()).toEqual(['Cola', 'Chips', 'Samosa']);
+});
+
+test('only vegetarian snacks are listed on request, with those already chosen', async () => {
+  const roll = { ...popcorn, id: 'n3', name: 'Chicken roll', vegetarian: false };
+  answer([popcorn, { ...popcorn, id: 'n2', name: 'Samosa', vegetarian: true }, roll], { ...booking, snacks: [{ snackId: 'n3', name: 'Chicken roll', price: 15000, quantity: 1 }] });
+  open('/bookings/b1');
+  const names = () => within(screen.getByRole('region', { name: 'Add snacks' })).getAllByRole('combobox').map((field) => field.labels[0].textContent.split(',')[0]);
+  const only = await screen.findByLabelText('Only vegetarian snacks');
+  expect(names()).toEqual(['Popcorn', 'Samosa', 'Chicken roll']);
+  await userEvent.click(only);
+  expect(names()).toEqual(['Samosa', 'Chicken roll']);
+  cleanup();
+  answer([popcorn, roll], booking);
+  open('/bookings/b1');
+  await screen.findByRole('combobox', { name: /^Popcorn/ });
+  expect(screen.queryByLabelText('Only vegetarian snacks')).not.toBeInTheDocument();
 });

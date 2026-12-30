@@ -3,6 +3,7 @@ import { api } from '../../lib/api.js';
 import { formatPrice } from '../../lib/format.js';
 import { useApi } from '../../lib/useApi.js';
 import { useSubmit } from '../../lib/useSubmit.js';
+import Checkbox from '../ui/Checkbox.jsx';
 import Select from '../ui/Select.jsx';
 import Diet from './Diet.jsx';
 
@@ -15,8 +16,13 @@ export default function SnackPicker({ booking, onChanged }) {
   const { data } = useApi('/snacks');
   const { error, submit } = useSubmit();
   const [amounts, setAmounts] = useState(() => amountsOf(booking));
+  const [onlyVegetarian, setOnlyVegetarian] = useState(false);
   const latest = useRef(0);
   if (!data?.items.length) return null;
+
+  const hasBoth = data.items.some((snack) => snack.vegetarian) && data.items.some((snack) => !snack.vegetarian);
+  // What is already chosen stays, because it is part of the price.
+  const listed = data.items.filter((snack) => !onlyVegetarian || snack.vegetarian || amounts[snack.id]);
 
   async function choose(id, quantity) {
     const next = { ...amounts, [id]: quantity };
@@ -37,8 +43,9 @@ export default function SnackPicker({ booking, onChanged }) {
         Add snacks
       </h2>
       <p className="mt-1 text-haze">Pay now and collect them at the snack counter with your ticket. If you have an allergy, ask there first: a snack without allergens listed may still contain some.</p>
+      {hasBoth && <Checkbox label="Only vegetarian snacks" checked={onlyVegetarian} onChange={(event) => setOnlyVegetarian(event.target.checked)} />}
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
-        {data.items.map((snack) => (
+        {listed.map((snack) => (
           <Select
             key={snack.id}
             label={
