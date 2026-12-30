@@ -8,10 +8,12 @@ import Stars from '../../components/movies/Stars.jsx';
 import { seatName } from '../../components/seats/categories.js';
 import Button from '../../components/ui/Button.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
+import Input from '../../components/ui/Input.jsx';
 import { useToast } from '../../context/toast-context.js';
 import { api } from '../../lib/api.js';
 import { formatPrice, formatReleaseDate, formatShowDay, formatShowTime, indianDate } from '../../lib/format.js';
 import { useApi } from '../../lib/useApi.js';
+import { useSubmit } from '../../lib/useSubmit.js';
 
 const linkClass = 'font-semibold text-marquee underline underline-offset-4';
 
@@ -136,6 +138,32 @@ function BlockCustomer({ user, onChanged }) {
   );
 }
 
+function StaffNote({ user }) {
+  const { busy, error, submit } = useSubmit();
+  const notify = useToast();
+
+  async function save(event) {
+    event.preventDefault();
+    const note = new FormData(event.currentTarget).get('note');
+    const saved = await submit(() => api.put(`/admin/users/${user.id}/note`, { note }));
+    if (saved) notify(saved.staffNote ? 'The note was saved.' : 'The note was removed.');
+  }
+
+  return (
+    <form onSubmit={save} className="mt-6 max-w-2xl space-y-3">
+      <Input label="Note for staff" name="note" multiline rows={3} maxLength={1000} defaultValue={user.staffNote ?? ''} hint="Only administrators see this on the site, but it is part of the data the customer can download." />
+      {error && (
+        <p role="alert" className="text-blush">
+          {error.message}
+        </p>
+      )}
+      <Button type="submit" variant="secondary" loading={busy}>
+        Save note
+      </Button>
+    </form>
+  );
+}
+
 export default function Customer() {
   const { id } = useParams();
   const request = useApi(`/admin/users/${id}`);
@@ -154,6 +182,7 @@ export default function Customer() {
               {user.role === 'admin' ? 'Administrator' : 'Customer'} since {formatReleaseDate(indianDate(user.createdAt))}
             </p>
             {user.role === 'user' && <BlockCustomer user={user} onChanged={request.reload} />}
+            <StaffNote user={user} />
             <dl className="mt-6 grid grid-cols-2 gap-4 rounded-xl bg-midnight p-6 sm:max-w-md">
               {[
                 ['Paid in total', formatPrice(user.spent)],

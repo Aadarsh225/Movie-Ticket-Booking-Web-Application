@@ -258,7 +258,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T229** Search the watchlist by title. *Check: works together with the sorting and the films that can be booked.*
 - [x] **T230** What an average booking and ticket bring in. *Check: rounded to whole paise; follows the chosen dates.*
 - [x] **T231** Print the day plan. *Check: every show once with its full title, in order of time; also for one cinema.*
-- [ ] **T232** A note about a customer, for staff. *Check: only administrators see it on the site; it is part of the customer's own data.*
+- [x] **T232** A note about a customer, for staff. *Check: only administrators see it on the site; it is part of the customer's own data.*
 - [ ] **T233** Choose the order of the common questions. *Check: the Help page follows it; a new question comes last.*
 
 ## Phase 12: Testing and security

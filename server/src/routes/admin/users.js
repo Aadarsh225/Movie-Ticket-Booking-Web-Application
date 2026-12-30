@@ -2,9 +2,9 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { userRole } from '../../db/schema.js';
 import { validate } from '../../middleware/validate.js';
-import { getUser, listUsers, setBlocked, setRole } from '../../services/admin/users.js';
+import { getUser, listUsers, setBlocked, setNote, setRole } from '../../services/admin/users.js';
 import { idParams } from '../movies.js';
-import { pageQuery } from './schemas.js';
+import { optionalText, pageQuery } from './schemas.js';
 
 const listQuery = z.strictObject({ q: z.string().trim().max(100).optional(), group: z.enum(['admins', 'blocked']).optional(), sort: z.enum(['spent', 'newest']).optional(), ...pageQuery });
 
@@ -25,6 +25,10 @@ export function adminUsersRouter({ db }) {
 
   router.put('/:id/blocked', validate({ params: idParams, body: z.strictObject({ blocked: z.boolean() }) }), async (req, res) => {
     res.json(await setBlocked(db, req.valid.params.id, req.valid.body.blocked));
+  });
+
+  router.put('/:id/note', validate({ params: idParams, body: z.strictObject({ note: optionalText(1000) }) }), async (req, res) => {
+    res.json(await setNote(db, req.valid.params.id, req.valid.body.note));
   });
 
   return router;

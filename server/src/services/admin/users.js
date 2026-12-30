@@ -41,7 +41,7 @@ export async function getUser(db, id) {
   const own = eq(bookings.userId, id);
   const byUser = eq(reviews.userId, id);
   const [[user], [paid], total, latest, written, rated, reviewCount] = await Promise.all([
-    db.select(view).from(users).where(eq(users.id, id)),
+    db.select({ ...view, staffNote: users.staffNote }).from(users).where(eq(users.id, id)),
     db.select({ count: count(), amount: sum(bookings.total).mapWith(Number) }).from(bookings).where(and(own, eq(bookings.status, 'confirmed'))),
     db.$count(bookings, own),
     db.query.bookings.findMany({ where: own, ...bookingView, orderBy: [desc(bookings.createdAt), bookings.id], limit: LATEST_BOOKINGS }),
@@ -71,6 +71,12 @@ export async function setRole(db, id, role) {
     if (!user) throw userNotFound();
     return user;
   });
+}
+
+export async function setNote(db, id, staffNote) {
+  const [user] = await db.update(users).set({ staffNote }).where(eq(users.id, id)).returning({ id: users.id, staffNote: users.staffNote });
+  if (!user) throw userNotFound();
+  return user;
 }
 
 export async function setBlocked(db, id, blocked) {

@@ -30,6 +30,8 @@ export const users = pgTable('users', {
   wantsReviewRequests: boolean().notNull().default(true),
   // Set while the customer may not book, review or vote. Never for an administrator.
   blockedAt: instant(),
+  // Written by administrators about the customer, who gets it only with the download of their own data.
+  staffNote: text(),
   ...timestamps,
 });
 

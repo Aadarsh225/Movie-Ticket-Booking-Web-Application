@@ -185,3 +185,20 @@ test('the newest users can come first, whatever their role', async () => {
   expect(await names('sort=newest')).toEqual(['Ravi', 'Boss', 'Old']);
   expect(await names('')).toEqual(['Boss', 'Ravi', 'Old']);
 });
+
+test('a note about a customer is only for administrators and the own data of the customer', async () => {
+  const ravi = await make.user({ clerkId: 'ravi', name: 'ravi' });
+  const save = (note, id = ravi.id) => send('put', `/users/${id}/note`, { note });
+  const own = async (path) => (await request(app).get(`/api/me${path}`).set(as('ravi')).expect(200)).body;
+  expect((await send('get', `/users/${ravi.id}`)).body.staffNote).toBeNull();
+  await save(' Prefers\nthe aisle ').expect(200);
+  expect((await send('get', `/users/${ravi.id}`)).body.staffNote).toBe('Prefers\nthe aisle');
+  expect(await own('')).not.toHaveProperty('staffNote');
+  expect((await own('/data')).profile.staffNote).toBe('Prefers\nthe aisle');
+  await request(app).put(`/api/admin/users/${ravi.id}/note`).set(as('ravi')).send({ note: 'Best customer' }).expect(403);
+  await save('x'.repeat(1001)).expect(400);
+  await save('Nobody', '00000000-0000-4000-8000-000000000000').expect(404);
+  await save('  ').expect(200);
+  expect((await send('get', `/users/${ravi.id}`)).body.staffNote).toBeNull();
+  expect((await send('get', '/activity')).body.items.map(({ action, subject }) => [action, subject])).toEqual([['Removed the note about a customer', 'ravi'], ['Changed the note about a customer', 'ravi']]);
+});

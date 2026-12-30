@@ -131,3 +131,22 @@ test('the list can begin with the newest users', async () => {
   await screen.findByRole('row', { name: /^Ravi/ });
   expect(get.mock.lastCall[0]).toBe('/admin/users?q=ravi&sort=newest&page=1');
 });
+
+test('a note about a customer is kept after a failed try, saved and removed', async () => {
+  mockAdminApi(() => ({ ...ravi, staffNote: 'Prefers the aisle', spent: 0, paidBookings: 0, bookings: { items: [], total: 0 }, messages: { items: [], total: 0 } }));
+  const put = vi.spyOn(api, 'put').mockRejectedValueOnce(httpError(500, 'X', 'Broken'));
+  open('/admin/users/u2');
+  const field = await screen.findByLabelText('Note for staff');
+  expect(field).toHaveValue('Prefers the aisle');
+  await userEvent.type(field, ' seat');
+  await userEvent.click(screen.getByRole('button', { name: 'Save note' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Broken');
+  expect(field).toHaveValue('Prefers the aisle seat');
+  put.mockImplementation(async (url, { note }) => ({ data: { id: 'u2', staffNote: note || null } }));
+  await userEvent.click(screen.getByRole('button', { name: 'Save note' }));
+  expect(await screen.findByText('The note was saved.')).toBeInTheDocument();
+  expect(put).toHaveBeenLastCalledWith('/admin/users/u2/note', { note: 'Prefers the aisle seat' });
+  await userEvent.clear(field);
+  await userEvent.click(screen.getByRole('button', { name: 'Save note' }));
+  expect(await screen.findByText('The note was removed.')).toBeInTheDocument();
+});
