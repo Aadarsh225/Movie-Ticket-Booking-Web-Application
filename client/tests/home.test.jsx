@@ -144,3 +144,22 @@ test('shows that begin soon lead to their seats, for the remembered city', async
   expect(get.mock.calls.map(([url]) => url)).toContain('/shows/soon?city=Puri');
   localStorage.clear();
 });
+
+test('the next film says how many days away it is, by the calendar in India', async () => {
+  clerk.state.signedIn = true;
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-01-10T18:00:00Z') });
+  try {
+    for (const [startsAt, words] of [
+      ['2027-01-10T18:20:00Z', 'Sun, 10 Jan (today), 11:50 pm'],
+      ['2027-01-10T18:45:00Z', 'Mon, 11 Jan (tomorrow), 12:15 am'],
+      ['2027-01-15T13:00:00Z', 'Fri, 15 Jan (in 5 days), 6:30 pm'],
+    ]) {
+      mockApi((url) => ({ '/me': { id: 'u1', role: 'user' }, '/bookings': list([{ ...booking, status: 'confirmed', startsAt }]) })[url.pathname] ?? list([]));
+      open('/');
+      expect(await screen.findByRole('region', { name: 'Your next film' })).toHaveTextContent(words);
+      cleanup();
+    }
+  } finally {
+    vi.useRealTimers();
+  }
+});

@@ -1,4 +1,4 @@
-import { formatShowDay, formatShowTime } from '../../lib/format.js';
+import { daysAway, formatShowDay, formatShowTime } from '../../lib/format.js';
 import { seatName } from '../seats/categories.js';
 import Button from '../ui/Button.jsx';
 
@@ -10,7 +10,7 @@ export default function NextFilm({ booking }) {
         <div>
           <h2 className="text-3xl">Your next film: {booking.movieTitle}</h2>
           <p className="mt-1">
-            {formatShowDay(booking.startsAt)}, {formatShowTime(booking.startsAt)}, {booking.cinemaName}, {booking.screenName}
+            {formatShowDay(booking.startsAt)} ({daysAway(booking.startsAt)}), {formatShowTime(booking.startsAt)}, {booking.cinemaName}, {booking.screenName}
           </p>
           <p className="text-haze">
             {booking.seats.length === 1 ? 'Seat' : 'Seats'} {booking.seats.map(seatName).join(', ')}

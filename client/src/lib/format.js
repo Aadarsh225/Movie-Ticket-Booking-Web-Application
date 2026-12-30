@@ -31,6 +31,10 @@ const isoDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' });
 // The calendar day in India, as YYYY-MM-DD.
 export const indianDate = (instant) => isoDay.format(new Date(instant));
 
+const daysFromNow = new Intl.RelativeTimeFormat('en-IN', { numeric: 'auto' });
+// "today", "tomorrow" or "in 5 days", by the calendar in India: a show after midnight is tomorrow, however soon it starts.
+export const daysAway = (instant) => daysFromNow.format((Date.parse(indianDate(instant)) - Date.parse(indianDate(new Date()))) / 86_400_000, 'day');
+
 const localTime = new Intl.DateTimeFormat('sv-SE', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Kolkata' });
 // Between an instant and the value of a date and time field, which is always cinema time.
 export const toTimeField = (instant) => localTime.format(new Date(instant)).replace(' ', 'T');

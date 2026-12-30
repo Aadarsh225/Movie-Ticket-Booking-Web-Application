@@ -70,3 +70,12 @@ test('cancelled bookings have their own list, and an unknown one means upcoming'
   expect(router.state.location.search).toBe('?when=cancelled');
   expect(seen).toEqual(['upcoming', 'cancelled']);
 });
+
+test('only paid shows that still have to begin say how many days away they are', async () => {
+  const soon = { ...booking, startsAt: new Date(Date.now() + 5 * 86_400_000).toISOString() };
+  const rows = [{ ...soon, id: 'b1', status: 'confirmed' }, { ...soon, id: 'b2', status: 'pending' }, { ...soon, id: 'b3', status: 'confirmed', startsAt: '2026-01-10T13:00:00Z' }];
+  mockApi((url) => (url.pathname === '/me' ? { id: 'u1', role: 'user' } : { items: rows, page: 1, pages: 1, total: 3 }));
+  open('/bookings');
+  expect(await screen.findAllByText(/\(.*days?.*\)/)).toHaveLength(1);
+  expect(screen.getByText(/\(in 5 days\)/)).toBeInTheDocument();
+});

@@ -6,7 +6,7 @@ import Pagination from '../components/ui/Pagination.jsx';
 import SearchForm from '../components/ui/SearchForm.jsx';
 import Skeleton from '../components/ui/Skeleton.jsx';
 import { EmptyState, ErrorState } from '../components/ui/StateMessage.jsx';
-import { formatPrice, formatShowDay, formatShowTime } from '../lib/format.js';
+import { daysAway, formatPrice, formatShowDay, formatShowTime } from '../lib/format.js';
 import { useApi } from '../lib/useApi.js';
 import { useListParams } from '../lib/useListParams.js';
 
@@ -33,7 +33,8 @@ function BookingRow({ booking }) {
           </Link>
         </h2>
         <p className="mt-1">
-          {formatShowDay(booking.startsAt)}, {formatShowTime(booking.startsAt)}
+          {formatShowDay(booking.startsAt)}
+          {booking.status === 'confirmed' && new Date(booking.startsAt) > new Date() && ` (${daysAway(booking.startsAt)})`}, {formatShowTime(booking.startsAt)}
         </p>
         <p className="text-haze">
           {booking.cinemaName}, {booking.screenName}
