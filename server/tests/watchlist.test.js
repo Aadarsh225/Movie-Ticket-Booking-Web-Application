@@ -90,3 +90,21 @@ test('each film says when its next show starts that can still be booked', async 
   const { body } = await call('get').expect(200);
   expect(body.items.map((movie) => [movie.title, movie.nextShowAt])).toEqual([['Other', null], ['Train', next.startsAt.toISOString()]]);
 });
+
+test('the list can be searched by title, only among the own films', async () => {
+  const screen = await make.screen(await make.cinema());
+  for (const [title, hours, customer] of [['Night Train', 5], ['Late Night', null], ['100% Night', null, 'ravi'], ['Paper Moons', 10]]) {
+    const movie = await make.movie({ title });
+    if (hours) await make.show(movie, screen, inHours(hours));
+    await call('put', `/${movie.id}`, customer).expect(200);
+  }
+  const found = async (query) => {
+    const { body } = await call('get', query).expect(200);
+    expect(body.total).toBe(body.items.length);
+    return body.items.map((movie) => movie.title);
+  };
+  expect(await found('?q=%20NIGHT')).toEqual(['Late Night', 'Night Train']);
+  expect(await found('?q=night&bookable=true')).toEqual(['Night Train']);
+  expect(await found('?q=%25')).toEqual([]);
+  await call('get', `?q=${'x'.repeat(101)}`).expect(400);
+});

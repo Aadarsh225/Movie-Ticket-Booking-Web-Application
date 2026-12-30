@@ -98,3 +98,14 @@ test('saved films show their next showtime, or that there is none', async () => 
   expect(await screen.findByText('Next show Sun, 10 Jan, 6:30 pm')).toBeInTheDocument();
   expect(screen.getAllByText('No showtimes now')).toHaveLength(1);
 });
+
+test('the watchlist is searched from the first page, and nothing found is said', async () => {
+  clerk.state.signedIn = true;
+  const get = answers({}, []);
+  const router = open('/watchlist?bookable=true&page=2');
+  await userEvent.type(await screen.findByLabelText('Title'), ' moon {Enter}');
+  expect(router.state.location.search).toBe('?bookable=true&q=moon');
+  expect(await screen.findByText('None of these films has this in its title.')).toBeInTheDocument();
+  expect(screen.queryByText('None of your saved films can be booked right now.')).not.toBeInTheDocument();
+  expect(get.mock.calls.map(([url]) => url)).toContain('/watchlist?bookable=true&q=moon&page=1');
+});

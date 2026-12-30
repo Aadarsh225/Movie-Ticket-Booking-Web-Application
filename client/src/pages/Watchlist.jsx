@@ -3,6 +3,7 @@ import MovieCard, { movieGrid, MovieCardsLoading } from '../components/movies/Mo
 import Button from '../components/ui/Button.jsx';
 import Checkbox from '../components/ui/Checkbox.jsx';
 import Pagination from '../components/ui/Pagination.jsx';
+import SearchForm from '../components/ui/SearchForm.jsx';
 import Select from '../components/ui/Select.jsx';
 import { EmptyState, ErrorState } from '../components/ui/StateMessage.jsx';
 import { useToast } from '../context/toast-context.js';
@@ -46,7 +47,7 @@ function SavedMovie({ movie, onRemoved }) {
 }
 
 export default function Watchlist() {
-  const { values, page, query, change, goTo } = useListParams(['bookable', 'sort']);
+  const { values, page, query, change, goTo } = useListParams(['bookable', 'sort', 'q']);
   const { data, error, loading, reload } = useApi(`/watchlist?${query}`);
   const heading = useRef(null);
   const notify = useToast();
@@ -68,14 +69,16 @@ export default function Watchlist() {
       </h1>
       <p className="mt-3 max-w-prose text-haze">Save a film before its showtimes are out, and you get an email when booking opens.</p>
       <div className="mt-5 flex flex-wrap items-end gap-x-8 gap-y-3">
+        <SearchForm label="Title" value={values.q} onSearch={(q) => change({ q })} />
         <Select label="Sort by" value={values.sort} onChange={(event) => change({ sort: event.target.value })} options={sorts} />
         <Checkbox label="Only films I can book now" checked={values.bookable === 'true'} onChange={(event) => change({ bookable: event.target.checked ? 'true' : '' })} />
       </div>
       <div className="mt-6">
         {loading && <MovieCardsLoading count={5} />}
         {error && <ErrorState message={error.message} onRetry={reload} />}
-        {data?.items.length === 0 && values.bookable && <p className="text-haze">None of your saved films can be booked right now.</p>}
-        {data?.items.length === 0 && !values.bookable && (
+        {data?.items.length === 0 && values.q && <p className="text-haze">None of these films has this in its title.</p>}
+        {data?.items.length === 0 && !values.q && values.bookable && <p className="text-haze">None of your saved films can be booked right now.</p>}
+        {data?.items.length === 0 && !values.q && !values.bookable && (
           <EmptyState title="Nothing saved yet" message="Open a movie and choose “Add to watchlist” to find it here later.">
             <Button to="/movies">Browse movies</Button>
           </EmptyState>
