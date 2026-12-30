@@ -211,3 +211,31 @@ test('a whole day can be cancelled only for a chosen day and cinema, and it asks
   expect(post).toHaveBeenCalledWith('/admin/shows/cancel-day', { date: '2027-01-10', cinemaId: 'k1' });
   expect(await screen.findByText('4 showtimes were cancelled.')).toBeInTheDocument();
 });
+
+test('a copied showtime keeps its details, and only the time is changed', async () => {
+  mockAdminApi(answer);
+  const post = vi.spyOn(api, 'post').mockResolvedValue({ data: adminShow });
+  open('/admin/shows');
+  await userEvent.click(await screen.findByRole('button', { name: /^Copy Night Train/ }));
+  const dialog = within(screen.getByRole('dialog', { name: 'Copy showtime' }));
+  const time = await dialog.findByLabelText('Starts at (Indian time)');
+  expect(time).toHaveValue('2027-01-10T18:30');
+  fireEvent.change(time, { target: { value: '2027-01-12T21:00' } });
+  await userEvent.click(dialog.getByRole('button', { name: 'Save showtime' }));
+  expect(post).toHaveBeenCalledWith('/admin/shows', { movieId: 'm1', screenId: 'c1', startsAt: '2027-01-12T15:30:00.000Z', format: '3D', language: 'hi', subtitles: 'en', note: null, prices: { standard: 20000, premium: 30050, recliner: 45000 } });
+  expect(await screen.findByText('The showtime was added.')).toBeInTheDocument();
+});
+
+test('a copied showtime of a hidden film or closed screen asks for another', async () => {
+  mockAdminApi((url) => (url.pathname === '/admin/shows' ? page([{ ...adminShow, movie: { ...adminShow.movie, id: 'm2' }, screen: { id: 'c2', name: 'Old hall' } }]) : answer(url)));
+  const post = vi.spyOn(api, 'post');
+  open('/admin/shows');
+  await userEvent.click(await screen.findByRole('button', { name: /^Copy Night Train/ }));
+  const dialog = within(screen.getByRole('dialog', { name: 'Copy showtime' }));
+  for (const name of ['Movie', 'Screen']) {
+    expect(await dialog.findByLabelText(name)).toHaveDisplayValue('Choose one');
+    expect(dialog.getByLabelText(name)).toBeInvalid();
+  }
+  await userEvent.click(dialog.getByRole('button', { name: 'Save showtime' }));
+  expect(post).not.toHaveBeenCalled();
+});

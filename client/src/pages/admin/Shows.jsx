@@ -38,7 +38,7 @@ export default function Shows() {
   const shows = useApi(`/admin/shows?${query}`);
   const cinemas = useApi('/admin/cinemas');
   const notify = useToast();
-  // { type: 'add' | 'repeat' | 'week' | 'prices' | 'edit' | 'cancel' | 'cancel-day' | 'delete', show }
+  // { type: 'add' | 'repeat' | 'week' | 'prices' | 'copy' | 'edit' | 'cancel' | 'cancel-day' | 'delete', show }
   const [dialog, setDialog] = useState({});
   const close = () => setDialog({});
 
@@ -129,6 +129,9 @@ export default function Shows() {
                             Edit
                           </Button>
                         )}
+                        <Button variant="secondary" aria-label={`Copy ${nameOf(show)}`} onClick={() => setDialog({ type: 'copy', show })}>
+                          Copy
+                        </Button>
                         {!show.cancelledAt && new Date(show.startsAt) > new Date() && (
                           <Button variant="secondary" aria-label={`Cancel ${nameOf(show)}`} onClick={() => setDialog({ type: 'cancel', show })}>
                             Cancel
@@ -149,6 +152,9 @@ export default function Shows() {
       </Loaded>
       <Modal open={dialog.type === 'add'} title="Add showtime" onClose={close}>
         <NewShowForm onSaved={() => finish('The showtime was added.')} />
+      </Modal>
+      <Modal open={dialog.type === 'copy'} title="Copy showtime" onClose={close}>
+        {dialog.type === 'copy' && <NewShowForm like={dialog.show} onSaved={() => finish('The showtime was added.')} />}
       </Modal>
       <Modal open={dialog.type === 'repeat'} title="Repeat a day" onClose={close}>
         <RepeatShowsForm date={values.date} cinemaId={values.cinemaId} cinemaOptions={cinemaOptions} onDone={finish} />

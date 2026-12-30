@@ -55,7 +55,11 @@ function Fields({ show, children, onSubmit }) {
   );
 }
 
-export function NewShowForm({ onSaved }) {
+// A chosen value that is no longer offered must be replaced on purpose, not by the first option.
+const startWith = (options, value) => (!value || options.some(([id]) => id === value) ? { options, defaultValue: value } : { options: [['', 'Choose one'], ...options], defaultValue: '' });
+
+// `like` is a showtime whose details fill the form.
+export function NewShowForm({ like, onSaved }) {
   // shortcut: offers the 100 movies added last; add a search field when the cinema shows more than that.
   const movies = useApi('/admin/movies?limit=100');
   const cinemas = useApi('/admin/cinemas');
@@ -77,9 +81,9 @@ export function NewShowForm({ onSaved }) {
               .flatMap((cinema) => cinema.screens.filter((screen) => screen.isActive).map((screen) => [screen.id, `${cinema.name}, ${cinema.city}: ${screen.name}`]));
             if (!movieOptions.length || !screenOptions.length) return <p>Add a visible movie and an open screen first.</p>;
             return (
-              <Fields onSubmit={save}>
-                <Select label="Movie" name="movieId" options={movieOptions} />
-                <Select label="Screen" name="screenId" options={screenOptions} />
+              <Fields show={like} onSubmit={save}>
+                <Select label="Movie" name="movieId" required {...startWith(movieOptions, like?.movie.id)} />
+                <Select label="Screen" name="screenId" required {...startWith(screenOptions, like?.screen.id)} />
               </Fields>
             );
           }}
