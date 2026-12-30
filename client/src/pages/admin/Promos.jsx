@@ -7,6 +7,7 @@ import Checkbox from '../../components/ui/Checkbox.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import Input from '../../components/ui/Input.jsx';
 import Modal from '../../components/ui/Modal.jsx';
+import Select from '../../components/ui/Select.jsx';
 import { useToast } from '../../context/toast-context.js';
 import { api, fieldError } from '../../lib/api.js';
 import { formatPrice, formatReleaseDate, indianDate } from '../../lib/format.js';
@@ -75,6 +76,9 @@ function LimitsForm({ promo, onSaved }) {
   );
 }
 
+// Every answer of stateOf.
+const states = [['', 'Any state'], ...['Active', 'Starts later', 'Used up', 'Ended', 'Off'].map((state) => [state, state])];
+
 function stateOf({ isActive, firstDay, lastDay, maxUses, uses }) {
   if (!isActive) return 'Off';
   const today = indianDate(new Date());
@@ -102,6 +106,7 @@ export default function Promos() {
   const [chosen, setChosen] = useState(null);
   const [deleting, setDeleting] = useState(null);
   const [limiting, setLimiting] = useState(null);
+  const [state, setState] = useState('');
 
   const asked = chosen && { ...changes[chosen.change](chosen.promo), code: chosen.promo.code, id: chosen.promo.id };
 
@@ -115,54 +120,62 @@ export default function Promos() {
   return (
     <AdminPage title="Promo codes" actions={<Button onClick={() => setAdding(true)}>Add code</Button>}>
       <Loaded request={promos}>
-        {({ items }) =>
-          items.length === 0 ? (
-            <p className="text-haze">There are no promo codes yet.</p>
-          ) : (
-            <Table label="Promo codes" columns={['Code', 'Discount', 'Last day', 'Paid bookings', 'Brought in', 'State', 'Offer', 'Change']}>
-              {items.map((promo) => (
-                <tr key={promo.id}>
-                  <td className="tracking-wider">{promo.code}</td>
-                  <td className="whitespace-nowrap">
-                    {promo.percentOff}%{promo.minSpend && <span className="block text-sm text-haze">from {formatPrice(promo.minSpend)}</span>}
-                    {promo.firstBooking && <span className="block text-sm text-haze">first booking</span>}
-                  </td>
-                  <td className="whitespace-nowrap">
-                    {promo.lastDay ? formatReleaseDate(promo.lastDay) : 'No end'}
-                    {promo.firstDay && <span className="block text-sm text-haze">from {formatReleaseDate(promo.firstDay)}</span>}
-                  </td>
-                  <td>{promo.maxUses ? `${promo.uses} of ${promo.maxUses}` : promo.uses}</td>
-                  <td className="whitespace-nowrap">
-                    {formatPrice(promo.revenue)}
-                    {promo.discount > 0 && <span className="block text-sm text-haze">after {formatPrice(promo.discount)} off</span>}
-                  </td>
-                  <td>{stateOf(promo)}</td>
-                  <td>{promo.isPublic ? 'Shown to everyone' : 'Hidden'}</td>
-                  <td>
-                    <div className="flex flex-wrap gap-2">
-                      {Object.entries(changes).map(([change, describe]) => {
-                        const { label } = describe(promo);
-                        return (
-                          <Button key={change} variant="secondary" className="whitespace-nowrap" aria-label={`${label} ${promo.code}`} onClick={() => setChosen({ promo, change })}>
-                            {label}
+        {({ items }) => {
+          if (items.length === 0) return <p className="text-haze">There are no promo codes yet.</p>;
+          const shown = items.filter((promo) => !state || stateOf(promo) === state);
+          return (
+            <>
+              <Select label="State" value={state} onChange={(event) => setState(event.target.value)} options={states} className="mb-6 max-w-xs" />
+              <p role="status" className="text-haze">
+                {shown.length === 0 && 'No code has this state.'}
+              </p>
+              {shown.length > 0 && (
+                <Table label="Promo codes" columns={['Code', 'Discount', 'Last day', 'Paid bookings', 'Brought in', 'State', 'Offer', 'Change']}>
+                  {shown.map((promo) => (
+                    <tr key={promo.id}>
+                      <td className="tracking-wider">{promo.code}</td>
+                      <td className="whitespace-nowrap">
+                        {promo.percentOff}%{promo.minSpend && <span className="block text-sm text-haze">from {formatPrice(promo.minSpend)}</span>}
+                        {promo.firstBooking && <span className="block text-sm text-haze">first booking</span>}
+                      </td>
+                      <td className="whitespace-nowrap">
+                        {promo.lastDay ? formatReleaseDate(promo.lastDay) : 'No end'}
+                        {promo.firstDay && <span className="block text-sm text-haze">from {formatReleaseDate(promo.firstDay)}</span>}
+                      </td>
+                      <td>{promo.maxUses ? `${promo.uses} of ${promo.maxUses}` : promo.uses}</td>
+                      <td className="whitespace-nowrap">
+                        {formatPrice(promo.revenue)}
+                        {promo.discount > 0 && <span className="block text-sm text-haze">after {formatPrice(promo.discount)} off</span>}
+                      </td>
+                      <td>{stateOf(promo)}</td>
+                      <td>{promo.isPublic ? 'Shown to everyone' : 'Hidden'}</td>
+                      <td>
+                        <div className="flex flex-wrap gap-2">
+                          {Object.entries(changes).map(([change, describe]) => {
+                            const { label } = describe(promo);
+                            return (
+                              <Button key={change} variant="secondary" className="whitespace-nowrap" aria-label={`${label} ${promo.code}`} onClick={() => setChosen({ promo, change })}>
+                                {label}
+                              </Button>
+                            );
+                          })}
+                          <Button variant="secondary" className="whitespace-nowrap" aria-label={`Change limits of ${promo.code}`} onClick={() => setLimiting(promo)}>
+                            Change limits
                           </Button>
-                        );
-                      })}
-                      <Button variant="secondary" className="whitespace-nowrap" aria-label={`Change limits of ${promo.code}`} onClick={() => setLimiting(promo)}>
-                        Change limits
-                      </Button>
-                      {promo.uses === 0 && (
-                        <Button variant="secondary" aria-label={`Delete ${promo.code}`} onClick={() => setDeleting(promo)}>
-                          Delete
-                        </Button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </Table>
-          )
-        }
+                          {promo.uses === 0 && (
+                            <Button variant="secondary" aria-label={`Delete ${promo.code}`} onClick={() => setDeleting(promo)}>
+                              Delete
+                            </Button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </Table>
+              )}
+            </>
+          );
+        }}
       </Loaded>
       <Modal open={adding} title="Add promo code" onClose={() => setAdding(false)}>
         <PromoForm onSaved={finish} />

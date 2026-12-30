@@ -128,3 +128,20 @@ test('the limits of a code can be changed or removed, and a refusal is explained
   await change('', '');
   expect(patch).toHaveBeenLastCalledWith('/admin/promos/p1', { lastDay: null, maxUses: null });
 });
+
+test('codes are listed by state, also when none has it', async () => {
+  const promo = { id: 'p1', code: 'WORKS', percentOff: 20, lastDay: null, maxUses: 5, uses: 1, revenue: 100, discount: 0, isActive: true };
+  const codes = [promo, { ...promo, id: 'p2', code: 'FULL', uses: 5 }, { ...promo, id: 'p3', code: 'OVER', lastDay: '2020-01-01' }, { ...promo, id: 'p4', code: 'NEXT', firstDay: '2099-01-05' }];
+  mockAdminApi(() => ({ items: codes }));
+  open('/admin/promos');
+  const field = await screen.findByLabelText('State');
+  const shown = () => screen.queryAllByRole('row').slice(1).map((row) => within(row).getAllByRole('cell')[0].textContent);
+  expect(shown()).toEqual(['WORKS', 'FULL', 'OVER', 'NEXT']);
+  for (const [state, code] of [['Active', 'WORKS'], ['Used up', 'FULL'], ['Ended', 'OVER'], ['Starts later', 'NEXT']]) {
+    await userEvent.selectOptions(field, state);
+    expect(shown()).toEqual([code]);
+  }
+  await userEvent.selectOptions(field, 'Off');
+  expect(shown()).toEqual([]);
+  expect(screen.getByText('No code has this state.')).toBeInTheDocument();
+});

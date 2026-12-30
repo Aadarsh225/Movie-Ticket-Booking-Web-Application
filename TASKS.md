@@ -247,7 +247,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T218** How long each customer message has been waiting. *Check: answered messages say nothing.*
 - [x] **T219** Find a cinema by its name or address. *Check: works together with the city and the facility.*
 - [x] **T220** Other showtimes of the film when one is sold out. *Check: only shows in the same city with free seats, the nearest in time first.*
-- [ ] **T221** Promo codes by state, for staff. *Check: every state can be chosen, also one that no code has.*
+- [x] **T221** Promo codes by state, for staff. *Check: every state can be chosen, also one that no code has.*
 - [ ] **T222** Copy a promo code or booking reference. *Check: a browser that refuses is explained.*
 - [ ] **T223** What customers think of each film, for staff. *Check: films without reviews come last in both orders.*
 
