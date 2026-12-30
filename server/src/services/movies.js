@@ -1,4 +1,4 @@
-import { and, arrayContains, arrayOverlaps, asc, count, desc, eq, exists, gt, gte, ilike, inArray, isNull, lt, lte, min, ne, or, sql } from 'drizzle-orm';
+import { and, arrayContains, arrayOverlaps, asc, count, desc, eq, exists, gt, gte, ilike, inArray, isNull, lt, lte, max, min, ne, or, sql } from 'drizzle-orm';
 import { bookings, bookingSeats, cinemas, movies, screens, shows } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import { indianDate, indianDayRange } from '../time.js';
@@ -41,14 +41,16 @@ export const lengths = { 90: lte(movies.runtime, 90), 120: lte(movies.runtime, 1
 // With a date, only shows that begin on that Indian day count; with a city, only those in its cinemas; with a format, only those shown in it.
 const canBeBooked = () => and(eq(shows.movieId, movies.id), gt(shows.startsAt, new Date()), isNull(shows.cancelledAt), eq(screens.isActive, true), eq(cinemas.isActive, true));
 
-// For use in a query about movies.
-export const nextShowAt = (db) =>
-  sql`${db
-    .select({ at: min(shows.startsAt) })
+// For use in a query about movies. `pick` is min or max.
+const showAt = (db, pick) =>
+  db
+    .select({ at: pick(shows.startsAt) })
     .from(shows)
     .innerJoin(screens, eq(screens.id, shows.screenId))
     .innerJoin(cinemas, eq(cinemas.id, screens.cinemaId))
-    .where(canBeBooked())}`.mapWith(shows.startsAt);
+    .where(canBeBooked());
+
+export const nextShowAt = (db) => sql`${showAt(db, min)}`.mapWith(shows.startsAt);
 
 export function hasUpcomingShow(db, date, city, format) {
   const day = date && indianDayRange(date);
@@ -82,6 +84,8 @@ export async function listMovies(db, { q, person, genre, language, age, length, 
     section === 'featured' && eq(movies.isFeatured, true),
     section === 'now-showing' && hasUpcomingShow(db),
     section === 'best-sellers' && and(hasUpcomingShow(db), gt(soldThisWeek, 0)),
+    // Without any show there is no last one, so such films are left out.
+    section === 'last-chance' && sql`${showAt(db, max)} < now() + interval '3 days'`,
     section === 'upcoming' && gt(movies.releaseDate, indianDate()),
   ];
   const where = and(...conditions.filter(Boolean));

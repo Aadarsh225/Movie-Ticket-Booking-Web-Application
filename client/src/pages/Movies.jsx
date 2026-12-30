@@ -15,6 +15,7 @@ const sections = [
   ['', 'All movies'],
   ['now-showing', 'Now showing'],
   ['best-sellers', 'Best sellers this week'],
+  ['last-chance', 'Last chance, ending within 3 days'],
   ['upcoming', 'Upcoming'],
   ['featured', 'Featured'],
 ];

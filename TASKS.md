@@ -3,7 +3,7 @@
 One task = one tested commit. A box is ticked only when the work is implemented and its check has been run.
 Design details are in [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
-**Current task:** none, all tasks are done
+**Current task:** T244 to T248, more features
 **Known errors:** none
 **Next step:** Razorpay can replace the demo gateway once its keys are available. Payments use a demo gateway because Razorpay keys are not available.
 
@@ -270,6 +270,11 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T241** How many seats are sold on a day, on the day plan. *Check: follows the chosen cinema; also on paper.*
 - [x] **T242** The best day in the revenue. *Check: only when there are several days to compare.*
 - [x] **T243** Sort promo codes by what they brought in or how often they were used. *Check: works together with the state.*
+- [x] **T244** Films whose last showtime is within three days. *Check: only showtimes that can be booked count.*
+- [ ] **T245** Sort the reviews for staff by the lowest or oldest first. *Check: works together with the list, the search and the stars.*
+- [ ] **T246** A link that opens one common question. *Check: the answer is open and in view; an unknown one changes nothing.*
+- [ ] **T247** Download the report of seats sold. *Check: names with commas are safe; a film without seats does not break it.*
+- [ ] **T248** Door list that keeps itself up to date. *Check: the search and the choice stay while it renews.*
 
 ## Phase 12: Testing and security
 - [x] **T52** Full customer and admin journeys in a browser. *Check: findings fixed and rerun.*

@@ -205,3 +205,19 @@ test('films can be sorted by length, also with other filters', async () => {
   expect(await titles('?sort=shortest')).toEqual(['Short', 'Same A', 'Same B', 'Long']);
   expect(await titles('?sort=shortest&language=hi')).toEqual(['Same A', 'Same B', 'Long']);
 });
+
+test('last chance has the films whose last showtime that can be booked is within three days', async () => {
+  const screen = await make.screen(await make.cinema());
+  const closed = await make.screen(await make.cinema({ isActive: false }));
+  const film = async (title, ...times) => {
+    const movie = await make.movie({ title });
+    for (const [hours, values, where = screen] of times) await make.show(movie, where, inHours(hours), values);
+  };
+  await film('Ends soon', [5], [68]);
+  await film('Goes on', [10], [73]);
+  await film('Later cancelled', [15], [80, { cancelledAt: new Date() }]);
+  await film('Later elsewhere', [20], [80, {}, closed]);
+  await film('Already over', [-5]);
+  await film('Never shown');
+  expect(await titles('?section=last-chance&sort=title')).toEqual(['Ends soon', 'Later cancelled', 'Later elsewhere']);
+});

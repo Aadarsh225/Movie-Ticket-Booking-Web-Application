@@ -194,3 +194,10 @@ test('films can be sorted by length', async () => {
   await userEvent.selectOptions(await screen.findByLabelText('Sort by'), 'Shortest first');
   expect(router.state.location.search).toBe('?language=hi&sort=shortest');
 });
+
+test('films that end soon are one of the choices', async () => {
+  mockList(() => list([movie]));
+  const router = open('/movies');
+  await userEvent.selectOptions(await screen.findByLabelText('Show'), 'Last chance, ending within 3 days');
+  expect(router.state.location.search).toBe('?section=last-chance');
+});
