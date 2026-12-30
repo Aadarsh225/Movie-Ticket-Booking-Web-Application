@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { bestSeats } from '../src/components/seats/best-seats.js';
 import { api } from '../src/lib/api.js';
@@ -195,6 +195,7 @@ test('a sold-out show offers an email, but only while no seat is free', async ()
   mockApi((url) => {
     if (url.pathname === '/me') return { id: 'u1', role: 'user' };
     if (url.pathname.endsWith('/alert')) return { saved: waiting };
+    if (url.pathname === '/movies/m1/shows') return { items: [] };
     return url.pathname.endsWith('/seats') ? { items: [seat('A1', { available: url.pathname.includes('s2') }), seat('A2', { available: false })] } : show;
   });
   const put = vi.spyOn(api, 'put').mockImplementation(async () => ({ data: { saved: (waiting = true) } }));
@@ -241,4 +242,27 @@ test('all chosen seats can be cleared at once, and the focus stays near', async 
   expect(screen.getByText('Choose a seat to see the price.')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /^A1/ })).toHaveAttribute('aria-pressed', 'false');
   expect(screen.getByRole('region', { name: 'Your seats' })).toHaveFocus();
+});
+
+test('a sold-out show leads to the nearest others in the city that have free seats', async () => {
+  const at = (id, startsAt, extra) => ({ ...show, id, startsAt, ...extra });
+  const others = [
+    show,
+    at('far', '2027-01-14T13:00:00Z'),
+    at('next', '2027-01-10T16:00:00Z'),
+    at('full', '2027-01-10T17:00:00Z', { takenSeats: 100 }),
+    at('elsewhere', '2027-01-10T13:30:00Z', { cinema: { ...show.cinema, city: 'Puri' } }),
+    at('before', '2027-01-09T13:00:00Z'),
+    at('later', '2027-01-12T13:00:00Z'),
+    at('last', '2027-01-20T13:00:00Z'),
+  ];
+  mockApi((url) => {
+    if (url.pathname === '/movies/m1/shows') return { items: others };
+    return url.pathname.endsWith('/seats') ? { items: [seat('A1', { available: false })] } : show;
+  });
+  open('/shows/s1');
+  const section = await screen.findByRole('region', { name: 'Other showtimes with free seats' });
+  const links = within(section).getAllByRole('link');
+  expect(links.map((link) => link.getAttribute('href'))).toEqual(['next', 'before', 'later', 'far'].map((id) => `/shows/${id}`));
+  expect(links[0]).toHaveTextContent('Sun, 10 Jan, 9:30 pmRegal, 3D');
 });

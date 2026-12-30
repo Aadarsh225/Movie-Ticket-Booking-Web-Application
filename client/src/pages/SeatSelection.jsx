@@ -136,7 +136,7 @@ function SeatSelectionForShow({ showId, path }) {
       )}
       <section aria-label="Seat map" className="mt-10">
         <h2 className="mb-6 text-center text-4xl">Choose your seats</h2>
-        {isSoldOut && <SoldOut showId={showId} />}
+        {isSoldOut && <SoldOut show={show.data} />}
         <BestSeats
           seats={seats.data.items}
           prices={prices}
