@@ -100,7 +100,10 @@ test('the films can be searched by title, also those without a rating', async ()
 
 test('the genre and cinema chosen most come from paid shows that have begun, from the second time on', async () => {
   const asha = await make.user({ clerkId: 'asha' });
-  const habits = async () => (await request(app).get('/api/me/habits').set(as('asha')).expect(200)).body;
+  const habits = async () => {
+    const { genre, cinema } = (await request(app).get('/api/me/habits').set(as('asha')).expect(200)).body;
+    return { genre, cinema };
+  };
   const regal = await make.screen(await make.cinema({ name: 'Regal', city: 'Cuttack' }));
   const palace = await make.screen(await make.cinema({ name: 'Palace', city: 'Puri' }));
   const train = await make.movie({ genres: ['Drama', 'Thriller'] });
@@ -120,4 +123,29 @@ test('the genre and cinema chosen most come from paid shows that have begun, fro
   // Both cinemas were visited twice, and Regal is the latest.
   expect(await habits()).toEqual({ genre: 'Drama', cinema: 'Regal, Cuttack' });
   await request(app).get('/api/me/habits').expect(401);
+});
+
+test('films are listed by the year they were seen in, by the calendar of India', async () => {
+  const asha = await make.user({ clerkId: 'asha' });
+  const ravi = await make.user({ clerkId: 'ravi' });
+  const screen = await make.screen(await make.cinema());
+  const see = async (customer, title, time) => make.booking(customer, await make.show(await make.movie({ title, runtime: 100 }), screen, new Date(time)), paid);
+  await see(asha, 'Old', '2024-06-01T12:00:00Z');
+  // In India, a quarter to midnight on 31 December, a quarter past midnight on 1 January and a quarter past three on 1 January.
+  await see(asha, 'Last of the year', '2024-12-31T18:15:00Z');
+  await see(ravi, 'First of the year', '2025-12-31T18:45:00Z');
+  await see(asha, 'New Year', '2024-12-31T21:45:00Z');
+  const inYear = async (year) => {
+    const { items, total, minutes } = await films('asha', `?year=${year}`);
+    expect([total, minutes]).toEqual([items.length, items.length * 100]);
+    return items.map((film) => film.title);
+  };
+  expect(await inYear(2024)).toEqual(['Last of the year', 'Old']);
+  expect(await inYear(2025)).toEqual(['New Year']);
+  expect(await inYear(2023)).toEqual([]);
+  const years = async (customer) => (await request(app).get('/api/me/habits').set(as(customer)).expect(200)).body.years;
+  expect(await years('asha')).toEqual(['2025', '2024']);
+  // Already 2026 in India, although still 2025 in London.
+  expect(await years('ravi')).toEqual(['2026']);
+  for (const year of ['1999', '2024.5', 'last']) await request(app).get(`/api/me/films?year=${year}`).set(as('asha')).expect(400);
 });

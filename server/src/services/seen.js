@@ -1,14 +1,17 @@
-import { and, countDistinct, desc, eq, ilike, isNull, lte, max, sql, sum } from 'drizzle-orm';
+import { and, countDistinct, desc, eq, gte, ilike, isNull, lt, lte, max, sql, sum } from 'drizzle-orm';
 import { bookings, cinemas, movies, reviews, screens, shows } from '../db/schema.js';
+import { indianDate, indianDayRange } from '../time.js';
 import { containsPattern } from './search.js';
 
 const PER_PAGE = 20;
 
 // Films with a paid show that has begun, the latest first. Two bookings for the same show are one visit.
 // 'unrated' has only those the customer can still rate, so no film that has left the site.
-export async function listSeenFilms(db, user, { page, show, sort, q }) {
+export async function listSeenFilms(db, user, { page, show, sort, year, q }) {
   const ownReview = and(eq(reviews.movieId, movies.id), eq(reviews.userId, user.id));
-  const seen = and(eq(bookings.userId, user.id), eq(bookings.status, 'confirmed'), lte(shows.startsAt, new Date()), show === 'unrated' ? and(isNull(reviews.id), eq(movies.isActive, true)) : undefined, q ? ilike(movies.title, containsPattern(q)) : undefined);
+  const newYear = (number) => indianDayRange(`${number}-01-01`).start;
+  const inYear = year ? and(gte(shows.startsAt, newYear(year)), lt(shows.startsAt, newYear(year + 1))) : undefined;
+  const seen = and(inYear, eq(bookings.userId, user.id), eq(bookings.status, 'confirmed'), lte(shows.startsAt, new Date()), show === 'unrated' ? and(isNull(reviews.id), eq(movies.isActive, true)) : undefined, q ? ilike(movies.title, containsPattern(q)) : undefined);
   const visits = db
     .selectDistinct({ showId: shows.id, movieId: shows.movieId, runtime: movies.runtime })
     .from(bookings)
@@ -43,7 +46,7 @@ function mostOf(values) {
   return most > 1 ? [...times.keys()].find((value) => times.get(value) === most) : null;
 }
 
-// The genre of most films someone has seen, and the cinema they went to most. The latest visit decides between equals.
+// The genre of most films someone has seen, and the cinema they went to most. The latest visit decides between equals. Also every year with a visit, the latest first.
 export async function findHabits(db, user) {
   // Two bookings for the same show are one visit.
   const visits = await db
@@ -56,5 +59,5 @@ export async function findHabits(db, user) {
     .where(and(eq(bookings.userId, user.id), eq(bookings.status, 'confirmed'), lte(shows.startsAt, new Date())))
     .orderBy(desc(shows.startsAt), shows.id);
   const films = new Map(visits.map(({ movieId, genres }) => [movieId, genres]));
-  return { genre: mostOf([...films.values()].flat()), cinema: mostOf(visits.map(({ cinema, city }) => `${cinema}, ${city}`)) };
+  return { genre: mostOf([...films.values()].flat()), cinema: mostOf(visits.map(({ cinema, city }) => `${cinema}, ${city}`)), years: [...new Set(visits.map(({ startsAt }) => indianDate(startsAt).slice(0, 4)))] };
 }

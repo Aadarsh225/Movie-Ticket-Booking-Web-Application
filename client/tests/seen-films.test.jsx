@@ -100,3 +100,35 @@ test('the genre and cinema chosen most are shown, each only when there is one', 
   expect(await screen.findByText('Regal, Cuttack')).toBeInTheDocument();
   expect(screen.queryByText('Genre you see most')).not.toBeInTheDocument();
 });
+
+test('films are narrowed to a year, which stays with the other choices', async () => {
+  let years = ['2027', '2026'];
+  const get = mockApi((url) => {
+    if (url.pathname === '/me') return { id: 'u1', role: 'user' };
+    if (url.pathname === '/me/habits') return { genre: null, cinema: null, years };
+    return url.searchParams.get('show') ? { ...page([], 0), minutes: 0 } : { ...page([film]), minutes: 125 };
+  });
+  const router = open('/films-seen?page=2');
+  const field = await screen.findByLabelText('Seen in');
+  expect([...field.options].map((option) => option.text)).toEqual(['Any year', '2027', '2026']);
+  await userEvent.selectOptions(field, '2026');
+  expect(router.state.location.search).toBe('?year=2026');
+  expect(await screen.findByText('1 film, 2 h 5 min in the cinema in 2026')).toBeInTheDocument();
+  await userEvent.click(screen.getByLabelText('Only films I have not rated'));
+  expect(await screen.findByText('You have no film left to rate from 2026.')).toBeInTheDocument();
+  expect(get.mock.lastCall[0]).toBe('/me/films?show=unrated&year=2026&page=1');
+  cleanup();
+  // One year alone is not a choice.
+  years = ['2027'];
+  open('/films-seen');
+  expect(await screen.findByText('1 film, 2 h 5 min in the cinema')).toBeInTheDocument();
+  expect(screen.queryByLabelText('Seen in')).not.toBeInTheDocument();
+});
+
+test('a year without films from an old link is explained and can be left', async () => {
+  mockFilms(() => ({ ...page([], 0), minutes: 0 }));
+  const router = open('/films-seen?year=2020');
+  expect(await screen.findByText('You saw no films in 2020.')).toBeInTheDocument();
+  await userEvent.selectOptions(screen.getByLabelText('Seen in'), 'Any year');
+  expect(router.state.location.search).toBe('');
+});

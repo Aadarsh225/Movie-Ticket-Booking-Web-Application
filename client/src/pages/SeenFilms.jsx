@@ -54,8 +54,7 @@ function SeenFilm({ film }) {
 }
 
 // An extra: nothing appears without habits, or when they cannot be loaded.
-function Habits() {
-  const { data } = useApi('/me/habits');
+function Habits({ data }) {
   if (!data?.genre && !data?.cinema) return null;
   return (
     <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-2">
@@ -75,10 +74,13 @@ function Habits() {
 }
 
 export default function SeenFilms() {
-  const { values, page, query, change, goTo } = useListParams(['show', 'sort', 'q']);
+  const { values, page, query, change, goTo } = useListParams(['show', 'sort', 'year', 'q']);
+  const { data: habits } = useApi('/me/habits');
   const { data, error, loading, reload } = useApi(`/me/films?${query}`);
   const unrated = values.show === 'unrated';
-  const { q } = values;
+  const { q, year } = values;
+  // A year from the address stays visible, also when nothing was seen in it.
+  const years = [...new Set([...(habits?.years ?? []), ...(year ? [year] : [])])].sort().reverse();
 
   return (
     <div className="mx-auto max-w-4xl px-4 pt-10 sm:px-6">
@@ -86,15 +88,16 @@ export default function SeenFilms() {
       <h1 className="text-5xl font-extrabold sm:text-6xl">Films you have seen</h1>
       {data?.total > 0 && !unrated && !q && (
         <p className="mt-3 text-haze">
-          {data.total} {data.total === 1 ? 'film' : 'films'}, {formatRuntime(data.minutes)} in the cinema
+          {data.total} {data.total === 1 ? 'film' : 'films'}, {formatRuntime(data.minutes)} in the cinema{year && ` in ${year}`}
         </p>
       )}
-      <Habits />
+      <Habits data={habits} />
       {/* Stays while loading, so that the field keeps the focus. */}
-      {(unrated || q || data?.total !== 0) && (
+      {(unrated || q || year || data?.total !== 0) && (
         <div className="mt-4 flex flex-wrap items-end gap-x-8 gap-y-3">
           <SearchForm label="Title" value={q} onSearch={(text) => change({ q: text })} />
           {!unrated && <Select label="Sort by" value={values.sort} onChange={(event) => change({ sort: event.target.value })} options={sorts} />}
+          {(years.length > 1 || year) && <Select label="Seen in" value={year} onChange={(event) => change({ year: event.target.value })} options={[['', 'Any year'], ...years.map((option) => [option, option])]} />}
           <Checkbox label="Only films I have not rated" checked={unrated} onChange={(event) => change({ show: event.target.checked ? 'unrated' : '', sort: '' })} />
         </div>
       )}
@@ -108,8 +111,9 @@ export default function SeenFilms() {
         )}
         {error && <ErrorState message={error.message} onRetry={reload} />}
         {data?.total === 0 && q && <p className="text-haze">None of these films has this in its title.</p>}
-        {data?.total === 0 && !q && unrated && <EmptyState title="Nothing left to rate" message="You have rated every film you have seen that is still on the site." />}
-        {data?.total === 0 && !q && !unrated && (
+        {data?.total === 0 && !q && year && <p className="text-haze">{unrated ? `You have no film left to rate from ${year}.` : `You saw no films in ${year}.`}</p>}
+        {data?.total === 0 && !q && !year && unrated && <EmptyState title="Nothing left to rate" message="You have rated every film you have seen that is still on the site." />}
+        {data?.total === 0 && !q && !year && !unrated && (
           <EmptyState title="No films yet" message="After your first show, the film appears here and you can rate it.">
             <Button to="/movies?section=now-showing">See what is showing</Button>
           </EmptyState>
