@@ -292,7 +292,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T263** How many showtimes of each film can still be booked, for staff. *Check: past and cancelled ones do not count.*
 - [x] **T264** How many seats of each type are free, below the seat map. *Check: the numbers follow the map when a seat is taken.*
 - [x] **T265** Today and tomorrow marked among the days of the showtimes. *Check: by the calendar in India, on the pages of films and cinemas.*
-- [ ] **T266** Characters left while writing a long text. *Check: only near the limit; also when staff insert a text that is too long.*
+- [x] **T266** Characters left while writing a long text. *Check: only near the limit; also when staff insert a text that is too long.*
 - [ ] **T267** Films with the fewest showtimes first, for staff. *Check: hidden films come last.*
 - [ ] **T268** When the customer last saw a film, on its page. *Check: only paid shows that have begun count.*
 - [ ] **T269** How long customers wait for an answer on average, for staff. *Check: only answers of the last 30 days count.*

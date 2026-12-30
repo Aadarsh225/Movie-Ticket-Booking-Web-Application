@@ -67,3 +67,23 @@ test('a notification appears, then removes itself', () => {
     vi.useRealTimers();
   }
 });
+
+test('a long text says how many characters are left, but only near the limit', () => {
+  const { container, rerender } = render(<Input label="Story" multiline maxLength={200} defaultValue="Once" />);
+  const field = screen.getByLabelText('Story');
+  const spoken = container.querySelector('[aria-live]');
+  fireEvent.input(field, { target: { value: 'a'.repeat(100) } });
+  expect(spoken).toBeEmptyDOMElement();
+  fireEvent.input(field, { target: { value: 'a'.repeat(101) } });
+  expect(screen.getByText('99 characters left')).toBeInTheDocument();
+  expect(spoken).toHaveTextContent('Fewer than 100 characters left');
+  fireEvent.input(field, { target: { value: 'a'.repeat(199) } });
+  expect(screen.getByText('1 character left')).toBeInTheDocument();
+  expect(spoken).toHaveTextContent('Fewer than 20 characters left');
+  // A text that was put there by a button can be longer than the browser lets people type.
+  rerender(<Input label="Story" multiline maxLength={200} value={'a'.repeat(203)} onChange={() => {}} />);
+  expect(screen.getByText('3 characters too many')).toBeInTheDocument();
+  expect(spoken).toHaveTextContent('The text is too long');
+  rerender(<Input label="Name" maxLength={5} value="Asha" onChange={() => {}} />);
+  expect(screen.queryByText(/characters? left/)).not.toBeInTheDocument();
+});
