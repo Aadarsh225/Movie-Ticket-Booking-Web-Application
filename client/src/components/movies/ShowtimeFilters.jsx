@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { formatLanguage, timeOfDay } from '../../lib/format.js';
+import { formatLanguage, formatPrice, timeOfDay } from '../../lib/format.js';
 import Select from '../ui/Select.jsx';
 
 const times = { morning: 'Morning, before 12', afternoon: 'Afternoon, 12 to 5', evening: 'Evening, 5 to 9', night: 'Night, after 9' };
@@ -17,7 +17,9 @@ const MOST_SEATS = 10;
 const freeSeats = (show) => show.seatCount - show.takenSeats;
 const seatOptions = [['', 'Any number'], ...Array.from({ length: MOST_SEATS - 1 }, (_, index) => [String(index + 2), `At least ${index + 2}`])];
 
-// Narrows the showtimes to a time of day, language, subtitles, format and number of free seats. A field appears only when there is something to choose.
+const cheapest = (show) => Math.min(...Object.values(show.prices));
+
+// Narrows the showtimes to a time of day, language, subtitles, format, number of free seats and price. A field appears only when there is something to choose.
 // `children` renders those that are left.
 export default function ShowtimeFilters({ shows, children }) {
   const [chosen, setChosen] = useState({});
@@ -28,7 +30,10 @@ export default function ShowtimeFilters({ shows, children }) {
   });
   const isScarce = shows.some((show) => freeSeats(show) < MOST_SEATS);
   const needed = isScarce ? Number(chosen.seats ?? 0) : 0;
-  const matching = shows.filter((show) => freeSeats(show) >= needed && choices.every(({ read, value }) => !value || read(show) === value));
+  // The highest price would leave everything, so it is not a choice.
+  const limits = [...new Set(shows.map(cheapest))].sort((a, b) => a - b).slice(0, -1);
+  const limit = limits.find((price) => String(price) === chosen.price);
+  const matching = shows.filter((show) => freeSeats(show) >= needed && (!limit || cheapest(show) <= limit) && choices.every(({ read, value }) => !value || read(show) === value));
 
   return (
     <>
@@ -39,6 +44,15 @@ export default function ShowtimeFilters({ shows, children }) {
             <Select key={name} label={label} value={value} onChange={(event) => setChosen({ ...chosen, [name]: event.target.value })} options={[['', any], ...values.map((option) => [option, format(option)])]} className="mb-6 w-full max-w-xs sm:w-56" />
           ))}
         {isScarce && <Select label="Free seats" value={chosen.seats ?? ''} onChange={(event) => setChosen({ ...chosen, seats: event.target.value })} options={seatOptions} className="mb-6 w-full max-w-xs sm:w-56" />}
+        {limits.length > 0 && (
+          <Select
+            label="Cheapest seat"
+            value={limit ? chosen.price : ''}
+            onChange={(event) => setChosen({ ...chosen, price: event.target.value })}
+            options={[['', 'Any price'], ...limits.map((price) => [String(price), `${formatPrice(price)} or less`])]}
+            className="mb-6 w-full max-w-xs sm:w-56"
+          />
+        )}
       </div>
       <div aria-live="polite">{matching.length === 0 && <p className="rounded-lg bg-midnight px-5 py-8 text-haze">No showtime matches all of these choices. Change one of them.</p>}</div>
       {matching.length > 0 && children(matching)}

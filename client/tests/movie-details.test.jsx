@@ -257,3 +257,19 @@ test('the showtimes are summed up for the chosen city, without prices of sold-ou
   await userEvent.selectOptions(screen.getByLabelText('City'), 'Konark');
   expect(screen.getByText('1 showtime at 1 cinema, all sold out')).toBeInTheDocument();
 });
+
+test('showtimes are narrowed to a price, when the prices differ in the chosen city', async () => {
+  const priced = (id, standard, city = 'Puri') => ({ ...show, id, prices: { standard, premium: standard + 10000, recliner: standard + 20000 }, cinema: { ...show.cinema, id: city, city } });
+  mockMovie(movie, [priced('a', 25000), priced('b', 9950), priced('c', 15000), priced('d', 40000, 'Cuttack')]);
+  localStorage.clear();
+  open('/movies/m1');
+  const links = () => screen.getAllByRole('link', { name: /from ₹/ }).map((link) => link.getAttribute('href').at(-1)).sort();
+  const field = await screen.findByLabelText('Cheapest seat');
+  expect([...field.options].map((option) => option.text)).toEqual(['Any price', '₹99.50 or less', '₹150 or less', '₹250 or less']);
+  await userEvent.selectOptions(field, '₹150 or less');
+  expect(links()).toEqual(['b', 'c']);
+  await userEvent.selectOptions(screen.getByLabelText('City'), 'Cuttack');
+  expect(links()).toEqual(['d']);
+  expect(screen.queryByLabelText('Cheapest seat')).not.toBeInTheDocument();
+  localStorage.clear();
+});
