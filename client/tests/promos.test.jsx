@@ -145,3 +145,19 @@ test('codes are listed by state, also when none has it', async () => {
   expect(shown()).toEqual([]);
   expect(screen.getByText('No code has this state.')).toBeInTheDocument();
 });
+
+test('codes are sorted by what they brought in or their use, together with the state', async () => {
+  const promo = { percentOff: 20, lastDay: null, maxUses: null, discount: 0, isActive: true };
+  const codes = [['NEW', 0, 0], ['OFTEN', 9, 5000], ['RICH', 2, 90000], ['OFF', 5, 70000, false]].map(([code, uses, revenue, isActive = true]) => ({ ...promo, id: code, code, uses, revenue, isActive }));
+  mockAdminApi(() => ({ items: codes }));
+  open('/admin/promos');
+  const field = await screen.findByLabelText('Sort by');
+  const shown = () => screen.getAllByRole('row').slice(1).map((row) => within(row).getAllByRole('cell')[0].textContent);
+  expect(shown()).toEqual(['NEW', 'OFTEN', 'RICH', 'OFF']);
+  await userEvent.selectOptions(field, 'Brought in most first');
+  expect(shown()).toEqual(['RICH', 'OFF', 'OFTEN', 'NEW']);
+  await userEvent.selectOptions(screen.getByLabelText('State'), 'Active');
+  expect(shown()).toEqual(['RICH', 'OFTEN', 'NEW']);
+  await userEvent.selectOptions(field, 'Most paid bookings first');
+  expect(shown()).toEqual(['OFTEN', 'RICH', 'NEW']);
+});

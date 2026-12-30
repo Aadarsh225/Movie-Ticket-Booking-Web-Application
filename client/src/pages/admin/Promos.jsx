@@ -79,6 +79,12 @@ function LimitsForm({ promo, onSaved }) {
 // Every answer of stateOf.
 const states = [['', 'Any state'], ...['Active', 'Starts later', 'Used up', 'Ended', 'Off'].map((state) => [state, state])];
 
+const sorts = [
+  ['', 'Newest first'],
+  ['revenue', 'Brought in most first'],
+  ['uses', 'Most paid bookings first'],
+];
+
 function stateOf({ isActive, firstDay, lastDay, maxUses, uses }) {
   if (!isActive) return 'Off';
   const today = indianDate(new Date());
@@ -107,6 +113,7 @@ export default function Promos() {
   const [deleting, setDeleting] = useState(null);
   const [limiting, setLimiting] = useState(null);
   const [state, setState] = useState('');
+  const [sort, setSort] = useState('');
 
   const asked = chosen && { ...changes[chosen.change](chosen.promo), code: chosen.promo.code, id: chosen.promo.id };
 
@@ -122,10 +129,14 @@ export default function Promos() {
       <Loaded request={promos}>
         {({ items }) => {
           if (items.length === 0) return <p className="text-haze">There are no promo codes yet.</p>;
-          const shown = items.filter((promo) => !state || stateOf(promo) === state);
+          const wanted = items.filter((promo) => !state || stateOf(promo) === state);
+          const shown = sort ? wanted.toSorted((a, b) => b[sort] - a[sort]) : wanted;
           return (
             <>
-              <Select label="State" value={state} onChange={(event) => setState(event.target.value)} options={states} className="mb-6 max-w-xs" />
+              <div className="mb-6 flex flex-wrap gap-4">
+                <Select label="State" value={state} onChange={(event) => setState(event.target.value)} options={states} className="w-full max-w-xs sm:w-56" />
+                <Select label="Sort by" value={sort} onChange={(event) => setSort(event.target.value)} options={sorts} className="w-full max-w-xs sm:w-64" />
+              </div>
               <p role="status" className="text-haze">
                 {shown.length === 0 && 'No code has this state.'}
               </p>
