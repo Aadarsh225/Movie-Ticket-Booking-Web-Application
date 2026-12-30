@@ -37,6 +37,9 @@ function StarCounts({ stars, total }) {
   );
 }
 
+// A share of fewer reviews says little.
+const MIN_FOR_SHARE = 5;
+
 const orders = [
   ['newest', 'Newest first'],
   ['helpful', 'Most helpful first'],
@@ -173,6 +176,7 @@ export default function Reviews({ movieId }) {
           <p className="mt-3">
             {totals.average.toFixed(1)} out of 5 from {totals.total} {totals.total === 1 ? 'review' : 'reviews'}
           </p>
+          {totals.total >= MIN_FOR_SHARE && <p className="text-haze">{Math.round(((totals.stars[3] + totals.stars[4]) / totals.total) * 100)}% gave 4 or 5 stars</p>}
           <StarCounts stars={totals.stars} total={totals.total} />
         </>
       )}

@@ -1,4 +1,4 @@
-import { act, screen, within } from '@testing-library/react';
+import { act, cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { api } from '../src/lib/api.js';
 import { clerk } from './clerk-mock.jsx';
@@ -299,4 +299,20 @@ test('the page says when the customer last saw the film', async () => {
   setUp({ role: 'user', own: { lastSeen: '2026-12-11T19:00:00Z' } });
   // Past midnight in India.
   expect(await screen.findByText('You last saw this film on 12 December 2026.')).toBeInTheDocument();
+});
+
+test('the share of good reviews is shown once there are enough of them', async () => {
+  let stars = [1, 0, 1, 1, 4];
+  const answer = (url) => {
+    if (/\/(shows|similar)$/.test(url.pathname)) return { items: [] };
+    return url.pathname.endsWith('/reviews') ? { items: [review], page: 1, pages: 1, total: stars.reduce((sum, number) => sum + number), average: 4, stars } : movie;
+  };
+  mockApi(answer);
+  open('/movies/m1');
+  expect(await screen.findByText('71% gave 4 or 5 stars')).toBeInTheDocument();
+  cleanup();
+  stars = [0, 0, 0, 0, 4];
+  open('/movies/m1');
+  await screen.findByText('4.0 out of 5 from 4 reviews');
+  expect(screen.queryByText(/gave 4 or 5 stars/)).not.toBeInTheDocument();
 });
