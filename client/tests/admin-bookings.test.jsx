@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { api } from '../src/lib/api.js';
 import { saveFile } from '../src/lib/download.js';
@@ -189,4 +189,21 @@ test('staff list the bookings with a reason for cancelling, also in the download
   expect(await screen.findByText('No booking matches these filters.')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Download as spreadsheet' }));
   expect(get.mock.calls.map(([url]) => url)).toEqual(expect.arrayContaining(['/admin/bookings?reason=given&page=1', '/admin/bookings/export?reason=given']));
+});
+
+test('the door list renews itself, and keeps the search and the choice', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const seat = (label, customer) => ({ id: label, label, wheelchair: false, customer, reference: `REF${label}`, checkedInAt: null });
+  let items = [seat('A1', 'Asha Rao'), seat('A2', 'Asha Sen'), seat('A3', 'Ravi Das')];
+  mockAdminApi(() => ({ show: adminShow, items }));
+  open('/admin/shows/s1/door');
+  expect(await screen.findByText('0 of 3 sold seats checked in')).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Seat, name or reference'), { target: { value: 'asha' } });
+  fireEvent.click(screen.getByLabelText('Only seats not checked in yet'));
+  items = [{ ...items[0], checkedInAt: '2027-01-10T13:00:00Z' }, items[1], items[2]];
+  await act(() => vi.advanceTimersByTimeAsync(10_000));
+  expect(screen.getByText('1 of 3 sold seats checked in')).toBeInTheDocument();
+  const names = screen.getAllByRole('row').slice(1).map((row) => within(row).getAllByRole('cell')[1].textContent);
+  expect(names).toEqual(['Asha Sen']);
+  vi.useRealTimers();
 });

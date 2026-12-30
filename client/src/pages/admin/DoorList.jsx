@@ -10,6 +10,9 @@ import Input from '../../components/ui/Input.jsx';
 import { formatShowDay, formatShowTime } from '../../lib/format.js';
 import { useApi } from '../../lib/useApi.js';
 
+// Several people check tickets in at the same time.
+const REFRESH_MS = 10_000;
+
 function Seats({ items }) {
   const [onlyMissing, setOnlyMissing] = useState(false);
   const [text, setText] = useState('');
@@ -46,7 +49,7 @@ function Seats({ items }) {
 
 export default function DoorList() {
   const { id } = useParams();
-  const list = useApi(`/admin/shows/${encodeURIComponent(id)}/door`);
+  const list = useApi(`/admin/shows/${encodeURIComponent(id)}/door`, { refreshMs: REFRESH_MS });
   return (
     <AdminPage
       title="Door list"
