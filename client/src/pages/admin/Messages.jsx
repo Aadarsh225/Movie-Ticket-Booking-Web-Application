@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import AdminPage from '../../components/admin/AdminPage.jsx';
 import DownloadButton from '../../components/admin/DownloadButton.jsx';
 import Loaded from '../../components/admin/Loaded.jsx';
@@ -83,7 +84,10 @@ export default function Messages() {
                 {items.map((message) => (
                   <li key={message.id} className="rounded-xl bg-midnight p-5">
                     <p className="text-sm break-words text-haze">
-                      {message.user.name}, {message.user.email}, {formatShowDay(message.createdAt)}, {formatShowTime(message.createdAt)}
+                      <Link to={`/admin/users/${message.user.id}`} className="text-base font-semibold text-marquee underline underline-offset-4">
+                        {message.user.name}
+                      </Link>
+                      , {message.user.email}, {formatShowDay(message.createdAt)}, {formatShowTime(message.createdAt)}
                     </p>
                     <p className="mt-2 font-semibold">{topics[message.topic]}</p>
                     <p className="mt-1 break-words whitespace-pre-line">{message.text}</p>

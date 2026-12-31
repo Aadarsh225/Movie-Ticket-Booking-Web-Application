@@ -55,7 +55,7 @@ export async function listMessages(db, { page, topic, q, state, limit = PER_PAGE
   const where = and(topic && eq(messages.topic, topic), state && isNull(messages.answeredAt), matches);
   const [items, [{ total }], open, answerSeconds] = await Promise.all([
     db
-      .select({ ...view, user: { name: users.name, email: users.email } })
+      .select({ ...view, user: { id: users.id, name: users.name, email: users.email } })
       .from(messages)
       .innerJoin(users, eq(users.id, messages.userId))
       .where(where)

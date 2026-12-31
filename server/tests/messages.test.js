@@ -139,6 +139,13 @@ test('staff see how long customers waited on average, for the answers of the las
   expect(body).toMatchObject({ items: [], answerSeconds: await average() });
 });
 
+test('a message leads staff to the customer who wrote it', async () => {
+  await write('Is there parking?', 'meera').expect(201);
+  const [message] = (await admin('get', '/messages').expect(200)).body.items;
+  const { body } = await admin('get', `/users/${message.user.id}`).expect(200);
+  expect(body).toMatchObject({ email: message.user.email, messages: { items: [{ id: message.id }] } });
+});
+
 test('staff see how many messages wait on each topic, also in a narrowed list', async () => {
   const counts = async (query = '') => {
     const { body } = await admin('get', `/messages${query}`).expect(200);

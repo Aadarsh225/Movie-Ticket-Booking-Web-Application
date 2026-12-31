@@ -194,3 +194,10 @@ test('staff correct an answer that was sent', async () => {
   expect(await screen.findByText('Yes, behind the cinema.')).toBeInTheDocument();
   expect(put).not.toHaveBeenCalled();
 });
+test('the name on a message leads staff to the customer', async () => {
+  const from = { ...message, user: { id: 'u7', name: 'Asha Rao', email: 'asha@example.com' } };
+  mockAdminApi(() => ({ ...page([from, { ...from, id: 'q2', answer: 'Yes', answeredAt: '2027-01-11T20:00:00Z' }]), waiting: 1 }));
+  open('/admin/messages');
+  const links = await screen.findAllByRole('link', { name: 'Asha Rao' });
+  expect(links.map((link) => link.getAttribute('href'))).toEqual(['/admin/users/u7', '/admin/users/u7']);
+});

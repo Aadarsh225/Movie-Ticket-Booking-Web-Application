@@ -423,7 +423,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T394** Cinemas without showtimes to come, for staff. *Check: not those closed for booking.*
 - [x] **T395** Customers who joined in the last 7 days, for staff. *Check: as many as the overview counts, which leads there.*
 - [x] **T396** Hide an announcement after reading it. *Check: on this device only, and a new announcement is shown again.*
-- [ ] **T397** From a message to everything about the customer, for staff. *Check: also from a message that is answered.*
+- [x] **T397** From a message to everything about the customer, for staff. *Check: also from a message that is answered.*
 - [ ] **T398** The day plan of today and tomorrow with one click, for staff. *Check: the chosen cinema stays.*
 - [ ] **T399** The cinemas as a spreadsheet, for staff. *Check: only those that are listed, with their screens and seats.*
 - [ ] **T400** Copy the address of a cinema. *Check: on its page and on the ticket, but not on paper.*
