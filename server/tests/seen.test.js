@@ -38,7 +38,7 @@ test('only paid shows that have begun count, and one show counts once', async ()
     { id: reel.id, title: 'Last Reel', posterUrl: null, isActive: false, visits: 1, lastSeen: other.startsAt.toISOString(), myRating: null, myReview: null },
   ]);
   expect([total, minutes]).toEqual([2, 290]);
-  expect(await films('ravi')).toEqual({ items: [], page: 1, pages: 0, total: 0, minutes: 0 });
+  expect(await films('ravi')).toEqual({ items: [], page: 1, pages: 0, total: 0, minutes: 0, spent: 0 });
   await request(app).get('/api/me/films').expect(401);
 });
 
@@ -187,4 +187,22 @@ test('a film leads to others that at least two of its viewers have seen, the mos
   expect(Object.keys(items[0]).filter((key) => /user|people|viewer/i.test(key))).toEqual([]);
   expect(await also((await make.movie()).id)).toEqual([]);
   await request(app).get('/api/movies/night-train/also-seen').expect(400);
+});
+
+test('the films seen say what was paid for them, also for one year', async () => {
+  const asha = await make.user({ clerkId: 'asha' });
+  const screen = await make.screen(await make.cinema());
+  const movie = await make.movie({ title: 'Night Train' });
+  const recent = await make.show(movie, screen, inHours(-5));
+  const old = await make.show(movie, screen, new Date('2025-06-01T12:00:00Z'));
+  const coming = await make.show(movie, screen, inHours(5));
+  await make.booking(asha, recent, { ...paid, total: 100 });
+  await make.booking(asha, recent, { ...paid, total: 200 });
+  await make.booking(asha, recent, { status: 'cancelled', total: 400 });
+  await make.booking(asha, old, { ...paid, total: 800 });
+  await make.booking(asha, coming, { ...paid, total: 1600 });
+  await make.booking(await make.user({ clerkId: 'ravi' }), recent, { ...paid, total: 3200 });
+  expect((await films('asha')).spent).toBe(1100);
+  expect((await films('asha', '?year=2025')).spent).toBe(800);
+  expect((await films('asha', '?q=paper')).spent).toBe(0);
 });

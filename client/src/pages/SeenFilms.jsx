@@ -8,7 +8,7 @@ import SearchForm from '../components/ui/SearchForm.jsx';
 import Select from '../components/ui/Select.jsx';
 import Skeleton from '../components/ui/Skeleton.jsx';
 import { EmptyState, ErrorState } from '../components/ui/StateMessage.jsx';
-import { formatReleaseDate, formatRuntime, indianDate } from '../lib/format.js';
+import { formatPrice, formatReleaseDate, formatRuntime, indianDate } from '../lib/format.js';
 import { useApi } from '../lib/useApi.js';
 import { useListParams } from '../lib/useListParams.js';
 
@@ -92,6 +92,7 @@ export default function SeenFilms() {
           {data.total} {data.total === 1 ? 'film' : 'films'}, {formatRuntime(data.minutes)} in the cinema{year && ` in ${year}`}
         </p>
       )}
+      {data?.spent > 0 && !unrated && !q && <p className="text-haze">You paid {formatPrice(data.spent)} for tickets and snacks</p>}
       <Habits data={habits} />
       {/* Stays while loading, so that the field keeps the focus. */}
       {(unrated || q || year || data?.total !== 0) && (

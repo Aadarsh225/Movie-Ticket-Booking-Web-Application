@@ -140,3 +140,13 @@ test('films seen most often can come first', async () => {
   await screen.findByRole('heading', { name: 'Night Train' });
   expect(get.mock.lastCall[0]).toBe('/me/films?sort=visits&page=1');
 });
+
+test('what was paid is said for all films, but not for a search', async () => {
+  mockApi((url) => (url.pathname === '/me' ? { id: 'u1', role: 'user' } : { ...page([film]), minutes: 125, spent: 80050 }));
+  open('/films-seen');
+  expect(await screen.findByText('You paid ₹800.50 for tickets and snacks')).toBeInTheDocument();
+  cleanup();
+  open('/films-seen?q=train');
+  await screen.findByRole('heading', { name: 'Night Train' });
+  expect(screen.queryByText(/^You paid/)).not.toBeInTheDocument();
+});
