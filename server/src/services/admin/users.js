@@ -1,4 +1,4 @@
-import { and, count, desc, eq, exists, gte, ilike, isNotNull, isNull, notExists, or, sql, sum } from 'drizzle-orm';
+import { and, count, desc, eq, exists, gte, ilike, isNotNull, isNull, lt, notExists, or, sql, sum } from 'drizzle-orm';
 import { bookings, movies, reviews, shows, users } from '../../db/schema.js';
 import { HttpError } from '../../errors.js';
 import { bookingView, present } from '../bookings.js';
@@ -50,7 +50,7 @@ const LATEST_REVIEWS = 10;
 export async function getUser(db, id) {
   const own = eq(bookings.userId, id);
   const byUser = eq(reviews.userId, id);
-  const [[user], [paid], total, latest, written, rated, reviewCount, [cancelled]] = await Promise.all([
+  const [[user], [paid], total, latest, written, rated, reviewCount, [cancelled], [missed]] = await Promise.all([
     db.select({ ...view, staffNote: users.staffNote }).from(users).where(eq(users.id, id)),
     db.select({ count: count(), amount: sum(bookings.total).mapWith(Number) }).from(bookings).where(and(own, eq(bookings.status, 'confirmed'))),
     db.$count(bookings, own),
@@ -70,9 +70,14 @@ export async function getUser(db, id) {
       .from(bookings)
       .innerJoin(shows, eq(shows.id, bookings.showId))
       .where(and(own, eq(bookings.status, 'cancelled'), isNotNull(bookings.confirmedAt), isNull(shows.cancelledAt))),
+    db
+      .select({ count: count() })
+      .from(bookings)
+      .innerJoin(shows, eq(shows.id, bookings.showId))
+      .where(and(own, eq(bookings.status, 'confirmed'), isNull(bookings.checkedInAt), lt(shows.endsAt, new Date()))),
   ]);
   if (!user) throw userNotFound();
-  return { ...user, spent: paid.amount ?? 0, paidBookings: paid.count, cancelledBookings: cancelled.count, bookings: { items: latest.map(present), total }, reviews: { items: rated, total: reviewCount }, messages: { items: written.items, total: written.total } };
+  return { ...user, spent: paid.amount ?? 0, paidBookings: paid.count, cancelledBookings: cancelled.count, missedBookings: missed.count, bookings: { items: latest.map(present), total }, reviews: { items: rated, total: reviewCount }, messages: { items: written.items, total: written.total } };
 }
 
 export async function setRole(db, id, role) {

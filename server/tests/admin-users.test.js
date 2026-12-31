@@ -277,3 +277,15 @@ test('staff find customers whose last show was more than 90 days ago', async () 
   expect(body.items.map(({ name }) => name).sort()).toEqual(['Changed plans', 'Gone']);
   expect(body.total).toBe(2);
 });
+test('staff see how often a customer paid but did not come', async () => {
+  const asha = await make.user({ clerkId: 'asha' });
+  const film = await make.movie();
+  const screen = await make.screen(await make.cinema());
+  const [over, before, running, coming] = [await make.show(film, screen, inHours(-30)), await make.show(film, screen, inHours(-60)), await make.show(film, screen, inHours(-1)), await make.show(film, screen, inHours(5))];
+  const paid = { status: 'confirmed', confirmedAt: new Date() };
+  for (const show of [over, running, coming]) await make.booking(asha, show, paid);
+  await make.booking(asha, before, { ...paid, checkedInAt: new Date() });
+  await make.booking(asha, over, { status: 'cancelled' });
+  await make.booking(await make.user(), over, paid);
+  expect((await send('get', `/users/${asha.id}`).expect(200)).body).toMatchObject({ paidBookings: 4, missedBookings: 1 });
+});

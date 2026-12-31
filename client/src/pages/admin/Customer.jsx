@@ -183,11 +183,12 @@ export default function Customer() {
             </p>
             {user.role === 'user' && <BlockCustomer user={user} onChanged={request.reload} />}
             <StaffNote user={user} />
-            <dl className="mt-6 grid grid-cols-2 gap-4 rounded-xl bg-midnight p-6 sm:max-w-2xl sm:grid-cols-3">
+            <dl className="mt-6 grid grid-cols-2 gap-4 rounded-xl bg-midnight p-6 sm:max-w-3xl sm:grid-cols-4">
               {[
                 ['Paid in total', formatPrice(user.spent)],
                 ['Paid bookings', user.paidBookings],
                 ['Cancelled after paying', user.cancelledBookings],
+                ['Did not come', user.missedBookings],
               ].map(([label, value]) => (
                 <div key={label} className="flex flex-col-reverse justify-end">
                   <dt className="text-haze">{label}</dt>
@@ -195,7 +196,7 @@ export default function Customer() {
                 </div>
               ))}
             </dl>
-            <p className="mt-3 text-sm text-haze">Refunded and unpaid bookings are not in what was paid. Showtimes that the cinema cancelled are left out.</p>
+            <p className="mt-3 text-sm text-haze">Refunded and unpaid bookings are not in what was paid. Showtimes that the cinema cancelled are left out. A customer did not come when the show is over and the ticket was never checked in.</p>
             <h2 className="mt-10 mb-4 text-3xl">Latest bookings</h2>
             <CustomerBookings {...user.bookings} email={user.email} />
             <h2 className="mt-10 mb-4 text-3xl">Reviews</h2>
