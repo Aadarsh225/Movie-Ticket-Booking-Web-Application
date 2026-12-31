@@ -139,6 +139,7 @@ export default function Promos() {
   const [deleting, setDeleting] = useState(null);
   const [limiting, setLimiting] = useState(null);
   const [state, setState] = useState('');
+  const [text, setText] = useState('');
   const [sort, setSort] = useState('');
 
   const asked = chosen && { ...changes[chosen.change](chosen.promo), code: chosen.promo.code, id: chosen.promo.id };
@@ -155,11 +156,12 @@ export default function Promos() {
       <Loaded request={promos}>
         {({ items }) => {
           if (items.length === 0) return <p className="text-haze">There are no promo codes yet.</p>;
-          const wanted = items.filter((promo) => !state || stateOf(promo) === state);
+          const wanted = items.filter((promo) => promo.code.includes(text.trim().toUpperCase()) && (!state || stateOf(promo) === state));
           const shown = sort ? wanted.toSorted((a, b) => b[sort] - a[sort]) : wanted;
           return (
             <>
               <div className="mb-6 flex flex-wrap items-end gap-4">
+                <Input label="Find a code" type="search" maxLength={20} autoComplete="off" value={text} onChange={(event) => setText(event.target.value)} className="w-full max-w-xs sm:w-56" />
                 <Select label="State" value={state} onChange={(event) => setState(event.target.value)} options={states} className="w-full max-w-xs sm:w-56" />
                 <Select label="Sort by" value={sort} onChange={(event) => setSort(event.target.value)} options={sorts} className="w-full max-w-xs sm:w-64" />
                 {shown.length > 0 && (
@@ -169,7 +171,7 @@ export default function Promos() {
                 )}
               </div>
               <p role="status" className="text-haze">
-                {shown.length === 0 && 'No code has this state.'}
+                {shown.length === 0 && (text.trim() ? 'No code matches.' : 'No code has this state.')}
               </p>
               {shown.length > 0 && (
                 <Table label="Promo codes" columns={['Code', 'Discount', 'Last day', 'Paid bookings', 'Brought in', 'State', 'Offer', 'Change']}>

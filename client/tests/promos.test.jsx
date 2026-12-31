@@ -218,3 +218,16 @@ test('a used code leads to its paid bookings, and the filter can be taken off', 
   await userEvent.click(screen.getByRole('button', { name: 'Show bookings with any code or none' }));
   expect(router.state.location.search).toBe('?status=confirmed');
 });
+
+test('codes are found while typing, together with the state', async () => {
+  const promo = { percentOff: 20, isActive: true, isPublic: false, uses: 0, revenue: 0, discount: 0 };
+  mockAdminApi(() => ({ items: ['DIWALI20', 'DIWALI10', 'HOLI'].map((code) => ({ ...promo, id: code, code, isActive: code !== 'DIWALI10' })) }));
+  open('/admin/promos');
+  const codes = () => within(screen.getByRole('region', { name: 'Promo codes' })).getAllByRole('row').slice(1).map((row) => row.cells[0].textContent);
+  await userEvent.type(await screen.findByLabelText('Find a code'), ' diwali');
+  expect(codes()).toEqual(['DIWALI20', 'DIWALI10']);
+  await userEvent.selectOptions(screen.getByLabelText('State'), 'Off');
+  expect(codes()).toEqual(['DIWALI10']);
+  await userEvent.type(screen.getByLabelText('Find a code'), '99');
+  expect(screen.getByText('No code matches.')).toBeInTheDocument();
+});
