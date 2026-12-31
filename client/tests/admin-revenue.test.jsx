@@ -17,6 +17,7 @@ afterEach(() => vi.restoreAllMocks());
 const sales = { revenue: 80000, bookings: 3, tickets: 4 };
 const report = {
   total: sales,
+  seatTypes: [],
   before: { revenue: 64000, bookings: 2, tickets: 3 },
   days: [{ date: '2026-03-10', ...sales }],
   movies: [{ id: 'm1', name: 'Night Train', ...sales }],
@@ -158,4 +159,18 @@ test('refunds of these dates are named, also without any sale', async () => {
   open('/admin/revenue');
   expect(await screen.findByText('₹800 went back to customers in 2 refunds in these dates.')).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: 'No sales in these dates' })).toBeInTheDocument();
+});
+
+test('the seat types are compared when there are several', async () => {
+  let seatTypes = [{ category: 'standard', tickets: 3, worth: 60000 }, { category: 'recliner', tickets: 1, worth: 45050 }];
+  mockAdminApi(() => ({ ...report, seatTypes }));
+  open('/admin/revenue');
+  const table = within(await screen.findByRole('region', { name: 'By seat type' }));
+  expect(table.getByRole('row', { name: 'Standard 3 ₹600 57.1%' })).toBeInTheDocument();
+  expect(table.getByRole('row', { name: 'Recliner 1 ₹450.50 42.9%' })).toBeInTheDocument();
+  cleanup();
+  seatTypes = seatTypes.slice(0, 1);
+  open('/admin/revenue');
+  await screen.findByRole('region', { name: 'By day' });
+  expect(screen.queryByRole('region', { name: 'By seat type' })).not.toBeInTheDocument();
 });

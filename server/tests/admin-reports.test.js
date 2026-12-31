@@ -208,3 +208,14 @@ test('the revenue report says what was refunded, by the day the money went back'
   expect(await refunded(today)).toEqual([1, 50000]);
   expect(await refunded(indianDate(inHours(-72)))).toEqual([2, 80000]);
 });
+
+test('the revenue report says what each seat type was worth, only where the money was kept', async () => {
+  await sale(night, 45100, new Date(), { tickets: 2 });
+  await sale(night, 100, new Date());
+  await sale(night, 70000, new Date(), { tickets: 2, payment: 'refunded', status: 'cancelled' });
+  await sale(night, 80000, inHours(-72), { tickets: 2 });
+  await db.update(bookingSeats).set({ category: 'recliner', price: 45000 }).where(eq(bookingSeats.seatId, seats[1].id));
+  const today = indianDate(new Date());
+  const { body } = await send('get', `/reports/revenue?from=${today}&to=${today}`).expect(200);
+  expect(body.seatTypes).toEqual([{ category: 'standard', tickets: 2, worth: 200 }, { category: 'recliner', tickets: 1, worth: 45000 }]);
+});

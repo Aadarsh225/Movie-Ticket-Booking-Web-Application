@@ -3,6 +3,7 @@ import AdminPage from '../../components/admin/AdminPage.jsx';
 import Loaded from '../../components/admin/Loaded.jsx';
 import QuickDates from '../../components/admin/QuickDates.jsx';
 import Table from '../../components/admin/Table.jsx';
+import { categories } from '../../components/seats/categories.js';
 import Button from '../../components/ui/Button.jsx';
 import Input from '../../components/ui/Input.jsx';
 import { EmptyState } from '../../components/ui/StateMessage.jsx';
@@ -29,6 +30,27 @@ function SalesTable({ title, column, rows, total, nameOf }) {
             <td>{row.tickets}</td>
             <td>{formatPrice(row.revenue)}</td>
             <td>{percent.format(total && row.revenue / total)}</td>
+          </tr>
+        ))}
+      </Table>
+    </section>
+  );
+}
+
+// The price of the seats alone, so it does not add up to the revenue.
+function SeatTypes({ rows }) {
+  const total = rows.reduce((sum, row) => sum + row.worth, 0);
+  return (
+    <section className="mt-10">
+      <h2 className="text-3xl">By seat type</h2>
+      <p className="mt-1 mb-4 text-haze">The price of the seats, before promo codes and without snacks</p>
+      <Table label="By seat type" columns={['Seat type', 'Tickets', 'Worth', 'Share']}>
+        {rows.map(({ category, tickets, worth }) => (
+          <tr key={category}>
+            <td>{categories[category].label}</td>
+            <td>{tickets}</td>
+            <td>{formatPrice(worth)}</td>
+            <td>{percent.format(worth / total)}</td>
           </tr>
         ))}
       </Table>
@@ -97,7 +119,7 @@ export default function Revenue() {
       <QuickDates choices={quick} from={from} to={to} onChoose={(dates) => setParams(dates, { replace: true })} />
       <div className="mt-8">
         <Loaded request={report}>
-          {({ total, before, snacks, refunds, refundedAmount, days, movies, cinemas }) => (
+          {({ total, before, snacks, seatTypes, refunds, refundedAmount, days, movies, cinemas }) => (
             <>
               {refunds > 0 && (
                 <p className="mb-4 text-haze">
@@ -122,6 +144,7 @@ export default function Revenue() {
                   <DownloadButton what="films" column="Movie" rows={movies} dates={dates} nameOf={(row) => row.name} />
                   <SalesTable title="By cinema" column="Cinema" rows={cinemas} total={total.revenue} nameOf={(row) => `${row.name}, ${row.city}`} />
                   <DownloadButton what="cinemas" column="Cinema" rows={cinemas} dates={dates} nameOf={(row) => `${row.name}, ${row.city}`} />
+                  {seatTypes.length > 1 && <SeatTypes rows={seatTypes} />}
                   {days.length > 1 && <SalesTable title="By weekday" column="Weekday" rows={weekdaysOf(days)} total={total.revenue} nameOf={(row) => row.name} />}
                   <SalesTable title="By day" column="Day" rows={days} total={total.revenue} nameOf={(row) => formatReleaseDate(row.date)} />
                   <DownloadButton what="days" column="Day" rows={days} dates={dates} nameOf={(row) => row.date} />
