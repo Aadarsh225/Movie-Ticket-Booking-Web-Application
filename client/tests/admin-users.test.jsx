@@ -205,3 +205,10 @@ test('users can be listed from A to Z', async () => {
   await userEvent.selectOptions(await screen.findByLabelText('Sort by'), 'Name A to Z');
   await vi.waitFor(() => expect(get.mock.calls.map(([url]) => url)).toContain('/admin/users?sort=name&page=1'));
 });
+test('customers who joined this week are listed, and none is explained', async () => {
+  const get = mockAdminApi((url) => (url.pathname === '/admin/users' && url.searchParams.get('group') ? page([]) : page([boss, ravi])));
+  open('/admin/users');
+  await userEvent.selectOptions(await screen.findByLabelText('Show'), 'Joined in the last 7 days');
+  expect(await screen.findByText('No customer joined in the last 7 days.')).toBeInTheDocument();
+  expect(get.mock.calls.map(([url]) => url)).toContain('/admin/users?group=new&page=1');
+});

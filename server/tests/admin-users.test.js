@@ -329,3 +329,12 @@ test('users are listed from A to Z whatever their role, also in the spreadsheet'
   const { text } = await send('get', '/users/export?sort=name').expect(200);
   expect(text.trimEnd().split('\r\n').slice(1).map((line) => line.split(',')[0])).toEqual(sorted);
 });
+test('customers who joined in the last 7 days are listed, as many as the overview counts', async () => {
+  await make.user({ name: 'Early', createdAt: inHours(-7 * 24 - 1) });
+  await make.user({ name: 'Late', createdAt: inHours(-7 * 24 + 1) });
+  await make.user({ name: 'Today' });
+  await make.user({ name: 'Helper', role: 'admin' });
+  const { body } = await send('get', '/users?group=new').expect(200);
+  expect(body.items.map(({ name }) => name)).toEqual(['Today', 'Late']);
+  expect((await send('get', '/reports/stats').expect(200)).body.week.customers).toBe(body.total);
+});

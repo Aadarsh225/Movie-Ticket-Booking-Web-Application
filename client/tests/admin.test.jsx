@@ -91,6 +91,7 @@ test('the last 7 days are compared with the 7 days before, also when nothing was
   expect(screen.getByText('20% less than in the 7 days before')).toBeInTheDocument();
   expect(screen.getByText('The same as in the 7 days before')).toBeInTheDocument();
   expect(screen.getByText('New customers').parentElement).toHaveTextContent('New customers650% more than in the 7 days before');
+  expect(screen.getByRole('link', { name: 'New customers: 6' })).toHaveAttribute('href', '/admin/users?group=new');
   cleanup();
   shown = { ...stats, week: { revenue: 0, bookings: 0, tickets: 0, customers: 0 }, weekBefore: { revenue: 0, bookings: 0, tickets: 0, customers: 0 } };
   open('/admin');

@@ -32,6 +32,8 @@ function found(db, { q, group, sort }) {
     group === 'unpaid' ? and(eq(users.role, 'user'), notExists(paidBookings())) : undefined,
     // They came before, but their last show was more than 90 days ago. A ticket for a coming show counts as coming back.
     group === 'lapsed' ? and(eq(users.role, 'user'), exists(paidBookings()), notExists(paidBookings(gte(bookings.startsAt, sql`now() - interval '90 days'`)))) : undefined,
+    // The same people as the overview counts.
+    group === 'new' ? and(eq(users.role, 'user'), gte(users.createdAt, sql`now() - interval '7 days'`)) : undefined,
     // Once can happen to anyone.
     group === 'missed' ? and(eq(users.role, 'user'), sql`(${countMissed(db, users.id)}) > 1`) : undefined,
   );

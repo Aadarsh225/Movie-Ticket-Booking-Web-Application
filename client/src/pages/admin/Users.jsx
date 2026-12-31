@@ -19,6 +19,7 @@ import { useListParams } from '../../lib/useListParams.js';
 const groups = [
   ['', 'Everyone'],
   ['admins', 'Administrators'],
+  ['new', 'Joined in the last 7 days'],
   ['blocked', 'Blocked customers'],
   ['unpaid', 'Without a paid booking'],
   ['lapsed', 'Not back for 90 days'],
@@ -27,6 +28,7 @@ const groups = [
 
 // What an empty group means.
 const nobody = {
+  new: 'No customer joined in the last 7 days.',
   blocked: 'No customer is blocked.',
   unpaid: 'Every customer has a paid booking.',
   lapsed: 'Everyone who has seen a film here came in the last 90 days, or will come again.',

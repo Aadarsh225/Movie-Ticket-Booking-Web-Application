@@ -24,7 +24,7 @@ const weekTiles = [
   ['Revenue', 'revenue', formatPrice],
   ['Tickets sold', 'tickets', countFormat.format],
   ['Paid bookings', 'bookings', countFormat.format],
-  ['New customers', 'customers', countFormat.format],
+  ['New customers', 'customers', countFormat.format, '/admin/users?group=new'],
 ];
 
 const WEEK = 7 * 24 * 60 * 60 * 1000;
@@ -120,10 +120,18 @@ export default function Overview() {
             </dl>
             <h2 className="mt-10 mb-4 text-3xl">Last 7 days</h2>
             <dl className="grid gap-6 rounded-xl bg-midnight p-6 sm:grid-cols-2 xl:grid-cols-4">
-              {weekTiles.map(([label, field, format]) => (
+              {weekTiles.map(([label, field, format, path]) => (
                 <div key={field}>
                   <dt className="text-haze">{label}</dt>
-                  <dd className="font-display text-4xl font-bold">{format(data.week[field])}</dd>
+                  <dd className="font-display text-4xl font-bold">
+                    {path ? (
+                      <Link to={path} aria-label={`${label}: ${format(data.week[field])}`} className="inline-flex min-h-11 min-w-11 items-center text-marquee underline underline-offset-4">
+                        {format(data.week[field])}
+                      </Link>
+                    ) : (
+                      format(data.week[field])
+                    )}
+                  </dd>
                   <dd className="mt-1 text-sm">{describeChange(data.week[field], data.weekBefore[field], 'in the 7 days before')}</dd>
                 </div>
               ))}
