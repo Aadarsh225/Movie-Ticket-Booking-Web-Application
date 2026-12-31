@@ -231,3 +231,22 @@ test('the showtimes of a cinema are summed up, without prices of sold-out shows'
   open('/cinemas/k1');
   expect(await screen.findByText('1 showtime of 1 film, all sold out')).toBeInTheDocument();
 });
+
+test('cinemas are sorted by films or by the next show, with favourites first', async () => {
+  const cinema = (id, name, films, nextShowAt) => ({ ...regal, id, name, films, nextShowAt });
+  mockApi(() => ({ items: [cinema('k1', 'Apsara', 0, null), cinema('k2', 'Galaxy', 2, '2027-01-11T10:00:00Z'), cinema('k3', 'Palace', 9, '2027-01-12T10:00:00Z'), cinema('k4', 'Regal', 2, '2027-01-10T10:00:00Z')] }));
+  const router = open('/cinemas');
+  const names = () => screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent);
+  await screen.findByRole('link', { name: 'Apsara' });
+  expect(names()).toEqual(['Apsara', 'Galaxy', 'Palace', 'Regal']);
+  await userEvent.selectOptions(screen.getByLabelText('Sort by'), 'Most films first');
+  expect(names()).toEqual(['Palace', 'Galaxy', 'Regal', 'Apsara']);
+  await userEvent.selectOptions(screen.getByLabelText('Sort by'), 'Earliest show first');
+  expect(names()).toEqual(['Regal', 'Galaxy', 'Palace', 'Apsara']);
+  expect(router.state.location.search).toBe('?sort=next');
+  cleanup();
+  localStorage.setItem('favourite-cinemas', '["k3"]');
+  open('/cinemas?sort=next');
+  await screen.findByRole('link', { name: 'Apsara' });
+  expect(names()).toEqual(['Palace', 'Regal', 'Galaxy', 'Apsara']);
+});
