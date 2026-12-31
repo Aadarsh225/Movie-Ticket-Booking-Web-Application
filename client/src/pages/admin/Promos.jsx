@@ -22,7 +22,8 @@ import { useSubmit } from '../../lib/useSubmit.js';
 const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const makeCode = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (number) => letters[number % letters.length]).join('');
 
-function PromoForm({ onSaved }) {
+// Begins with the discount and conditions of `like`, but never its code or dates.
+function PromoForm({ like = {}, onSaved }) {
   const { busy, error, submit } = useSubmit();
   const field = (name) => ({ name, error: fieldError(error, name) });
 
@@ -47,13 +48,13 @@ function PromoForm({ onSaved }) {
       >
         Make up a code
       </Button>
-      <Input label="Percent off" type="number" required min={1} max={90} {...field('percentOff')} />
+      <Input label="Percent off" type="number" required min={1} max={90} defaultValue={like.percentOff} {...field('percentOff')} />
       <Input label="First day" type="date" min={indianDate(new Date())} hint="Leave empty to start at once" {...field('firstDay')} />
       <Input label="Last day" type="date" min={indianDate(new Date())} hint="Leave empty for no end" {...field('lastDay')} />
-      <Input label="Number of bookings" type="number" min={1} hint="Leave empty for no limit" {...field('maxUses')} />
-      <Input label="Minimum price in rupees" type="number" min={1} max={100000} step="0.01" hint="What the booking must cost before the discount. Leave empty for any price" {...field('minSpend')} />
-      <Checkbox label="Only for a customer's first booking" name="firstBooking" />
-      <Checkbox label="Show it to every visitor as an offer" name="isPublic" />
+      <Input label="Number of bookings" type="number" min={1} defaultValue={like.maxUses ?? ''} hint="Leave empty for no limit" {...field('maxUses')} />
+      <Input label="Minimum price in rupees" type="number" min={1} max={100000} step="0.01" defaultValue={like.minSpend ? like.minSpend / 100 : ''} hint="What the booking must cost before the discount. Leave empty for any price" {...field('minSpend')} />
+      <Checkbox label="Only for a customer's first booking" name="firstBooking" defaultChecked={like.firstBooking} />
+      <Checkbox label="Show it to every visitor as an offer" name="isPublic" defaultChecked={like.isPublic} />
       {error && (
         <p role="alert" className="text-blush">
           {error.message}
@@ -163,7 +164,8 @@ const changes = {
 export default function Promos() {
   const promos = useApi('/admin/promos');
   const notify = useToast();
-  const [adding, setAdding] = useState(false);
+  // The code that a new one begins like; an empty one begins with nothing.
+  const [adding, setAdding] = useState(null);
   const [chosen, setChosen] = useState(null);
   const [deleting, setDeleting] = useState(null);
   const [limiting, setLimiting] = useState(null);
@@ -174,14 +176,14 @@ export default function Promos() {
   const asked = chosen && { ...changes[chosen.change](chosen.promo), code: chosen.promo.code, id: chosen.promo.id };
 
   function finish(message) {
-    setAdding(false);
+    setAdding(null);
     setLimiting(null);
     notify(message);
     promos.reload();
   }
 
   return (
-    <AdminPage title="Promo codes" actions={<Button onClick={() => setAdding(true)}>Add code</Button>}>
+    <AdminPage title="Promo codes" actions={<Button onClick={() => setAdding({})}>Add code</Button>}>
       <Loaded request={promos}>
         {({ items }) => {
           if (items.length === 0) return <p className="text-haze">There are no promo codes yet.</p>;
@@ -255,6 +257,9 @@ export default function Promos() {
                           <Button variant="secondary" className="whitespace-nowrap" aria-label={`Change limits of ${promo.code}`} onClick={() => setLimiting(promo)}>
                             Change limits
                           </Button>
+                          <Button variant="secondary" className="whitespace-nowrap" aria-label={`Add similar code to ${promo.code}`} onClick={() => setAdding(promo)}>
+                            Add similar
+                          </Button>
                           {promo.uses === 0 && (
                             <Button variant="secondary" aria-label={`Delete ${promo.code}`} onClick={() => setDeleting(promo)}>
                               Delete
@@ -270,8 +275,8 @@ export default function Promos() {
           );
         }}
       </Loaded>
-      <Modal open={adding} title="Add promo code" onClose={() => setAdding(false)}>
-        <PromoForm onSaved={finish} />
+      <Modal open={Boolean(adding)} title="Add promo code" onClose={() => setAdding(null)}>
+        {adding && <PromoForm like={adding} onSaved={finish} />}
       </Modal>
       <Modal open={Boolean(limiting)} title={`Change limits of ${limiting?.code}`} onClose={() => setLimiting(null)}>
         {limiting && <LimitsForm promo={limiting} onSaved={finish} />}

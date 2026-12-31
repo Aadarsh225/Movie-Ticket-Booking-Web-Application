@@ -275,3 +275,20 @@ test('a code that works is shared with all its conditions, and others cannot be 
   expect(screen.getAllByRole('button', { name: /^Share/ })).toHaveLength(2);
   delete navigator.share;
 });
+
+test('a new code begins like an old one, without its code and dates', async () => {
+  const old = { id: 'p1', code: 'DIWALI25', percentOff: 25, firstDay: '2020-01-01', lastDay: '2020-01-05', maxUses: 40, minSpend: 49950, firstBooking: true, isPublic: true, uses: 40, revenue: 0, discount: 0, isActive: true };
+  mockAdminApi(() => ({ items: [old] }));
+  const post = vi.spyOn(api, 'post').mockResolvedValue({ data: { ...old, id: 'p2', code: 'DIWALI26' } });
+  open('/admin/promos');
+  await userEvent.click(await screen.findByRole('button', { name: 'Add similar code to DIWALI25' }));
+  expect(screen.getByLabelText('Code')).toHaveValue('');
+  expect(screen.getByLabelText('Last day')).toHaveValue('');
+  await userEvent.type(screen.getByLabelText('Code'), 'DIWALI26');
+  await userEvent.click(screen.getByRole('button', { name: 'Save code' }));
+  expect(post).toHaveBeenCalledWith('/admin/promos', { code: 'DIWALI26', percentOff: 25, firstDay: null, lastDay: null, maxUses: 40, minSpend: 49950, firstBooking: true, isPublic: true });
+  expect(await screen.findByText('DIWALI26 was added.')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Add code' }));
+  expect(screen.getByLabelText('Percent off')).toHaveValue(null);
+  expect(screen.getByLabelText('Show it to every visitor as an offer')).not.toBeChecked();
+});
