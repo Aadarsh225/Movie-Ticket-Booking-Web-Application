@@ -1,7 +1,7 @@
 import { useSearchParams } from 'react-router';
 import AdminPage from '../../components/admin/AdminPage.jsx';
 import Loaded from '../../components/admin/Loaded.jsx';
-import QuickDates from '../../components/admin/QuickDates.jsx';
+import QuickDates from '../../components/ui/QuickDates.jsx';
 import Table from '../../components/admin/Table.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Input from '../../components/ui/Input.jsx';

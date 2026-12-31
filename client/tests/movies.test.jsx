@@ -303,3 +303,21 @@ test('films are narrowed to the year they came out, offered only with several ye
   await screen.findByRole('link', { name: 'Night Train' });
   expect(screen.queryByLabelText('Came out in')).not.toBeInTheDocument();
 });
+
+test('films showing today or tomorrow in India are one click away', async () => {
+  vi.useFakeTimers({ now: new Date('2027-01-31T20:00:00Z'), toFake: ['Date'] });
+  try {
+    const get = mockApi((url) => (url.pathname === '/movies/filters' ? filters : page([movie])));
+    const router = open('/movies?genre=Drama&page=2');
+    await userEvent.click(await screen.findByRole('button', { name: 'Showing tomorrow' }));
+    expect(router.state.location.search).toBe('?genre=Drama&date=2027-02-02');
+    expect(screen.getByLabelText('Showing on')).toHaveValue('2027-02-02');
+    expect(screen.getByRole('button', { name: 'Showing tomorrow' })).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(screen.getByRole('button', { name: 'Showing today' }));
+    expect(screen.getByRole('button', { name: 'Showing tomorrow' })).toHaveAttribute('aria-pressed', 'false');
+    await screen.findByRole('link', { name: 'Night Train' });
+    expect(get.mock.calls.map(([url]) => url)).toContain('/movies?page=1&date=2027-02-01&genre=Drama');
+  } finally {
+    vi.useRealTimers();
+  }
+});

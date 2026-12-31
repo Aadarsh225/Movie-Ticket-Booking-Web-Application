@@ -6,6 +6,7 @@ import Button from '../components/ui/Button.jsx';
 import Checkbox from '../components/ui/Checkbox.jsx';
 import Input from '../components/ui/Input.jsx';
 import Pagination from '../components/ui/Pagination.jsx';
+import QuickDates from '../components/ui/QuickDates.jsx';
 import Select from '../components/ui/Select.jsx';
 import { EmptyState, ErrorState } from '../components/ui/StateMessage.jsx';
 import { useUser } from '../context/user-context.js';
@@ -59,6 +60,8 @@ const lengths = [
 
 const filterNames = ['q', 'person', 'section', 'date', 'city', 'format', 'genre', 'language', 'age', 'length', 'year', 'rated', 'unseen', 'sort'];
 
+const DAY = 24 * 60 * 60 * 1000;
+
 // The last page the server gives.
 const MAX_PAGE = 1000;
 
@@ -107,6 +110,8 @@ export default function Movies() {
   const { data, error, loading, reload } = useApi(`/movies?${query}`);
   const { data: choices } = useApi('/movies/filters');
   const heading = useRef(null);
+  const now = new Date();
+  const [today, tomorrow] = [indianDate(now), indianDate(new Date(now.getTime() + DAY))];
 
   function change(name, value) {
     const next = new URLSearchParams(params);
@@ -155,7 +160,7 @@ export default function Movies() {
           <Button type="submit">Search</Button>
         </form>
         <Select label="Show" options={sections} {...field('section')} />
-        <Input label="Showing on" type="date" min={indianDate(new Date())} {...field('date')} />
+        <Input label="Showing on" type="date" min={today} {...field('date')} />
         <Select label="Showing in" options={[['', 'Any city'], ...withCurrent(choices?.cities ?? [], filters.city).map((city) => [city, city])]} {...field('city')} />
         <Select label="Format" options={[['', 'Any format'], ...formats.map((format) => [format, format])]} {...field('format')} />
         <Select label="Genre" options={[['', 'Any genre'], ...withCurrent(choices?.genres ?? [], filters.genre).map((genre) => [genre, genre])]} {...field('genre')} />
@@ -176,6 +181,7 @@ export default function Movies() {
           </Button>
         )}
       </div>
+      <QuickDates choices={[['Showing today', today, today], ['Showing tomorrow', tomorrow, tomorrow]]} from={filters.date} to={filters.date} onChoose={({ from }) => change('date', from)} />
 
       {filters.age && <p className="mt-6 text-haze">Films without a known age rating are not listed.</p>}
 

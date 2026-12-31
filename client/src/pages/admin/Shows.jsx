@@ -6,7 +6,7 @@ import Loaded from '../../components/admin/Loaded.jsx';
 import PricesForm from '../../components/admin/PricesForm.jsx';
 import RepeatShowsForm, { RepeatWeekForm } from '../../components/admin/RepeatShowsForm.jsx';
 import { EditShowForm, NewShowForm } from '../../components/admin/ShowForm.jsx';
-import QuickDates from '../../components/admin/QuickDates.jsx';
+import QuickDates from '../../components/ui/QuickDates.jsx';
 import Table from '../../components/admin/Table.jsx';
 import Button from '../../components/ui/Button.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
