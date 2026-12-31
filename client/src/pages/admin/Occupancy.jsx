@@ -9,7 +9,7 @@ import Select from '../../components/ui/Select.jsx';
 import { EmptyState } from '../../components/ui/StateMessage.jsx';
 import { toCsv } from '../../lib/csv.js';
 import { saveFile } from '../../lib/download.js';
-import { indianDate } from '../../lib/format.js';
+import { formatLanguage, indianDate } from '../../lib/format.js';
 import { quickDates } from '../../lib/quick-dates.js';
 import { useApi } from '../../lib/useApi.js';
 
@@ -93,7 +93,7 @@ export default function Occupancy() {
       <QuickDates choices={quick} from={from} to={to} onChoose={choose} />
       <div className="mt-8">
         <Loaded request={report}>
-          {({ total, weekdays: days, times: parts, formats, movies, cinemas }) =>
+          {({ total, weekdays: days, times: parts, formats, languages, movies, cinemas }) =>
             total.shows === 0 ? (
               <EmptyState title="No showtimes in these dates" message="Choose other dates to see how full the shows were." />
             ) : (
@@ -105,6 +105,7 @@ export default function Occupancy() {
                 <SeatingTable title="By weekday" column="Weekday" rows={days} nameOf={(row) => weekdays[row.id - 1]} />
                 <SeatingTable title="By time of day" column="Time" rows={parts} nameOf={(row) => times[row.id]} />
                 {formats.length > 1 && <SeatingTable title="By format" column="Format" rows={formats} nameOf={(row) => row.id} />}
+                {languages.length > 1 && <SeatingTable title="By language" column="Language" rows={languages} nameOf={(row) => formatLanguage(row.id)} />}
                 <SeatingTable title="By movie" column="Movie" rows={sorted(movies)} nameOf={(row) => row.name} />
                 <DownloadButton what="films" column="Movie" rows={sorted(movies)} dates={`${from}-to-${to}`} nameOf={(row) => row.name} />
                 <SeatingTable title="By cinema" column="Cinema" rows={sorted(cinemas)} nameOf={(row) => `${row.name}, ${row.city}`} />

@@ -348,7 +348,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T319** How many customers are new and how many had booked before, in the revenue report. *Check: each customer counts once, and only money that was kept.*
 - [x] **T320** Read only the reviews with a text. *Check: together with a number of stars, with the right number of pages, and the average stays that of all reviews.*
 - [x] **T321** Find showtimes with a free wheelchair space. *Check: not when it is taken, held or out of order, and only offered when it makes a difference.*
-- [ ] **T322** How full the shows in each language are, in the report of seats sold. *Check: only when there are several languages, the fullest first.*
+- [x] **T322** How full the shows in each language are, in the report of seats sold. *Check: only when there are several languages, the fullest first.*
 - [ ] **T323** Mark the films on the watchlist that the customer has already seen. *Check: only paid shows that have begun, and only their own.*
 - [ ] **T324** How many ticket holders came, in the report of seats sold. *Check: only shows that are over, without cancelled bookings.*
 - [ ] **T325** The cinema's reply and the helpful votes with the own reviews in the films seen. *Check: only for the own review, and nothing when there is none.*

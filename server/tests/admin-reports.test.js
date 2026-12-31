@@ -111,7 +111,7 @@ test('the seating report counts paid seats of shows that took place or will', as
   // The other film plays on a screen without seats, which must not break the sums.
   expect(body.movies).toMatchObject([{ name: 'Night Train', shows: 2, seats: 4, sold: 3 }, { name: 'Paper Moons', shows: 1, seats: 0, sold: 0 }]);
   expect(body.cinemas.map((cinema) => [cinema.name, cinema.sold])).toEqual([['Regal', 3], ['Galaxy', 0]]);
-  expect(await report(inHours(500), inHours(600))).toEqual({ total: { shows: 0, seats: 0, sold: 0 }, weekdays: [], times: [], formats: [], movies: [], cinemas: [] });
+  expect(await report(inHours(500), inHours(600))).toEqual({ total: { shows: 0, seats: 0, sold: 0 }, weekdays: [], times: [], formats: [], languages: [], movies: [], cinemas: [] });
   await send('get', '/reports/occupancy?from=2027-02-01&to=2027-01-01').expect(400);
   await request(app).get('/api/admin/reports/occupancy?from=2027-01-01&to=2027-01-02').set(as('asha')).expect(403);
 });
@@ -288,4 +288,19 @@ test('the revenue report tells new customers from those who had booked before th
   expect(await known(today, today)).toEqual({ all: 3, known: 1 });
   expect(await known(indianDate(inHours(-96)), today)).toEqual({ all: 4, known: 0 });
   customer = asha;
+});
+
+test('the seating report groups shows by their own language, the fullest first', async () => {
+  const film = await make.movie({ language: 'en' });
+  const screen = await db.query.screens.findFirst({ where: eq(screens.id, night.screenId) });
+  for (const [index, [language, sold]] of [['hi', 1], ['or', 2], ['hi', 0], ['en', 0]].entries()) {
+    const show = await make.show(film, screen, new Date(`2027-03-0${index + 1}T12:00:00+05:30`), { language });
+    for (const seat of seats.slice(0, sold)) await db.insert(seatHolds).values({ showId: show.id, seatId: seat.id, bookingId: (await make.booking(customer, show)).id, heldUntil: null });
+  }
+  const { body } = await send('get', '/reports/occupancy?from=2027-03-01&to=2027-03-07').expect(200);
+  expect(body.languages).toEqual([
+    { id: 'or', shows: 1, seats: 2, sold: 2 },
+    { id: 'hi', shows: 2, seats: 4, sold: 1 },
+    { id: 'en', shows: 1, seats: 2, sold: 0 },
+  ]);
 });
