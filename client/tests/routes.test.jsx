@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { clerk } from './clerk-mock.jsx';
@@ -50,4 +50,19 @@ test('a crashing page shows the error page', async () => {
   open('/', [{ path: '/', element: <Broken />, errorElement: <ErrorPage /> }]);
   expect(await screen.findByRole('alert')).toHaveTextContent('This page stopped working');
   log.mockRestore();
+});
+test('every page says when there is no connection, until it is back', async () => {
+  const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
+  const change = (value) =>
+    act(() => {
+      online.mockReturnValue(value);
+      window.dispatchEvent(new Event(value ? 'online' : 'offline'));
+    });
+  open('/nowhere');
+  await screen.findByText('Page not found');
+  expect(screen.queryByText(/no internet connection/)).not.toBeInTheDocument();
+  change(false);
+  expect(screen.getByText(/no internet connection/).parentElement).toHaveAttribute('aria-live', 'polite');
+  change(true);
+  expect(screen.queryByText(/no internet connection/)).not.toBeInTheDocument();
 });

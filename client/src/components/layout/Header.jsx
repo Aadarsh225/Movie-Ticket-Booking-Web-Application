@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, NavLink } from 'react-router';
 import { useUser } from '../../context/user-context.js';
 import AccountMenu from '../auth/AccountMenu.jsx';
+import Offline from './Offline.jsx';
 import { accountNavigation, adminNavigation, navigation } from './navigation.js';
 
 const linkClass = ({ isActive }) =>
@@ -15,6 +16,7 @@ export default function Header() {
 
   return (
     <header className="print:hidden sticky top-0 z-40 bg-ink">
+      <Offline />
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-3 lg:gap-x-6 px-4 py-2 sm:px-6">
         <Link to="/" onClick={close} className="flex min-h-11 min-w-0 flex-1 items-center font-display text-2xl leading-none font-extrabold sm:text-3xl lg:flex-none">
           Movie Ticket Booking

@@ -3,7 +3,7 @@
 One task = one tested commit. A box is ticked only when the work is implemented and its check has been run.
 Design details are in [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
-**Current task:** none, all tasks are done
+**Current task:** T386 to T390, more features
 **Known errors:** none
 **Next step:** Razorpay can replace the demo gateway once its keys are available. Payments use a demo gateway because Razorpay keys are not available.
 
@@ -412,6 +412,11 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T383** The last and next show of a customer, for staff. *Check: only paid bookings, and nothing without any.*
 - [x] **T384** Users from A to Z, for staff. *Check: also in the spreadsheet, and whatever their role.*
 - [x] **T385** Correct an answer that was already sent, for staff. *Check: only answered messages, no second email, and the time of the answer stays.*
+- [x] **T386** Say when the visitor has no internet connection. *Check: on every page, read aloud, and gone once the connection is back.*
+- [ ] **T387** Search for a film on the page for unknown addresses. *Check: the same search as on the home page.*
+- [ ] **T388** The door list by name, for staff. *Check: also in the spreadsheet and on paper, and the seats of one person stay in order.*
+- [ ] **T389** A new promo code that nobody can guess, with one click, for staff. *Check: without letters and numbers that look alike, and it can still be changed.*
+- [ ] **T390** Back to the top from the end of every page. *Check: the keyboard focus goes there too.*
 
 ## Phase 12: Testing and security
 - [x] **T52** Full customer and admin journeys in a browser. *Check: findings fixed and rerun.*
