@@ -1,5 +1,12 @@
 import { Link } from 'react-router';
+import Button from '../ui/Button.jsx';
 import { navigation } from './navigation.js';
+
+function goToTop() {
+  window.scrollTo(0, 0);
+  // Otherwise the next Tab key would jump down here again.
+  document.getElementById('main').focus({ preventScroll: true });
+}
 
 export default function Footer() {
   return (
@@ -17,17 +24,22 @@ export default function Footer() {
             . This product uses the TMDB API but is not endorsed or certified by TMDB.
           </p>
         </div>
-        <nav aria-label="Footer">
-          <ul className="flex flex-wrap gap-x-6">
-            {[...navigation, { to: '/help', label: 'Help' }].map(({ to, label }) => (
-              <li key={to}>
-                <Link to={to} className="flex min-h-11 items-center hover:text-screen">
-                  {label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <div className="flex flex-col items-start gap-2 md:items-end">
+          <nav aria-label="Footer">
+            <ul className="flex flex-wrap gap-x-6">
+              {[...navigation, { to: '/help', label: 'Help' }].map(({ to, label }) => (
+                <li key={to}>
+                  <Link to={to} className="flex min-h-11 items-center hover:text-screen">
+                    {label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <Button variant="quiet" className="-ml-5 md:-mr-5 md:ml-0" onClick={goToTop}>
+            Back to top
+          </Button>
+        </div>
       </div>
     </footer>
   );

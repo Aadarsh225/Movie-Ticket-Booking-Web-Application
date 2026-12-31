@@ -72,3 +72,9 @@ test('a film can be searched for from an unknown address', async () => {
   expect(await screen.findByRole('heading', { level: 1, name: 'Movies' })).toBeInTheDocument();
   expect(screen.getByLabelText('Movie or actor')).toHaveValue('night train');
 });
+test('the end of a page leads back to its top, with the focus', async () => {
+  open('/nowhere');
+  await userEvent.click(await screen.findByRole('button', { name: 'Back to top' }));
+  expect(window.scrollTo).toHaveBeenLastCalledWith(0, 0);
+  expect(screen.getByRole('main')).toHaveFocus();
+});
