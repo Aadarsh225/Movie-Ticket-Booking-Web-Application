@@ -335,7 +335,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T306** Take a promo code off an unpaid booking. *Check: the full price is back, only the owner can do it and only before paying.*
 - [x] **T307** Bookings of one cinema, for staff. *Check: also in the download and together with the other filters.*
 - [x] **T308** What people who saw a film also saw, on its page. *Check: only paid shows that have begun, only films that at least two of these people saw, the most seen first.*
-- [ ] **T309** How full the shows of each format are, in the report of seats sold. *Check: 2D, 3D and IMAX apart, and nothing with a single format.*
+- [x] **T309** How full the shows of each format are, in the report of seats sold. *Check: 2D, 3D and IMAX apart, and nothing with a single format.*
 - [ ] **T310** What the customer paid for the films they have seen. *Check: tickets and snacks after promo codes, without refunded bookings, and in line with the filters.*
 
 ## Phase 12: Testing and security

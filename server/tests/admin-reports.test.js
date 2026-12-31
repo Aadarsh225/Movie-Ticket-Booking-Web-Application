@@ -111,7 +111,7 @@ test('the seating report counts paid seats of shows that took place or will', as
   // The other film plays on a screen without seats, which must not break the sums.
   expect(body.movies).toMatchObject([{ name: 'Night Train', shows: 2, seats: 4, sold: 3 }, { name: 'Paper Moons', shows: 1, seats: 0, sold: 0 }]);
   expect(body.cinemas.map((cinema) => [cinema.name, cinema.sold])).toEqual([['Regal', 3], ['Galaxy', 0]]);
-  expect(await report(inHours(500), inHours(600))).toEqual({ total: { shows: 0, seats: 0, sold: 0 }, weekdays: [], times: [], movies: [], cinemas: [] });
+  expect(await report(inHours(500), inHours(600))).toEqual({ total: { shows: 0, seats: 0, sold: 0 }, weekdays: [], times: [], formats: [], movies: [], cinemas: [] });
   await send('get', '/reports/occupancy?from=2027-02-01&to=2027-01-01').expect(400);
   await request(app).get('/api/admin/reports/occupancy?from=2027-01-01&to=2027-01-02').set(as('asha')).expect(403);
 });
@@ -218,4 +218,19 @@ test('the revenue report says what each seat type was worth, only where the mone
   const today = indianDate(new Date());
   const { body } = await send('get', `/reports/revenue?from=${today}&to=${today}`).expect(200);
   expect(body.seatTypes).toEqual([{ category: 'standard', tickets: 2, worth: 200 }, { category: 'recliner', tickets: 1, worth: 45000 }]);
+});
+
+test('the seating report groups shows by format', async () => {
+  const film = await make.movie();
+  const screen = await db.query.screens.findFirst({ where: eq(screens.id, night.screenId) });
+  for (const [index, [format, sold]] of [['IMAX 3D', 2], ['2D', 1], ['3D', 0], ['2D', 0]].entries()) {
+    const show = await make.show(film, screen, new Date(`2027-03-0${index + 1}T12:00:00+05:30`), { format });
+    for (const seat of seats.slice(0, sold)) await db.insert(seatHolds).values({ showId: show.id, seatId: seat.id, bookingId: (await make.booking(customer, show)).id, heldUntil: null });
+  }
+  const { body } = await send('get', '/reports/occupancy?from=2027-03-01&to=2027-03-07').expect(200);
+  expect(body.formats).toEqual([
+    { id: '2D', shows: 2, seats: 4, sold: 1 },
+    { id: '3D', shows: 1, seats: 2, sold: 0 },
+    { id: 'IMAX 3D', shows: 1, seats: 2, sold: 2 },
+  ]);
 });

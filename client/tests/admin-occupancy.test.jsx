@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { saveFile } from '../src/lib/download.js';
 import { indianDate } from '../src/lib/format.js';
 import { clerk } from './clerk-mock.jsx';
@@ -14,7 +14,7 @@ afterEach(() => vi.restoreAllMocks());
 
 test('the share of sold seats is shown by movie and cinema for the chosen dates', async () => {
   const seating = { shows: 12, seats: 1512, sold: 189 };
-  const get = mockAdminApi(() => ({ total: seating, weekdays: [{ id: 7, ...seating }], times: [{ id: 'night', ...seating }], movies: [{ id: 'm1', name: 'Night Train', ...seating }, { id: 'm2', name: 'No seats', shows: 1, seats: 0, sold: 0 }], cinemas: [{ id: 'k1', name: 'Regal', city: 'Cuttack', ...seating }] }));
+  const get = mockAdminApi(() => ({ total: seating, weekdays: [{ id: 7, ...seating }], times: [{ id: 'night', ...seating }], formats: [], movies: [{ id: 'm1', name: 'Night Train', ...seating }, { id: 'm2', name: 'No seats', shows: 1, seats: 0, sold: 0 }], cinemas: [{ id: 'k1', name: 'Regal', city: 'Cuttack', ...seating }] }));
   open('/admin/occupancy?from=2027-01-01&to=2027-01-07');
   expect(await screen.findByText(/^189 of 1,512 seats sold in 12 showtimes/)).toBeInTheDocument();
   const movies = within(screen.getByRole('region', { name: 'By movie' }));
@@ -30,13 +30,13 @@ test('the share of sold seats is shown by movie and cinema for the chosen dates'
 });
 
 test('dates without showtimes are explained', async () => {
-  mockAdminApi(() => ({ total: { shows: 0, seats: 0, sold: 0 }, weekdays: [], times: [], movies: [], cinemas: [] }));
+  mockAdminApi(() => ({ total: { shows: 0, seats: 0, sold: 0 }, weekdays: [], times: [], formats: [], movies: [], cinemas: [] }));
   open('/admin/occupancy');
   expect(await screen.findByRole('heading', { name: 'No showtimes in these dates' })).toBeInTheDocument();
 });
 
 test('the seven days to come are one click away', async () => {
-  const get = mockAdminApi(() => ({ total: { shows: 0, seats: 0, sold: 0 }, weekdays: [], times: [], movies: [], cinemas: [] }));
+  const get = mockAdminApi(() => ({ total: { shows: 0, seats: 0, sold: 0 }, weekdays: [], times: [], formats: [], movies: [], cinemas: [] }));
   open('/admin/occupancy');
   await screen.findByRole('heading', { name: 'No showtimes in these dates' });
   const button = screen.getByRole('button', { name: 'Next 7 days' });
@@ -49,7 +49,7 @@ test('the seven days to come are one click away', async () => {
 
 test('films and cinemas are downloaded with the numbers of the page', async () => {
   const seating = { shows: 12, seats: 1512, sold: 189 };
-  mockAdminApi(() => ({ total: seating, weekdays: [], times: [], movies: [{ id: 'm1', name: 'Night Train', ...seating }, { id: 'm2', name: 'No seats', shows: 1, seats: 0, sold: 0 }], cinemas: [{ id: 'k1', name: 'Regal', city: 'Cuttack', ...seating }] }));
+  mockAdminApi(() => ({ total: seating, weekdays: [], times: [], formats: [], movies: [{ id: 'm1', name: 'Night Train', ...seating }, { id: 'm2', name: 'No seats', shows: 1, seats: 0, sold: 0 }], cinemas: [{ id: 'k1', name: 'Regal', city: 'Cuttack', ...seating }] }));
   open('/admin/occupancy?from=2027-01-01&to=2027-01-07');
   fireEvent.click(await screen.findByRole('button', { name: 'Download films as spreadsheet' }));
   expect(saveFile).toHaveBeenLastCalledWith('seats-sold-films-2027-01-01-to-2027-01-07.csv', 'text/csv', '\uFEFFMovie,Showtimes,Seats sold,Seats,Share sold (%)\r\nNight Train,12,189,1512,12.5\r\nNo seats,1,0,0,0.0\r\n');
@@ -59,7 +59,7 @@ test('films and cinemas are downloaded with the numbers of the page', async () =
 
 test('films can be listed with the emptiest or best sold first, also in the download, and the dates stay', async () => {
   const films = [['Full', 10, 9], ['Big', 100, 50], ['Empty', 10, 1]].map(([name, seats, sold]) => ({ id: name, name, shows: 1, seats, sold }));
-  mockAdminApi(() => ({ total: { shows: 3, seats: 120, sold: 60 }, weekdays: [], times: [], movies: films, cinemas: [] }));
+  mockAdminApi(() => ({ total: { shows: 3, seats: 120, sold: 60 }, weekdays: [], times: [], formats: [], movies: films, cinemas: [] }));
   const router = open('/admin/occupancy?from=2027-01-01&to=2027-01-07');
   const names = async () => within(await screen.findByRole('region', { name: 'By movie' })).getAllByRole('row').slice(1).map((row) => row.cells[0].textContent);
   expect(await names()).toEqual(['Full', 'Big', 'Empty']);
@@ -72,4 +72,18 @@ test('films can be listed with the emptiest or best sold first, also in the down
   expect(saveFile.mock.lastCall[2]).toMatch(/Empty.*\r\nBig.*\r\nFull/);
   fireEvent.click(screen.getByRole('button', { name: 'Next 7 days' }));
   expect(router.state.location.search).toMatch(/sort=emptiest$/);
+});
+
+test('formats are compared when there are several', async () => {
+  const seating = { shows: 2, seats: 200, sold: 50 };
+  let formats = [{ id: '2D', ...seating }, { id: 'IMAX 3D', ...seating, sold: 150 }];
+  mockAdminApi(() => ({ total: seating, weekdays: [], times: [], formats, movies: [], cinemas: [] }));
+  open('/admin/occupancy');
+  const table = within(await screen.findByRole('region', { name: 'By format' }));
+  expect(table.getAllByRole('row').slice(1).map((row) => row.textContent)).toEqual(['2D250 of 20025%', 'IMAX 3D2150 of 20075%']);
+  cleanup();
+  formats = formats.slice(0, 1);
+  open('/admin/occupancy');
+  await screen.findByRole('region', { name: 'By movie' });
+  expect(screen.queryByRole('region', { name: 'By format' })).not.toBeInTheDocument();
 });
