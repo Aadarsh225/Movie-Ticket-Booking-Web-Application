@@ -347,3 +347,18 @@ test('what viewers here think leads to their reviews, and is left out without an
   await screen.findByRole('heading', { level: 1, name: 'Night Train' });
   expect(screen.queryByRole('link', { name: /^Viewers here/ })).not.toBeInTheDocument();
 });
+
+test('what others who saw the film also saw is offered, and left out without any', async () => {
+  const get = mockMovie(movie);
+  const answer = get.getMockImplementation();
+  get.mockImplementation((url) => (url === '/movies/m1/also-seen' ? Promise.resolve({ data: { items: [{ ...movie, id: 'm2', title: 'Paper Moons' }] } }) : answer(url)));
+  open('/movies/m1');
+  const section = await screen.findByRole('region', { name: 'People who saw this also saw' });
+  expect(within(section).getByRole('link', { name: 'Paper Moons' })).toHaveAttribute('href', '/movies/m2');
+  expect(screen.queryByRole('region', { name: 'Similar movies' })).not.toBeInTheDocument();
+  cleanup();
+  mockMovie(movie);
+  open('/movies/m1');
+  expect(await screen.findByText('Nobody has reviewed this film yet.')).toBeInTheDocument();
+  expect(screen.queryByRole('region', { name: 'People who saw this also saw' })).not.toBeInTheDocument();
+});

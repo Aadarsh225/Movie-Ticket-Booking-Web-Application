@@ -161,3 +161,30 @@ test('films seen most often come first, and two bookings for one show are one vi
   expect(await seen('')).toEqual([['Once', 1], ['Twice', 2]]);
   expect(await seen('?sort=visits')).toEqual([['Twice', 2], ['Once', 1]]);
 });
+
+test('a film leads to others that at least two of its viewers have seen, the most seen first', async () => {
+  const people = [];
+  for (const clerkId of ['asha', 'ravi', 'mira', 'kiran']) people.push(await make.user({ clerkId }));
+  const [asha, ravi, mira, kiran] = people;
+  const screen = await make.screen(await make.cinema());
+  let hours = 0;
+  const shown = async (title, viewers, { values, booking = paid, startsAt } = {}) => {
+    const movie = await make.movie({ title, ...values });
+    const show = await make.show(movie, screen, startsAt ?? inHours((hours -= 5)));
+    for (const viewer of viewers) await make.booking(viewer, show, booking);
+    return movie;
+  };
+  const train = await shown('Night Train', [asha, ravi, mira]);
+  await shown('Two of them', [asha, ravi, ravi], { values: { popularity: 90 } });
+  await shown('All of them', people);
+  await shown('Only one of them', [asha, asha, kiran]);
+  await shown('Hidden', people, { values: { isActive: false } });
+  await shown('Not paid', people, { booking: { status: 'expired' } });
+  await shown('Still to come', people, { startsAt: inHours(5) });
+  const also = async (id) => (await request(app).get(`/api/movies/${id}/also-seen`).expect(200)).body.items;
+  const items = await also(train.id);
+  expect(items.map((item) => item.title)).toEqual(['All of them', 'Two of them']);
+  expect(Object.keys(items[0]).filter((key) => /user|people|viewer/i.test(key))).toEqual([]);
+  expect(await also((await make.movie()).id)).toEqual([]);
+  await request(app).get('/api/movies/night-train/also-seen').expect(400);
+});

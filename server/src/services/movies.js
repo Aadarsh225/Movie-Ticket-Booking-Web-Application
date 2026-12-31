@@ -1,4 +1,4 @@
-import { and, arrayContains, arrayOverlaps, asc, count, desc, eq, exists, gt, gte, ilike, inArray, isNull, lt, lte, max, min, ne, notExists, or, sql } from 'drizzle-orm';
+import { and, arrayContains, arrayOverlaps, asc, count, countDistinct, desc, eq, exists, gt, gte, ilike, inArray, isNull, lt, lte, max, min, ne, notExists, or, sql } from 'drizzle-orm';
 import { bookings, bookingSeats, cinemas, movies, reviews, screens, shows } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import { indianDate, indianDayRange } from '../time.js';
@@ -158,5 +158,26 @@ export async function listSimilar(db, id) {
     .from(movies)
     .where(and(eq(movies.isActive, true), ne(movies.id, id), arrayOverlaps(movies.genres, genres)))
     .orderBy(desc(shared), desc(eq(movies.language, language)), desc(movies.popularity), asc(movies.id))
+    .limit(5);
+}
+
+// Other films that people who saw this one have seen too, the most seen first. One shared viewer is no pattern, and could be recognised.
+export async function listAlsoSeen(db, id) {
+  const paidAndBegun = and(eq(bookings.status, 'confirmed'), lte(shows.startsAt, new Date()));
+  const viewers = db
+    .select({ id: bookings.userId })
+    .from(bookings)
+    .innerJoin(shows, eq(shows.id, bookings.showId))
+    .where(and(eq(shows.movieId, id), paidAndBegun));
+  const people = countDistinct(bookings.userId);
+  return db
+    .select(movieSummary)
+    .from(movies)
+    .innerJoin(shows, eq(shows.movieId, movies.id))
+    .innerJoin(bookings, eq(bookings.showId, shows.id))
+    .where(and(eq(movies.isActive, true), ne(movies.id, id), paidAndBegun, inArray(bookings.userId, viewers)))
+    .groupBy(movies.id)
+    .having(gte(people, 2))
+    .orderBy(desc(people), desc(movies.popularity), asc(movies.id))
     .limit(5);
 }

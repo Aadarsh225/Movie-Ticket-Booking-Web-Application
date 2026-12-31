@@ -3,10 +3,10 @@ import { Link, useParams } from 'react-router';
 import TicketsForFilm from '../components/bookings/TicketsForFilm.jsx';
 import Poster from '../components/movies/Poster.jsx';
 import Rating from '../components/movies/Rating.jsx';
+import RelatedMovies from '../components/movies/RelatedMovies.jsx';
 import Reviews from '../components/movies/Reviews.jsx';
 import ShareButton from '../components/movies/ShareButton.jsx';
 import Showtimes from '../components/movies/Showtimes.jsx';
-import SimilarMovies from '../components/movies/SimilarMovies.jsx';
 import WatchlistButton from '../components/movies/WatchlistButton.jsx';
 import Button from '../components/ui/Button.jsx';
 import Skeleton from '../components/ui/Skeleton.jsx';
@@ -166,7 +166,8 @@ export default function MovieDetails() {
       <Showtimes key={movie.id} movieId={movie.id} />
       {movie.cast.length > 0 && <Cast people={movie.cast} />}
       <Reviews key={`reviews ${movie.id}`} movieId={movie.id} />
-      <SimilarMovies movieId={movie.id} />
+      <RelatedMovies path={`/movies/${movie.id}/also-seen`} title="People who saw this also saw" />
+      <RelatedMovies path={`/movies/${movie.id}/similar`} title="Similar movies" />
     </article>
   );
 }

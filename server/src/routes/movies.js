@@ -5,7 +5,7 @@ import { notBlocked } from '../middleware/auth.js';
 import { limitPerUser } from '../middleware/limits.js';
 import { validate } from '../middleware/validate.js';
 import { deleteOwnReview, listReviews, ownReview, saveReview } from '../services/reviews.js';
-import { getMovie, lengths, listMovies, listSimilar, movieFilters, suitableFor } from '../services/movies.js';
+import { getMovie, lengths, listAlsoSeen, listMovies, listSimilar, movieFilters, suitableFor } from '../services/movies.js';
 import { listMovieShows } from '../services/shows.js';
 
 const listQuery = z.strictObject({
@@ -55,6 +55,10 @@ export function moviesRouter({ db, signedIn }) {
 
   router.get('/:id/similar', validate({ params: idParams }), async (req, res) => {
     res.json({ items: await listSimilar(db, req.valid.params.id) });
+  });
+
+  router.get('/:id/also-seen', validate({ params: idParams }), async (req, res) => {
+    res.json({ items: await listAlsoSeen(db, req.valid.params.id) });
   });
 
   router.get('/:id/reviews', validate({ params: idParams, query: reviewsQuery }), async (req, res) => {
