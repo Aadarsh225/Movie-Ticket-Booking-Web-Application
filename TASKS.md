@@ -443,7 +443,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T414** Share a promo code, for staff. *Check: the text names every condition, and only codes that work can be shared.*
 - [x] **T415** Make a common question from an answered message, for staff. *Check: nothing is published before staff save it, and leaving the form forgets it.*
 - [x] **T416** Let the site choose a film from the watchlist. *Check: every saved film that fits the choices can come up, also from other pages, and a single one needs no choice.*
-- [ ] **T417** Find the cinema of the next film on the map from the home page. *Check: the link has the name and address.*
+- [x] **T417** Find the cinema of the next film on the map from the home page. *Check: the link has the name and address.*
 - [ ] **T418** From a quiet or nearly full showtime to the place where it is changed, for staff. *Check: only its film, cinema and day are listed.*
 - [ ] **T419** Share the numbers of today, for staff. *Check: they are the ones on the page, and nothing is offered before they are loaded.*
 - [ ] **T420** From a customer to all their messages, for staff. *Check: the waiting ones lead only to those of this customer.*

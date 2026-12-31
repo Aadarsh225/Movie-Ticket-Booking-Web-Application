@@ -1,6 +1,7 @@
 import { daysAway, formatShowDay, formatShowTime } from '../../lib/format.js';
 import { seatName } from '../seats/categories.js';
 import Button from '../ui/Button.jsx';
+import MapLink from '../ui/MapLink.jsx';
 
 // The ticket a customer needs next, so it is one tap away at the cinema.
 export default function NextFilm({ booking }) {
@@ -16,9 +17,12 @@ export default function NextFilm({ booking }) {
             {booking.seats.length === 1 ? 'Seat' : 'Seats'} {booking.seats.map(seatName).join(', ')}
           </p>
         </div>
-        <Button variant="secondary" to={`/bookings/${booking.id}`}>
-          Show ticket
-        </Button>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          <MapLink place={`${booking.cinemaName}, ${booking.cinemaAddress}`} />
+          <Button variant="secondary" to={`/bookings/${booking.id}`}>
+            Show ticket
+          </Button>
+        </div>
       </div>
     </section>
   );

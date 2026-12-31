@@ -107,6 +107,7 @@ test('the next film is the earliest paid one, and leads to its ticket', async ()
   const section = await screen.findByRole('region', { name: 'Your next film' });
   expect(within(section).getByRole('heading', { name: 'Your next film: Salt Road' })).toBeInTheDocument();
   expect(within(section).getByRole('link', { name: 'Show ticket' })).toHaveAttribute('href', '/bookings/b2');
+  expect(new URL(within(section).getByRole('link', { name: /^Find it on the map/ }).href).searchParams.get('query')).toBe(`${booking.cinemaName}, ${booking.cinemaAddress}`);
   expect(screen.getByRole('region', { name: 'Unfinished booking' })).toBeInTheDocument();
   cleanup();
   bookings = [];
