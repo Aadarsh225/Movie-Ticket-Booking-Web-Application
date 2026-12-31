@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { clerk } from './clerk-mock.jsx';
-import { httpError, mockApi, movie, open } from './helpers.jsx';
+import { httpError, mockApi, movie, open, page } from './helpers.jsx';
 
 vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
 beforeEach(() => clerk.reset());
@@ -275,4 +275,13 @@ test('customers can leave out the films they have seen, and visitors get every f
   await screen.findByRole('link', { name: 'Night Train' });
   expect(screen.queryByLabelText('Only films I have not seen')).not.toBeInTheDocument();
   expect(get.mock.calls.some(([url]) => url.includes('unseen'))).toBe(false);
+});
+
+test('films can begin with those most people want to see', async () => {
+  const get = mockApi((url) => (url.pathname === '/movies/filters' ? { genres: [], languages: [], cities: [] } : page([movie])));
+  const router = open('/movies');
+  await userEvent.selectOptions(await screen.findByLabelText('Sort by'), 'Most wanted by others');
+  expect(router.state.location.search).toBe('?sort=wanted');
+  await screen.findByRole('link', { name: 'Night Train' });
+  expect(get.mock.calls.map(([url]) => url)).toContain('/movies?page=1&sort=wanted');
 });

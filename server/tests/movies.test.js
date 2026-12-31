@@ -1,6 +1,6 @@
 import request from 'supertest';
 import { afterAll, beforeEach, expect, test } from 'vitest';
-import { bookingSeats, reviews } from '../src/db/schema.js';
+import { bookingSeats, reviews, watchlist } from '../src/db/schema.js';
 import { indianDate, indianDayRange } from '../src/time.js';
 import { factories, inHours } from './factories.js';
 import { as, testApp } from './test-app.js';
@@ -252,4 +252,14 @@ test('a customer can leave out the films they have seen with a paid ticket', asy
   expect(body.items.map((item) => item.title)).toEqual(['Not paid', 'Seen by Ravi', 'Still to come']);
   expect(body.total).toBe(3);
   await request(app).get('/api/movies?unseen=true').expect(401);
+});
+
+test('films can begin with those on the most watchlists, without saying how many or whose', async () => {
+  const people = [await make.user(), await make.user()];
+  for (const [title, wanted, popularity] of [['Popular elsewhere', 0, 9], ['Wanted by one', 1, 1], ['Wanted by both', 2, 1], ['Unknown', 0, 1]]) {
+    const { id: movieId } = await make.movie({ title, popularity });
+    for (const user of people.slice(0, wanted)) await db.insert(watchlist).values({ userId: user.id, movieId });
+  }
+  expect(await titles('?sort=wanted')).toEqual(['Wanted by both', 'Wanted by one', 'Popular elsewhere', 'Unknown']);
+  expect(Object.keys((await request(app).get('/api/movies?sort=wanted')).body.items[0]).filter((name) => /saved|wanted|user/i.test(name))).toEqual([]);
 });

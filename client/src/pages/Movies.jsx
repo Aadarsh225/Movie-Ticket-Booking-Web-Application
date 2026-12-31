@@ -28,6 +28,7 @@ const sorts = [
   ['popular', 'Most popular'],
   ['rating', 'Best rated'],
   ['viewers', 'Best reviewed by viewers'],
+  ['wanted', 'Most wanted by others'],
   ['newest', 'Newest first'],
   ['soonest', 'Oldest first'],
   ['title', 'Title A to Z'],

@@ -22,7 +22,7 @@ const listQuery = z.strictObject({
   section: z.enum(['featured', 'now-showing', 'best-sellers', 'last-chance', 'upcoming']).optional(),
   // Needs a customer who is signed in.
   unseen: z.enum(['true']).optional(),
-  sort: z.enum(['popular', 'newest', 'soonest', 'title', 'rating', 'viewers', 'shortest']).default('popular'),
+  sort: z.enum(['popular', 'newest', 'soonest', 'title', 'rating', 'viewers', 'wanted', 'shortest']).default('popular'),
   page: z.coerce.number().int().min(1).max(1000).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(20),
 });

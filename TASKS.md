@@ -359,7 +359,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T330** Mark the snack that customers choose most. *Check: only paid bookings of the last 30 days, and none before anything was sold.*
 - [x] **T331** Sort the watchlist by the next show. *Check: only shows that can be booked, films without one last.*
 - [x] **T332** Download the films as a spreadsheet, for staff. *Check: the same filters and order as the list, every page of it, and only for administrators.*
-- [ ] **T333** Films that most people want to see first. *Check: by the number of watchlists, without showing whose.*
+- [x] **T333** Films that most people want to see first. *Check: by the number of watchlists, without showing whose.*
 - [ ] **T334** Revenue by city, for staff. *Check: adds up to the revenue, and only with several cities.*
 - [ ] **T335** Remember that a customer wants only vegetarian snacks. *Check: on this device only, and the menu is never empty because of it.*
 

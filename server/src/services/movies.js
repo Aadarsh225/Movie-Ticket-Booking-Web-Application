@@ -1,5 +1,5 @@
 import { and, arrayContains, arrayOverlaps, asc, count, countDistinct, desc, eq, exists, gt, gte, ilike, inArray, isNull, lt, lte, max, min, ne, notExists, or, sql } from 'drizzle-orm';
-import { bookings, bookingSeats, cinemas, movies, reviews, screens, shows } from '../db/schema.js';
+import { bookings, bookingSeats, cinemas, movies, reviews, screens, shows, watchlist } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import { indianDate, indianDayRange } from '../time.js';
 import { containsPattern } from './search.js';
@@ -25,6 +25,8 @@ export const orders = {
   title: [asc(movies.title)],
   shortest: [asc(movies.runtime), asc(movies.title)],
   rating: [sql`${movies.rating} desc nulls last`],
+  // By the number of watchlists they are on.
+  wanted: [sql`(select count(*) from ${watchlist} where ${watchlist.movieId} = ${movies.id}) desc`, desc(movies.popularity)],
   // By the reviews written here. Of equal films, the one with the most reviews.
   viewers: [sql`(select avg(${reviews.rating}) from ${reviews} where ${reviews.movieId} = ${movies.id}) desc nulls last`, sql`(select count(*) from ${reviews} where ${reviews.movieId} = ${movies.id}) desc`],
 };
