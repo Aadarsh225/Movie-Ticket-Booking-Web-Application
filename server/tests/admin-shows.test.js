@@ -419,3 +419,13 @@ test('the door list adds up the snacks that are still to be handed over', async 
   const { body } = await send('get', `/shows/${show.id}/door`).expect(200);
   expect(body.snacks).toEqual([{ name: 'Popcorn', quantity: 5 }, { name: 'Cola', quantity: 2 }]);
 });
+
+test('the door list leads to the booking of a seat, which can be checked in', async () => {
+  const show = await make.show(movie, screen, inHours(1));
+  const booking = await make.booking(await make.user(), show, { status: 'confirmed', confirmedAt: new Date() });
+  await db.insert(bookingSeats).values({ bookingId: booking.id, seatId: seat.id, label: 'A1', category: 'standard', price: 100 });
+  const listed = async () => (await send('get', `/shows/${show.id}/door`).expect(200)).body.items[0];
+  expect(await listed()).toMatchObject({ bookingId: booking.id, checkedInAt: null });
+  await send('post', `/bookings/${booking.id}/check-in`).expect(200);
+  expect((await listed()).checkedInAt).toEqual(expect.any(String));
+});

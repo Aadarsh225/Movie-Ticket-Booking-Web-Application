@@ -120,7 +120,7 @@ export async function getShow(db, id) {
 export async function getDoorList(db, id) {
   const show = await getShow(db, id);
   const items = await db
-    .select({ id: seats.id, label: bookingSeats.label, wheelchair: seats.wheelchair, customer: users.name, reference: bookings.reference, checkedInAt: bookings.checkedInAt })
+    .select({ id: seats.id, bookingId: bookings.id, label: bookingSeats.label, wheelchair: seats.wheelchair, customer: users.name, reference: bookings.reference, checkedInAt: bookings.checkedInAt })
     .from(bookingSeats)
     .innerJoin(bookings, eq(bookings.id, bookingSeats.bookingId))
     .innerJoin(users, eq(users.id, bookings.userId))

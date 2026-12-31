@@ -2,6 +2,7 @@ import { useState } from 'react';
 import AdminPage from '../../components/admin/AdminPage.jsx';
 import DownloadButton from '../../components/admin/DownloadButton.jsx';
 import Loaded from '../../components/admin/Loaded.jsx';
+import StaffButton from '../../components/admin/StaffButton.jsx';
 import Table from '../../components/admin/Table.jsx';
 import { statuses } from '../../components/bookings/status.js';
 import { seatName } from '../../components/seats/categories.js';
@@ -17,7 +18,6 @@ import { api } from '../../lib/api.js';
 import { formatPrice, formatShowDay, formatShowTime } from '../../lib/format.js';
 import { useApi } from '../../lib/useApi.js';
 import { useListParams } from '../../lib/useListParams.js';
-import { useSubmit } from '../../lib/useSubmit.js';
 
 const statusOptions = [['', 'Any status'], ...Object.entries(statuses).map(([value, { label }]) => [value, label])];
 const orderOf = (snacks) => snacks.map((snack) => `${snack.quantity} × ${snack.name}`).join(', ');
@@ -27,29 +27,6 @@ function actionFor({ status, refund }) {
   if (refund === 'due') return 'Retry refund';
   if (status === 'confirmed') return 'Cancel and refund';
   return status === 'pending' ? 'Cancel' : null;
-}
-
-// Something staff do at the counter. A refusal is explained in the row.
-function StaffButton({ booking, path, label, variant, onDone }) {
-  const { busy, error, submit } = useSubmit();
-
-  async function send() {
-    const saved = await submit(() => api.post(`/admin/bookings/${booking.id}/${path}`));
-    if (saved) onDone(saved);
-  }
-
-  return (
-    <>
-      <Button variant={variant} loading={busy} className="whitespace-nowrap" aria-label={`${label}: ${booking.reference}`} onClick={send}>
-        {label}
-      </Button>
-      {error && (
-        <p role="alert" className="mt-2 max-w-48 text-sm text-blush">
-          {error.message}
-        </p>
-      )}
-    </>
-  );
 }
 
 // Says which showtime the list is about, with a way back to all bookings.

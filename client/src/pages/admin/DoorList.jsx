@@ -2,23 +2,36 @@ import { useState } from 'react';
 import { useParams } from 'react-router';
 import AdminPage from '../../components/admin/AdminPage.jsx';
 import Loaded from '../../components/admin/Loaded.jsx';
+import StaffButton from '../../components/admin/StaffButton.jsx';
 import Table from '../../components/admin/Table.jsx';
 import { seatName } from '../../components/seats/categories.js';
 import Button from '../../components/ui/Button.jsx';
 import Checkbox from '../../components/ui/Checkbox.jsx';
 import Input from '../../components/ui/Input.jsx';
+import { useToast } from '../../context/toast-context.js';
 import { formatShowDay, formatShowTime } from '../../lib/format.js';
 import { useApi } from '../../lib/useApi.js';
 
 // Several people check tickets in at the same time.
 const REFRESH_MS = 10_000;
 
-function Seats({ items }) {
+function Seats({ items: loaded }) {
+  const notify = useToast();
+  // Tickets checked in here, until the next answer includes them. Loading again would lose the search.
+  const [here, setHere] = useState({});
+  const times = here.loaded === loaded ? here.times : {};
+  const items = loaded.map((seat) => ({ ...seat, checkedInAt: seat.checkedInAt ?? times[seat.bookingId] }));
   const [onlyMissing, setOnlyMissing] = useState(false);
   const [text, setText] = useState('');
   const missing = items.filter((seat) => !seat.checkedInAt);
   const wanted = text.trim().toLowerCase();
   const found = (onlyMissing ? missing : items).filter((seat) => [seat.label, seat.customer, seat.reference].some((value) => value.toLowerCase().includes(wanted)));
+
+  function finishCheckIn({ id, reference, seats, checkedInAt }) {
+    notify(`${reference} is checked in: ${seats.length} ${seats.length === 1 ? 'seat' : 'seats'}.`);
+    setHere((latest) => ({ loaded, times: { ...(latest.loaded === loaded && latest.times), [id]: checkedInAt } }));
+  }
+
   return (
     <>
       <p className="mb-2">
@@ -38,7 +51,18 @@ function Seats({ items }) {
               <td className="font-semibold">{seatName(seat)}</td>
               <td className="break-words">{seat.customer}</td>
               <td className="tracking-wider">{seat.reference}</td>
-              <td>{seat.checkedInAt ? formatShowTime(seat.checkedInAt) : 'Not yet'}</td>
+              <td>
+                {seat.checkedInAt ? (
+                  formatShowTime(seat.checkedInAt)
+                ) : (
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                    <span>Not yet</span>
+                    <div className="print:hidden">
+                      <StaffButton booking={{ id: seat.bookingId, reference: seat.reference }} path="check-in" label="Check in" variant="secondary" onDone={finishCheckIn} />
+                    </div>
+                  </div>
+                )}
+              </td>
             </tr>
           ))}
         </Table>

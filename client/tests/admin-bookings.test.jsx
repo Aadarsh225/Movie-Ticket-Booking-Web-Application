@@ -121,7 +121,7 @@ test('the door list of a showtime names every seat and can be printed', async ()
   open('/admin/bookings?showId=s1');
   await userEvent.click(await screen.findByRole('link', { name: 'Door list' }));
   const table = within(await screen.findByRole('region', { name: 'Door list' }));
-  expect(table.getAllByRole('row').slice(1).map((row) => row.textContent)).toEqual(['A1 (wheelchair space)Asha RaoPAID2345Not yet', expect.stringMatching(/^A2Ravi DasPAID67896:30\spm$/)]);
+  expect(table.getAllByRole('row').slice(1).map((row) => row.textContent)).toEqual(['A1 (wheelchair space)Asha RaoPAID2345Not yetCheck in', expect.stringMatching(/^A2Ravi DasPAID67896:30\spm$/)]);
   await userEvent.click(screen.getByRole('button', { name: 'Print list' }));
   expect(window.print).toHaveBeenCalledOnce();
 });
@@ -239,4 +239,23 @@ test('a check-in is undone with one click', async () => {
   await userEvent.click(await screen.findByRole('button', { name: 'Undo check-in: PAID2345' }));
   expect(post).toHaveBeenCalledWith('/admin/bookings/b1/undo-check-in');
   expect(await screen.findByText('PAID2345 is no longer checked in.')).toBeInTheDocument();
+});
+
+test('a ticket is checked in from the door list, which keeps the search, and a refusal is explained', async () => {
+  const waiting = (label, bookingId, customer) => ({ id: label, bookingId, label, wheelchair: false, customer, reference: `REF${bookingId}`, checkedInAt: null });
+  mockAdminApi(() => ({ show: adminShow, snacks: [], items: [waiting('A1', 'b1', 'Asha Rao'), waiting('A2', 'b1', 'Asha Rao'), waiting('A3', 'b2', 'Asha Sen'), waiting('A4', 'b3', 'Ravi Das')] }));
+  const post = vi.spyOn(api, 'post').mockResolvedValueOnce({ data: { id: 'b1', reference: 'REFb1', seats: [{}, {}], checkedInAt: '2027-01-10T13:00:00Z' } });
+  open('/admin/shows/s1/door');
+  await userEvent.type(await screen.findByLabelText('Seat, name or reference'), 'asha');
+  await userEvent.click(screen.getAllByRole('button', { name: 'Check in: REFb1' })[0]);
+  expect(post).toHaveBeenCalledWith('/admin/bookings/b1/check-in');
+  expect(await screen.findByText('REFb1 is checked in: 2 seats.')).toBeInTheDocument();
+  expect(screen.getByText('2 of 4 sold seats checked in')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Check in: REFb1' })).not.toBeInTheDocument();
+  expect(screen.getByLabelText('Seat, name or reference')).toHaveValue('asha');
+  expect(screen.queryByText('Ravi Das')).not.toBeInTheDocument();
+  post.mockRejectedValueOnce(httpError(409, 'ALREADY_CHECKED_IN', 'This ticket has already been used.'));
+  await userEvent.click(screen.getByRole('button', { name: 'Check in: REFb2' }));
+  expect(await screen.findByText('This ticket has already been used.')).toBeInTheDocument();
+  expect(screen.getByText('2 of 4 sold seats checked in')).toBeInTheDocument();
 });
