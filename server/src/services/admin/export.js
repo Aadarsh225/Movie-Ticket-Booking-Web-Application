@@ -7,7 +7,7 @@ export const MAX_ROWS = 10_000;
 const time = new Intl.DateTimeFormat('sv-SE', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Kolkata' });
 const rupees = (paise) => (paise / 100).toFixed(2);
 
-const columns = [
+const bookingColumns = [
   ['Reference', (booking) => booking.reference],
   ['Status', (booking) => booking.status],
   ['Booked at', (booking) => time.format(booking.createdAt)],
@@ -27,13 +27,25 @@ const columns = [
   ['Cancel reason', (booking) => booking.cancelReason ?? ''],
 ];
 
+const activityColumns = [
+  ['Time', (entry) => time.format(entry.createdAt)],
+  ['Administrator', (entry) => entry.user.name],
+  ['Email', (entry) => entry.user.email],
+  ['Change', (entry) => entry.action],
+  ['About', (entry) => entry.subject ?? ''],
+];
+
 function cell(value) {
   // Spreadsheet programs run text that starts like a formula, and customers choose their own names.
   const text = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
   return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
 
-export function bookingsCsv(bookings) {
-  if (bookings.length > MAX_ROWS) throw new HttpError(422, 'TOO_MANY_ROWS', `This list has more than ${MAX_ROWS.toLocaleString('en-IN')} bookings. Choose a status or search first.`);
-  return [columns.map(([name]) => name), ...bookings.map((booking) => columns.map(([, read]) => read(booking)))].map((row) => `${row.map(cell).join(',')}\r\n`).join('');
+// `what` names the items and says how to get fewer of them.
+function toCsv(columns, items, what) {
+  if (items.length > MAX_ROWS) throw new HttpError(422, 'TOO_MANY_ROWS', `This list has more than ${MAX_ROWS.toLocaleString('en-IN')} ${what}`);
+  return [columns.map(([name]) => name), ...items.map((item) => columns.map(([, read]) => read(item)))].map((row) => `${row.map(cell).join(',')}\r\n`).join('');
 }
+
+export const bookingsCsv = (bookings) => toCsv(bookingColumns, bookings, 'bookings. Choose a status or search first.');
+export const activityCsv = (entries) => toCsv(activityColumns, entries, 'changes. Choose a day or search first.');

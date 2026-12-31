@@ -1,4 +1,5 @@
 import AdminPage from '../../components/admin/AdminPage.jsx';
+import DownloadButton from '../../components/admin/DownloadButton.jsx';
 import Loaded from '../../components/admin/Loaded.jsx';
 import Table from '../../components/admin/Table.jsx';
 import Input from '../../components/ui/Input.jsx';
@@ -13,7 +14,7 @@ export default function Activity() {
   const activity = useApi(`/admin/activity?${query}`);
 
   return (
-    <AdminPage title="Activity">
+    <AdminPage title="Activity" actions={<DownloadButton path="/admin/activity/export" name="activity" filters={values} />}>
       <p className="-mt-3 mb-6 text-haze">Every change made by an administrator, the latest first.</p>
       <div className="flex flex-wrap items-start gap-x-4">
         <SearchForm label="Change, name or administrator" value={values.q} onSearch={(q) => change({ q })} />

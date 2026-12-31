@@ -3,6 +3,7 @@ import request from 'supertest';
 import { afterAll, beforeEach, expect, test, vi } from 'vitest';
 import { activity } from '../src/db/schema.js';
 import { actions } from '../src/middleware/activity.js';
+import { activityCsv, MAX_ROWS } from '../src/services/admin/export.js';
 import { factories, inHours } from './factories.js';
 import { adminClient, as, testApp } from './test-app.js';
 import { connectTestDb } from './test-db.js';
@@ -117,4 +118,17 @@ test('the list can be narrowed to one Indian day, together with a search', async
   expect(await on('date=2027-01-10&q=first')).toEqual(['First']);
   expect(await on('date=2027-02-10')).toEqual([]);
   await send('get', '/activity?date=today').expect(400);
+});
+
+test('the same changes can be downloaded, whole and safe to open', async () => {
+  const { id: userId } = await make.user({ name: 'Second', email: 'second@example.com', role: 'admin' });
+  const at = (subject, day) => ({ userId, action: 'Changed a cinema', subject, createdAt: new Date(`2027-01-${day}T13:00:00Z`) });
+  await db.insert(activity).values([...Array.from({ length: 25 }, () => at('Regal', '09')), at('=1+1', '10'), at(null, '11')]);
+  const download = async (query = '') => (await send('get', `/activity/export${query}`).expect(200)).text.trimEnd().split('\r\n');
+  expect(await download()).toHaveLength(28);
+  expect(await download('?date=2027-01-10&q=second')).toEqual(['Time,Administrator,Email,Change,About', "2027-01-10 18:30,Second,second@example.com,Changed a cinema,'=1+1"]);
+  expect((await download('?date=2027-01-11'))[1]).toMatch(/,Changed a cinema,$/);
+  await send('get', '/activity/export?page=2').expect(400);
+  await request(app).get('/api/admin/activity/export').set(as('asha')).expect(403);
+  expect(() => activityCsv(Array.from({ length: MAX_ROWS + 1 }))).toThrow(/more than 10,000 changes/);
 });

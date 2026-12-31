@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import AdminPage from '../../components/admin/AdminPage.jsx';
+import DownloadButton from '../../components/admin/DownloadButton.jsx';
 import Loaded from '../../components/admin/Loaded.jsx';
 import Table from '../../components/admin/Table.jsx';
 import { statuses } from '../../components/bookings/status.js';
@@ -12,9 +13,8 @@ import Pagination from '../../components/ui/Pagination.jsx';
 import SearchForm from '../../components/ui/SearchForm.jsx';
 import Select from '../../components/ui/Select.jsx';
 import { useToast } from '../../context/toast-context.js';
-import { api, describeError } from '../../lib/api.js';
-import { saveFile } from '../../lib/download.js';
-import { formatPrice, formatShowDay, formatShowTime, indianDate } from '../../lib/format.js';
+import { api } from '../../lib/api.js';
+import { formatPrice, formatShowDay, formatShowTime } from '../../lib/format.js';
 import { useApi } from '../../lib/useApi.js';
 import { useListParams } from '../../lib/useListParams.js';
 import { useSubmit } from '../../lib/useSubmit.js';
@@ -49,32 +49,6 @@ function StaffButton({ booking, path, label, onDone }) {
         </p>
       )}
     </>
-  );
-}
-
-// Downloads every booking that matches the filters, not only this page.
-function DownloadButton({ filters }) {
-  const { busy, submit } = useSubmit();
-  const notify = useToast();
-
-  async function download() {
-    const params = new URLSearchParams(Object.entries(filters).filter(([, value]) => value));
-    const text = await submit(async () => {
-      try {
-        return await api.get(`/admin/bookings/export?${params}`);
-      } catch (failure) {
-        notify(describeError(failure).message, 'error');
-        throw failure;
-      }
-    });
-    // The first character tells Excel that the text is Unicode.
-    if (text) saveFile(`bookings-${indianDate(new Date())}.csv`, 'text/csv', `\uFEFF${text}`);
-  }
-
-  return (
-    <Button variant="secondary" loading={busy} onClick={download}>
-      Download as spreadsheet
-    </Button>
   );
 }
 
@@ -125,7 +99,7 @@ export default function Bookings() {
   }
 
   return (
-    <AdminPage title="Bookings" actions={<DownloadButton filters={values} />}>
+    <AdminPage title="Bookings" actions={<DownloadButton path="/admin/bookings/export" name="bookings" filters={values} />}>
       {values.showId && <ShowFilter key={values.showId} id={values.showId} onClear={() => change({ showId: '' })} />}
       <div className="flex flex-wrap items-start gap-x-4">
         <SearchForm label="Reference, name or email" value={values.q} onSearch={(q) => change({ q })} />

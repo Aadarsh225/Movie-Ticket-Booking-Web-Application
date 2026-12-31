@@ -2,6 +2,7 @@ import { and, count, desc, eq, gte, ilike, lt, or } from 'drizzle-orm';
 import { activity, bookings, cinemas, messages, movies, promoCodes, questions, reviews, screens, shows, snacks, users } from '../../db/schema.js';
 import { indianDayRange } from '../../time.js';
 import { containsPattern } from '../search.js';
+import { activityCsv, MAX_ROWS } from './export.js';
 
 const PER_PAGE = 20;
 const showTime = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
@@ -37,20 +38,25 @@ export async function nameOf(db, area, id) {
 
 export const addActivity = (db, entry) => db.insert(activity).values(entry);
 
-export async function listActivity(db, { page, q, date }) {
+// The changes that match a search and an Indian day, the latest first.
+function found(db, { q, date }) {
   const day = date && indianDayRange(date);
   const matches = q ? or(...[activity.action, activity.subject, users.name, users.email].map((column) => ilike(column, containsPattern(q)))) : undefined;
   const where = and(matches, day && gte(activity.createdAt, day.start), day && lt(activity.createdAt, day.end));
-  const [items, [{ total }]] = await Promise.all([
-    db
-      .select({ id: activity.id, action: activity.action, subject: activity.subject, createdAt: activity.createdAt, user: { name: users.name, email: users.email } })
-      .from(activity)
-      .innerJoin(users, eq(users.id, activity.userId))
-      .where(where)
-      .orderBy(desc(activity.createdAt), activity.id)
-      .limit(PER_PAGE)
-      .offset((page - 1) * PER_PAGE),
-    db.select({ total: count() }).from(activity).innerJoin(users, eq(users.id, activity.userId)).where(where),
-  ]);
+  const items = db
+    .select({ id: activity.id, action: activity.action, subject: activity.subject, createdAt: activity.createdAt, user: { name: users.name, email: users.email } })
+    .from(activity)
+    .innerJoin(users, eq(users.id, activity.userId))
+    .where(where)
+    .orderBy(desc(activity.createdAt), activity.id)
+    .$dynamic();
+  return { items, count: db.select({ total: count() }).from(activity).innerJoin(users, eq(users.id, activity.userId)).where(where) };
+}
+
+export const exportActivity = async (db, filters) => activityCsv(await found(db, filters).items.limit(MAX_ROWS + 1));
+
+export async function listActivity(db, { page, ...filters }) {
+  const matching = found(db, filters);
+  const [items, [{ total }]] = await Promise.all([matching.items.limit(PER_PAGE).offset((page - 1) * PER_PAGE), matching.count]);
   return { items, page, pages: Math.ceil(total / PER_PAGE), total };
 }

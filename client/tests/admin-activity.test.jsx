@@ -1,9 +1,11 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { saveFile } from '../src/lib/download.js';
 import { clerk } from './clerk-mock.jsx';
 import { mockAdminApi, open, page } from './helpers.jsx';
 
 vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
+vi.mock('../src/lib/download.js', () => ({ saveFile: vi.fn() }));
 beforeEach(() => {
   clerk.reset();
   clerk.state.signedIn = true;
@@ -42,4 +44,12 @@ test('the changes of one day are listed, together with the search', async () => 
   await userEvent.type(screen.getByLabelText('Change, name or administrator'), 'regal{Enter}');
   expect(await screen.findByText('No change matches this search.')).toBeInTheDocument();
   expect(get.mock.calls.at(-1)[0]).toBe('/admin/activity?q=regal&date=2027-01-10&page=1');
+});
+
+test('the download has the same search and day, not only this page', async () => {
+  const get = mockAdminApi((url) => (url.pathname.endsWith('/export') ? 'Time\r\n' : page([], 0)));
+  open('/admin/activity?q=regal&date=2027-01-10&page=2');
+  await userEvent.click(await screen.findByRole('button', { name: 'Download as spreadsheet' }));
+  expect(get.mock.calls.at(-1)[0]).toBe('/admin/activity/export?q=regal&date=2027-01-10');
+  expect(saveFile).toHaveBeenCalledWith(expect.stringMatching(/^activity-\d{4}-\d\d-\d\d\.csv$/), 'text/csv', '\uFEFFTime\r\n');
 });
