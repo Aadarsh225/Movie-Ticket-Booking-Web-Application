@@ -218,3 +218,17 @@ test('formats are compared by revenue when there are several', async () => {
   await screen.findByRole('region', { name: 'By day' });
   expect(screen.queryByRole('region', { name: 'By format' })).not.toBeInTheDocument();
 });
+
+test('the cinemas of each city are added up when there are several cities', async () => {
+  const cinema = (id, city, revenue, bookings, tickets) => ({ id, name: id, city, revenue, bookings, tickets });
+  let cinemas = [cinema('Regal', 'Cuttack', 30000, 2, 3), cinema('Palace', 'Puri', 26000, 1, 1), cinema('Galaxy', 'Puri', 24000, 1, 2)];
+  mockAdminApi(() => ({ ...report, cinemas }));
+  open('/admin/revenue');
+  const table = within(await screen.findByRole('region', { name: 'By city' }));
+  expect(table.getAllByRole('row').slice(1).map((row) => row.textContent)).toEqual(['Puri23₹50062.5%', 'Cuttack23₹30037.5%']);
+  cleanup();
+  cinemas = cinemas.slice(1);
+  open('/admin/revenue');
+  await screen.findByRole('region', { name: 'By cinema' });
+  expect(screen.queryByRole('region', { name: 'By city' })).not.toBeInTheDocument();
+});

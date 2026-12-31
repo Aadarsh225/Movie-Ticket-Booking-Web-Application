@@ -85,13 +85,17 @@ function BestDay({ days }) {
 
 const weekday = new Intl.DateTimeFormat('en-IN', { weekday: 'long', timeZone: 'UTC' });
 
+const addUp = (rows) => Object.fromEntries(['bookings', 'tickets', 'revenue'].map((field) => [field, rows.reduce((total, row) => total + row[field], 0)]));
+
 // The days of each weekday added up, from Monday to Sunday.
 function weekdaysOf(days) {
-  const sum = (group, field) => group.reduce((total, day) => total + day[field], 0);
   return [...groupBy(days, (day) => (new Date(day.date).getUTCDay() + 6) % 7)]
     .sort(([a], [b]) => a - b)
-    .map(([id, group]) => ({ id, name: weekday.format(new Date(group[0].date)), bookings: sum(group, 'bookings'), tickets: sum(group, 'tickets'), revenue: sum(group, 'revenue') }));
+    .map(([id, group]) => ({ id, name: weekday.format(new Date(group[0].date)), ...addUp(group) }));
 }
+
+// The cinemas of each city added up, the highest revenue first.
+const citiesOf = (cinemas) => [...groupBy(cinemas, (cinema) => cinema.city)].map(([id, group]) => ({ id, ...addUp(group) })).sort((a, b) => b.revenue - a.revenue);
 
 const leadTimeNames = ['On the day of the show', 'The day before', '2 or 3 days before', '4 to 7 days before', 'More than a week before'];
 
@@ -149,6 +153,7 @@ export default function Revenue() {
                   <DownloadButton what="films" column="Movie" rows={movies} dates={dates} nameOf={(row) => row.name} />
                   <SalesTable title="By cinema" column="Cinema" rows={cinemas} total={total.revenue} nameOf={(row) => `${row.name}, ${row.city}`} />
                   <DownloadButton what="cinemas" column="Cinema" rows={cinemas} dates={dates} nameOf={(row) => `${row.name}, ${row.city}`} />
+                  {cinemas.some(({ city }) => city !== cinemas[0].city) && <SalesTable title="By city" column="City" rows={citiesOf(cinemas)} total={total.revenue} nameOf={(row) => row.id} />}
                   {formats.length > 1 && <SalesTable title="By format" column="Format" rows={formats} total={total.revenue} nameOf={(row) => row.id} />}
                   {seatTypes.length > 1 && (
                     <WorthTable
