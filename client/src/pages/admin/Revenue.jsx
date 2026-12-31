@@ -102,9 +102,23 @@ const leadTimeNames = ['On the day of the show', 'The day before', '2 or 3 days 
 
 const DAY = 24 * 60 * 60 * 1000;
 
+// Both dates are included.
+const daysIn = (from, to) => (Date.parse(to) - Date.parse(from)) / DAY + 1;
+
 function daysBefore(from, to) {
-  const days = (Date.parse(to) - Date.parse(from)) / DAY + 1;
+  const days = daysIn(from, to);
   return days === 1 ? 'on the day before' : `in the ${days} days before`;
+}
+
+// `count` is the number of all chosen days. Only those with sales are in the report.
+function AverageDay({ revenue, count, withSales }) {
+  if (count < 2) return null;
+  const without = count - withSales;
+  return (
+    <p className="mt-1">
+      On average {formatPrice(Math.round(revenue / count))} a day{without > 0 && `, with ${without} ${without === 1 ? 'day' : 'days'} without sales`}
+    </p>
+  );
 }
 
 export default function Revenue() {
@@ -148,6 +162,7 @@ export default function Revenue() {
                     New customers: {customers.all - customers.known}, customers who had booked before these dates: {customers.known}
                   </p>
                   {snacks > 0 && <p className="mt-1">Snacks worth {formatPrice(snacks)} are part of it, before promo codes</p>}
+                  <AverageDay revenue={total.revenue} count={daysIn(from, to)} withSales={days.length} />
                   <BestDay days={days} />
                   <p className="mt-1">{describeChange(total.revenue, before.revenue, daysBefore(from, to))}</p>
                   <SalesTable title="By movie" column="Movie" rows={movies} total={total.revenue} nameOf={(row) => row.name} />

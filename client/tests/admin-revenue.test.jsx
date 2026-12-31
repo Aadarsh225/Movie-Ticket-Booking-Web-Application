@@ -260,3 +260,13 @@ test('staff see at what time of day customers pay, when it differs', async () =>
   await screen.findByRole('region', { name: 'By day' });
   expect(screen.queryByRole('region', { name: 'When customers pay' })).not.toBeInTheDocument();
 });
+
+test('the average of a day counts days without sales, and is left out for a single day', async () => {
+  mockAdminApi(() => report);
+  open('/admin/revenue?from=2026-03-09&to=2026-03-12');
+  expect(await screen.findByText('On average ₹200 a day, with 3 days without sales')).toBeInTheDocument();
+  cleanup();
+  open('/admin/revenue?from=2026-03-10&to=2026-03-10');
+  await screen.findByText('4 tickets in 3 bookings, without refunds');
+  expect(screen.queryByText(/a day/)).not.toBeInTheDocument();
+});
