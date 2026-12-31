@@ -111,7 +111,7 @@ test('the seating report counts paid seats of shows that took place or will', as
   // The other film plays on a screen without seats, which must not break the sums.
   expect(body.movies).toMatchObject([{ name: 'Night Train', shows: 2, seats: 4, sold: 3 }, { name: 'Paper Moons', shows: 1, seats: 0, sold: 0 }]);
   expect(body.cinemas.map((cinema) => [cinema.name, cinema.sold])).toEqual([['Regal', 3], ['Galaxy', 0]]);
-  expect(await report(inHours(500), inHours(600))).toEqual({ total: { shows: 0, seats: 0, sold: 0 }, weekdays: [], times: [], formats: [], languages: [], movies: [], cinemas: [] });
+  expect(await report(inHours(500), inHours(600))).toEqual({ total: { shows: 0, seats: 0, sold: 0 }, attendance: { sold: 0, arrived: 0 }, weekdays: [], times: [], formats: [], languages: [], movies: [], cinemas: [] });
   await send('get', '/reports/occupancy?from=2027-02-01&to=2027-01-01').expect(400);
   await request(app).get('/api/admin/reports/occupancy?from=2027-01-01&to=2027-01-02').set(as('asha')).expect(403);
 });
@@ -303,4 +303,23 @@ test('the seating report groups shows by their own language, the fullest first',
     { id: 'hi', shows: 2, seats: 4, sold: 1 },
     { id: 'en', shows: 1, seats: 2, sold: 0 },
   ]);
+});
+
+test('the seating report counts the tickets checked in, only for shows that are over', async () => {
+  const film = await make.movie();
+  const screen = await db.query.screens.findFirst({ where: eq(screens.id, night.screenId) });
+  const book = async (show, tickets, values) => {
+    const booking = await make.booking(customer, show, { status: 'confirmed', confirmedAt: new Date(), ...values });
+    await db.insert(bookingSeats).values(seats.slice(0, tickets).map((seat) => ({ bookingId: booking.id, seatId: seat.id, label: 'A1', category: 'standard', price: 100 })));
+  };
+  const over = await make.show(film, screen, inHours(-30));
+  await book(over, 2, { checkedInAt: new Date() });
+  await book(over, 1);
+  await book(over, 2, { status: 'cancelled' });
+  // Still running, planned, and outside the dates.
+  await book(await make.show(film, screen, inHours(-1)), 1, { checkedInAt: new Date() });
+  await book(night, 1);
+  await book(await make.show(film, screen, inHours(-500)), 1, { checkedInAt: new Date() });
+  const { body } = await send('get', `/reports/occupancy?from=${indianDate(inHours(-72))}&to=${indianDate(inHours(24))}`).expect(200);
+  expect(body.attendance).toEqual({ sold: 3, arrived: 2 });
 });

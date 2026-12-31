@@ -93,7 +93,7 @@ export default function Occupancy() {
       <QuickDates choices={quick} from={from} to={to} onChoose={choose} />
       <div className="mt-8">
         <Loaded request={report}>
-          {({ total, weekdays: days, times: parts, formats, languages, movies, cinemas }) =>
+          {({ total, attendance, weekdays: days, times: parts, formats, languages, movies, cinemas }) =>
             total.shows === 0 ? (
               <EmptyState title="No showtimes in these dates" message="Choose other dates to see how full the shows were." />
             ) : (
@@ -102,6 +102,11 @@ export default function Occupancy() {
                 <p className="mt-2 text-haze">
                   {count.format(total.sold)} of {count.format(total.seats)} seats sold in {count.format(total.shows)} {total.shows === 1 ? 'showtime' : 'showtimes'}. Shows that have not begun can still sell more.
                 </p>
+                {attendance.sold > 0 && (
+                  <p className="mt-1">
+                    {count.format(attendance.arrived)} of {count.format(attendance.sold)} tickets for shows that are over were checked in, {percent.format(attendance.arrived / attendance.sold)}
+                  </p>
+                )}
                 <SeatingTable title="By weekday" column="Weekday" rows={days} nameOf={(row) => weekdays[row.id - 1]} />
                 <SeatingTable title="By time of day" column="Time" rows={parts} nameOf={(row) => times[row.id]} />
                 {formats.length > 1 && <SeatingTable title="By format" column="Format" rows={formats} nameOf={(row) => row.id} />}

@@ -134,7 +134,14 @@ export async function getOccupancy(db, { from, to }) {
       .innerJoin(screens, eq(screens.id, shows.screenId))
       .where(where)
       .groupBy(sql`1`);
-  const [weekdays, times, formats, languages, byMovie, byCinema] = await Promise.all([
+  const [[attendance], weekdays, times, formats, languages, byMovie, byCinema] = await Promise.all([
+    // Tickets of shows that are over, and how many of them were checked in.
+    db
+      .select({ sold: count(), arrived: count(bookings.checkedInAt) })
+      .from(bookingSeats)
+      .innerJoin(bookings, eq(bookings.id, bookingSeats.bookingId))
+      .innerJoin(shows, eq(shows.id, bookings.showId))
+      .where(and(where, eq(bookings.status, 'confirmed'), lt(shows.endsAt, new Date()))),
     // From 1 for Monday to 7 for Sunday.
     groupedBy(sql`extract(isodow from ${indianStart})`.mapWith(Number)).orderBy(sql`1`),
     groupedBy(timeOfDay).orderBy(sql`array_position(array['morning', 'afternoon', 'evening', 'night'], ${timeOfDay})`),
@@ -159,5 +166,5 @@ export async function getOccupancy(db, { from, to }) {
   ]);
   // Every show belongs to one cinema, so the cinemas add up to everything.
   const sum = (field) => byCinema.reduce((all, cinema) => all + cinema[field], 0);
-  return { total: { shows: sum('shows'), seats: sum('seats'), sold: sum('sold') }, weekdays, times, formats, languages, movies: byMovie, cinemas: byCinema };
+  return { total: { shows: sum('shows'), seats: sum('seats'), sold: sum('sold') }, attendance, weekdays, times, formats, languages, movies: byMovie, cinemas: byCinema };
 }
