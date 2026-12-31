@@ -308,3 +308,10 @@ test('showtimes are narrowed to a format, and then a whole day cannot be cancell
   await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
   expect(router.state.location.search).toBe('');
 });
+
+test('a showtime leads to its door list, unless it was cancelled', async () => {
+  mockAdminApi((url) => (url.pathname === '/admin/shows' ? page([adminShow, { ...adminShow, id: 's2', startsAt: '2027-01-11T13:00:00.000Z', cancelledAt: '2027-01-01T00:00:00.000Z' }]) : answer(url)));
+  open('/admin/shows');
+  expect(await screen.findByRole('link', { name: `Door list for ${NAME}` })).toHaveAttribute('href', '/admin/shows/s1/door');
+  expect(screen.getAllByRole('link', { name: /^Door list/ })).toHaveLength(1);
+});
