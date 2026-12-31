@@ -296,3 +296,15 @@ test('the showtimes are downloaded with the filters of the list, not only this p
   expect(get).toHaveBeenCalledWith('/admin/shows/export?date=2027-01-10&cinemaId=k1');
   expect(saveFile).toHaveBeenCalledWith(expect.stringMatching(/^showtimes-\d{4}-\d\d-\d\d\.csv$/), 'text/csv', '\uFEFFStarts\r\n');
 });
+
+test('showtimes are narrowed to a format, and then a whole day cannot be cancelled', async () => {
+  const get = mockAdminApi((url) => (url.pathname === '/admin/shows' && url.searchParams.get('format') ? page([]) : answer(url)));
+  const router = open('/admin/shows?date=2027-01-10&cinemaId=k1');
+  expect(await screen.findByRole('button', { name: 'Cancel this whole day' })).toBeInTheDocument();
+  await userEvent.selectOptions(screen.getByLabelText('Format'), 'IMAX 3D');
+  expect(await screen.findByText('There are no showtimes with these filters.')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Cancel this whole day' })).not.toBeInTheDocument();
+  expect(get.mock.calls.map(([url]) => url)).toContain('/admin/shows?date=2027-01-10&cinemaId=k1&format=IMAX+3D&page=1');
+  await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+  expect(router.state.location.search).toBe('');
+});

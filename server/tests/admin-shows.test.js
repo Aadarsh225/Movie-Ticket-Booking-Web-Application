@@ -448,3 +448,12 @@ test('the showtimes are downloaded with the filters of the list', async () => {
   await make.user({ clerkId: 'ravi' });
   await request(app).get('/api/admin/shows/export').set(as('ravi')).expect(403);
 });
+
+test('the showtimes are narrowed to a format, also in the spreadsheet', async () => {
+  await make.show(movie, screen, inHours(30), { format: 'IMAX 3D' });
+  await make.show(movie, screen, inHours(40));
+  const { body } = await send('get', '/shows?format=IMAX%203D').expect(200);
+  expect([body.total, body.items[0].format]).toEqual([1, 'IMAX 3D']);
+  expect((await send('get', '/shows/export?format=IMAX%203D').expect(200)).text.trimEnd().split('\r\n')).toHaveLength(2);
+  await send('get', '/shows?format=4D').expect(400);
+});

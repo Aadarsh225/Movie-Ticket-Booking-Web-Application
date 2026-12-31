@@ -52,9 +52,9 @@ function selectShows(db) {
     .innerJoin(cinemas, eq(cinemas.id, screens.cinemaId));
 }
 
-function matching({ date, movieId, cinemaId }) {
+function matching({ date, movieId, cinemaId, format }) {
   const day = date && indianDayRange(date);
-  const conditions = [movieId && eq(shows.movieId, movieId), cinemaId && eq(screens.cinemaId, cinemaId), day && gte(shows.startsAt, day.start), day && lt(shows.startsAt, day.end)];
+  const conditions = [movieId && eq(shows.movieId, movieId), cinemaId && eq(screens.cinemaId, cinemaId), format && eq(shows.format, format), day && gte(shows.startsAt, day.start), day && lt(shows.startsAt, day.end)];
   // Without a date the list starts from today, because old shows are rarely wanted.
   if (!day) conditions.push(gte(shows.startsAt, new Date()));
   return and(...conditions.filter(Boolean));

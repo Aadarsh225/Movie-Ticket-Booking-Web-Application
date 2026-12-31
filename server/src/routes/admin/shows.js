@@ -26,7 +26,7 @@ const pricesBody = z
   .strictObject({ from: z.iso.date(), to: z.iso.date(), cinemaId: z.uuid().optional(), movieId: z.uuid().optional(), percent: z.number().int().min(-50).max(100) })
   .refine(({ percent }) => percent !== 0, { path: ['percent'], message: 'Choose a change above or below 0' })
   .refine(({ from, to }) => from <= to, { path: ['to'], message: 'The last day cannot be before the first day' });
-const filters = { date: z.iso.date().optional(), movieId: z.uuid().optional(), cinemaId: z.uuid().optional() };
+const filters = { date: z.iso.date().optional(), movieId: z.uuid().optional(), cinemaId: z.uuid().optional(), format: z.enum(showFormat.enumValues).optional() };
 
 export function adminShowsRouter({ db, gateway, emails }) {
   const router = Router();

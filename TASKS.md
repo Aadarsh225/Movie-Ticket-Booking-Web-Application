@@ -388,7 +388,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T359** Only films with a trailer. *Check: together with the other filters, and cleared with them.*
 - [x] **T360** The watchlist with the shortest film first. *Check: equal ones by title.*
 - [x] **T361** Films showing with subtitles in a chosen language. *Check: only languages of shows that can be booked are offered, together with the city, day and format.*
-- [ ] **T362** Showtimes of one format, for staff. *Check: also in the spreadsheet, and a whole day cannot be cancelled while some of it is hidden.*
+- [x] **T362** Showtimes of one format, for staff. *Check: also in the spreadsheet, and a whole day cannot be cancelled while some of it is hidden.*
 - [ ] **T363** The longest films first. *Check: equal ones by title.*
 - [ ] **T364** How many wheelchair spaces are booked, on the door list. *Check: with their seats, and nothing without any.*
 - [ ] **T365** The past bookings of one year. *Check: by the calendar in India, only on that list, and a year without any is explained.*

@@ -17,7 +17,7 @@ import Select from '../../components/ui/Select.jsx';
 import { useToast } from '../../context/toast-context.js';
 import { api } from '../../lib/api.js';
 import { formatPrice, formatShowDay, formatShowTime, indianDate } from '../../lib/format.js';
-import { describeVersion } from '../../lib/formats.js';
+import { describeVersion, formats } from '../../lib/formats.js';
 import { useApi } from '../../lib/useApi.js';
 import { useListParams } from '../../lib/useListParams.js';
 
@@ -38,7 +38,7 @@ function MovieFilter({ id, onClear }) {
 }
 
 export default function Shows() {
-  const { values, page, query, change, goTo } = useListParams(['date', 'cinemaId', 'movieId']);
+  const { values, page, query, change, goTo } = useListParams(['date', 'cinemaId', 'movieId', 'format']);
   const shows = useApi(`/admin/shows?${query}`);
   const cinemas = useApi('/admin/cinemas');
   const notify = useToast();
@@ -49,7 +49,7 @@ export default function Shows() {
   const cinemaOptions = [['', 'All cinemas'], ...(cinemas.data?.items ?? []).map((cinema) => [cinema.id, `${cinema.name}, ${cinema.city}`])];
 
   // Only offered when the list shows exactly what would be cancelled.
-  const canCancelDay = values.date && values.cinemaId && !values.movieId;
+  const canCancelDay = values.date && values.cinemaId && !values.movieId && !values.format;
   const dayAtCinema = canCancelDay && `${cinemaOptions.find(([id]) => id === values.cinemaId)?.[1] ?? 'this cinema'} on ${formatShowDay(`${values.date}T12:00:00+05:30`)}`;
 
   const now = new Date();
@@ -89,8 +89,9 @@ export default function Shows() {
           onChange={(event) => change({ cinemaId: event.target.value })}
           options={cinemaOptions}
         />
-        {(values.date || values.cinemaId) && (
-          <Button variant="quiet" onClick={() => change({ date: '', cinemaId: '' })}>
+        <Select label="Format" value={values.format} onChange={(event) => change({ format: event.target.value })} options={[['', 'Any format'], ...formats.map((format) => [format, format])]} />
+        {(values.date || values.cinemaId || values.format) && (
+          <Button variant="quiet" onClick={() => change({ date: '', cinemaId: '', format: '' })}>
             Clear filters
           </Button>
         )}
@@ -104,7 +105,7 @@ export default function Shows() {
       <Loaded request={shows}>
         {({ items, pages }) =>
           items.length === 0 ? (
-            <p className="text-haze">{values.date ? 'There are no showtimes on this date.' : 'There are no upcoming showtimes.'}</p>
+            <p className="text-haze">{values.format ? 'There are no showtimes with these filters.' : values.date ? 'There are no showtimes on this date.' : 'There are no upcoming showtimes.'}</p>
           ) : (
             <>
               <Table label="Showtimes" columns={['Time', 'Movie', 'Cinema', 'Sold', 'Prices', 'Change']}>
