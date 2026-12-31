@@ -329,7 +329,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T300** Films the customer has not seen yet. *Check: only for customers who are signed in, and only paid shows that have begun count as seen.*
 - [x] **T301** The snacks of last time with one click. *Check: only snacks of the customer's own latest paid booking that are still on the menu, saved in one request.*
 - [x] **T302** Check tickets in from the door list. *Check: every seat of the booking changes, the search stays, a refusal is explained, and the button is not printed.*
-- [ ] **T303** What viewers here think, at the top of a film's page. *Check: the average and number of reviews, nothing without any, and the link leads to the reviews.*
+- [x] **T303** What viewers here think, at the top of a film's page. *Check: the average and number of reviews, nothing without any, and the link leads to the reviews.*
 - [ ] **T304** What each type of seat brings in. *Check: only money that was kept, at the price of each seat.*
 - [ ] **T305** Links from a ticket to its film and cinema. *Check: only while the film and the cinema have a page.*
 

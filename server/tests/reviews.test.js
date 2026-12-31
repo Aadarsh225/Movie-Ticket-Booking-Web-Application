@@ -354,3 +354,17 @@ test('the home page shows the latest good reviews, without spoilers, reported on
   await send('post', `/reviews/${rude.id}/keep`).expect(200);
   expect((await latest())[0].text).toBe('Rude');
 });
+
+test('the page of a film says what its viewers think', async () => {
+  const opinion = async (id) => {
+    const { stars, reviewCount } = (await request(app).get(`/api/movies/${id}`).expect(200)).body;
+    return [stars, reviewCount];
+  };
+  expect(await opinion(movie.id)).toEqual([null, 0]);
+  for (const [clerkId, rating] of [['asha', 4], ['ravi', 5]]) {
+    await viewer(clerkId);
+    await review(clerkId, { rating, text: 'Good' }).expect(200);
+  }
+  expect(await opinion(movie.id)).toEqual([4.5, 2]);
+  expect(await opinion((await make.movie()).id)).toEqual([null, 0]);
+});

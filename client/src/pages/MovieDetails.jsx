@@ -132,8 +132,13 @@ export default function MovieDetails() {
           <Poster movie={movie} className="w-48 shrink-0 md:w-72" />
           <div className="max-w-3xl">
             <h1 className="text-5xl font-extrabold sm:text-7xl">{movie.title}</h1>
-            <p className="mt-3 text-lg">
+            <p className="mt-3 flex flex-wrap items-center gap-x-6 text-lg">
               <Rating value={movie.rating} />
+              {movie.reviewCount > 0 && (
+                <Link to="#reviews" className="inline-flex min-h-11 items-center underline underline-offset-4">
+                  Viewers here: {movie.stars.toFixed(1)} out of 5 from {movie.reviewCount} {movie.reviewCount === 1 ? 'review' : 'reviews'}
+                </Link>
+              )}
             </p>
             <dl className="mt-5 flex flex-wrap gap-x-8 gap-y-3">
               {facts.map(([label, value]) => (

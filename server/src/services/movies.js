@@ -136,8 +136,13 @@ export async function getMovie(db, id) {
   const movie = await db.query.movies.findFirst({
     where: and(eq(movies.id, id), eq(movies.isActive, true)),
     columns: { isActive: false, createdAt: false, updatedAt: false },
-    // How many people have it on their watchlist.
-    extras: { savedBy: sql`(select count(*) from watchlist w where w.movie_id = ${movies.id})::int`.as('saved_by') },
+    extras: {
+      // How many people have it on their watchlist.
+      savedBy: sql`(select count(*) from watchlist w where w.movie_id = ${movies.id})::int`.as('saved_by'),
+      // What viewers of this site think: null without reviews. Drizzle would leave out the name of the table, and reviews have an id too.
+      stars: sql`(select avg(r.rating) from reviews r where r.movie_id = movies.id)::float`.as('stars'),
+      reviewCount: sql`(select count(*) from reviews r where r.movie_id = movies.id)::int`.as('review_count'),
+    },
   });
   if (!movie) throw new HttpError(404, 'MOVIE_NOT_FOUND', 'This movie is not available.');
   return movie;

@@ -330,3 +330,20 @@ test('a film says how many people saved it, but not when it is only one', async 
   await screen.findByRole('heading', { level: 1, name: 'Night Train' });
   expect(screen.queryByText('On the watchlist of')).not.toBeInTheDocument();
 });
+
+test('what viewers here think leads to their reviews, and is left out without any', async () => {
+  mockMovie({ ...movie, stars: 4.25, reviewCount: 8 });
+  Element.prototype.scrollIntoView = vi.fn();
+  const router = open('/movies/m1');
+  await userEvent.click(await screen.findByRole('link', { name: 'Viewers here: 4.3 out of 5 from 8 reviews' }));
+  expect([router.state.location.pathname, router.state.location.hash]).toEqual(['/movies/m1', '#reviews']);
+  cleanup();
+  mockMovie({ ...movie, stars: 5, reviewCount: 1 });
+  open('/movies/m1');
+  expect(await screen.findByRole('link', { name: 'Viewers here: 5.0 out of 5 from 1 review' })).toBeInTheDocument();
+  cleanup();
+  mockMovie({ ...movie, stars: null, reviewCount: 0 });
+  open('/movies/m1');
+  await screen.findByRole('heading', { level: 1, name: 'Night Train' });
+  expect(screen.queryByRole('link', { name: /^Viewers here/ })).not.toBeInTheDocument();
+});
