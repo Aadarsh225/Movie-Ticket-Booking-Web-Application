@@ -231,3 +231,12 @@ test('the list of bookings begins with their number and what was paid', async ()
   open('/admin/bookings');
   expect(await screen.findByText('1 booking')).toBeInTheDocument();
 });
+
+test('a check-in is undone with one click', async () => {
+  mockAdminApi(() => page([{ ...paid, checkedInAt: '2027-01-10T12:30:00Z' }]));
+  const post = vi.spyOn(api, 'post').mockResolvedValue({ data: paid });
+  open('/admin/bookings');
+  await userEvent.click(await screen.findByRole('button', { name: 'Undo check-in: PAID2345' }));
+  expect(post).toHaveBeenCalledWith('/admin/bookings/b1/undo-check-in');
+  expect(await screen.findByText('PAID2345 is no longer checked in.')).toBeInTheDocument();
+});

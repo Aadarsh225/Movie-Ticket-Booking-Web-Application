@@ -323,7 +323,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T294** How many people have arrived for each show of today, on the overview. *Check: cancelled bookings do not count.*
 - [x] **T295** Films with a minimum rating. *Check: kept in the address, and films without a rating are left out.*
 - [x] **T296** How many people saved a film, on its page. *Check: only from two people on, so that nobody sees only themselves.*
-- [ ] **T297** Undo a check-in that was a mistake, for staff. *Check: the ticket works again, and the change is in the activity.*
+- [x] **T297** Undo a check-in that was a mistake, for staff. *Check: the ticket works again, and the change is in the activity.*
 - [ ] **T298** How many days an offer still lasts. *Check: days follow the calendar in India.*
 - [ ] **T299** Emptiest films and cinemas first in the report of seats sold. *Check: the download has the same order, and the dates are kept.*
 - [ ] **T300** Films the customer has not seen yet. *Check: only for customers who are signed in, and only paid shows that have begun count as seen.*

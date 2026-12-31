@@ -247,3 +247,16 @@ test('the list says how many bookings match and what was paid for them, on every
   expect(await sums('status=cancelled')).toEqual([1, 1, 0]);
   expect(await sums('q=nobody')).toEqual([0, 0, 0]);
 });
+
+test('a check-in can be undone, and then the ticket works again', async () => {
+  await db.update(shows).set({ startsAt: inHours(3) });
+  const id = await book({ paid: true });
+  const undo = () => send('post', `/bookings/${id}/undo-check-in`);
+  expect((await undo().expect(409)).body.error.code).toBe('NOT_CHECKED_IN');
+  await send('post', `/bookings/${id}/check-in`).expect(200);
+  await post(`/admin/bookings/${id}/undo-check-in`).expect(403);
+  expect((await undo().expect(200)).body).toMatchObject({ id, checkedInAt: null, status: 'confirmed' });
+  expect((await send('get', '/activity')).body.items[0].action).toBe('Undid a check-in');
+  await send('post', `/bookings/${id}/check-in`).expect(200);
+  await send('post', '/bookings/00000000-0000-4000-8000-000000000000/undo-check-in').expect(404);
+});

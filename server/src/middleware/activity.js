@@ -27,6 +27,7 @@ export const actions = {
   'DELETE /shows/:id': 'Deleted a showtime',
   'POST /bookings/:id/cancel': 'Cancelled a booking',
   'POST /bookings/:id/check-in': 'Checked a ticket in',
+  'POST /bookings/:id/undo-check-in': 'Undid a check-in',
   'POST /bookings/:id/give-snacks': 'Handed over snacks',
   'POST /snacks': 'Added a snack',
   'PATCH /snacks/:id': 'Changed a snack',

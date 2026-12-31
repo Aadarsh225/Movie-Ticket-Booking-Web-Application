@@ -75,6 +75,14 @@ export const checkIn = (db, id) =>
     if (booking.checkedInAt) throw new HttpError(409, 'ALREADY_CHECKED_IN', 'This ticket has already been used.');
   });
 
+// After a mistake at the door, so that the ticket works again.
+export async function undoCheckIn(db, id) {
+  const [booking] = await db.update(bookings).set({ checkedInAt: null }).where(and(eq(bookings.id, id), isNotNull(bookings.checkedInAt))).returning({ id: bookings.id });
+  if (booking) return getAnyBooking(db, id);
+  if (await db.$count(bookings, eq(bookings.id, id))) throw new HttpError(409, 'NOT_CHECKED_IN', 'This ticket is not checked in.');
+  throw notFound();
+}
+
 export const giveSnacks = (db, id) =>
   serveOnce(db, id, 'snacksGivenAt', async (booking, tx) => {
     if (booking.snacksGivenAt) throw new HttpError(409, 'SNACKS_COLLECTED', 'These snacks have already been collected.');

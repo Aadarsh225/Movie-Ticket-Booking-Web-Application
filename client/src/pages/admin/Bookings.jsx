@@ -30,7 +30,7 @@ function actionFor({ status, refund }) {
 }
 
 // Something staff do at the counter. A refusal is explained in the row.
-function StaffButton({ booking, path, label, onDone }) {
+function StaffButton({ booking, path, label, variant, onDone }) {
   const { busy, error, submit } = useSubmit();
 
   async function send() {
@@ -40,7 +40,7 @@ function StaffButton({ booking, path, label, onDone }) {
 
   return (
     <>
-      <Button loading={busy} className="whitespace-nowrap" aria-label={`${label}: ${booking.reference}`} onClick={send}>
+      <Button variant={variant} loading={busy} className="whitespace-nowrap" aria-label={`${label}: ${booking.reference}`} onClick={send}>
         {label}
       </Button>
       {error && (
@@ -84,6 +84,11 @@ export default function Bookings() {
 
   function finishCheckIn({ reference, seats }) {
     notify(`${reference} is checked in: ${seats.length} ${seats.length === 1 ? 'seat' : 'seats'}.`);
+    bookings.reload();
+  }
+
+  function finishUndo({ reference }) {
+    notify(`${reference} is no longer checked in.`);
     bookings.reload();
   }
 
@@ -151,6 +156,7 @@ export default function Bookings() {
                       </td>
                       <td className="space-y-2">
                         {booking.status === 'confirmed' && !booking.checkedInAt && <StaffButton booking={booking} path="check-in" label="Check in" onDone={finishCheckIn} />}
+                        {booking.checkedInAt && <StaffButton booking={booking} path="undo-check-in" label="Undo check-in" variant="secondary" onDone={finishUndo} />}
                         {booking.status === 'confirmed' && booking.snacks.length > 0 && !booking.snacksGivenAt && <StaffButton booking={booking} path="give-snacks" label="Give snacks" onDone={finishSnacks} />}
                         {action && (
                           <Button variant="secondary" className="whitespace-nowrap" aria-label={`${action}: ${booking.reference}`} onClick={() => setChosen(booking)}>
