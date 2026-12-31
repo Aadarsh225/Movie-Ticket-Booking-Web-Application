@@ -229,3 +229,21 @@ test('a snack is taken off the menu and put back with one click', async () => {
   expect(patch).toHaveBeenLastCalledWith('/admin/snacks/n1', { isActive: true });
   expect(await screen.findByText('Popcorn is on the menu again.')).toBeInTheDocument();
 });
+
+test('all snacks are taken off with one click, and a failure keeps them', async () => {
+  const cola = { ...popcorn, id: 'n2', name: 'Cola', price: 9000 };
+  const chosen = { ...booking, snacks: [{ snackId: 'n1', name: 'Popcorn', price: 15000, quantity: 2 }, { snackId: 'n2', name: 'Cola', price: 9000, quantity: 1 }] };
+  answer([popcorn, cola], chosen);
+  const put = vi.spyOn(api, 'put').mockRejectedValueOnce(httpError(500, 'X', 'Broken'));
+  open('/bookings/b1');
+  expect(await screen.findByText('Your snacks cost ₹390')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Remove all snacks' }));
+  expect(await screen.findByText('Broken')).toBeInTheDocument();
+  expect(screen.getByLabelText('Popcorn, ₹150')).toHaveValue('2');
+  put.mockResolvedValue({ data: { ...booking, snacks: [] } });
+  await userEvent.click(screen.getByRole('button', { name: 'Remove all snacks' }));
+  expect(put).toHaveBeenLastCalledWith('/bookings/b1/snacks', { items: [] });
+  await vi.waitFor(() => expect(screen.queryByText(/^Your snacks cost/)).not.toBeInTheDocument());
+  expect(screen.getByLabelText('Popcorn, ₹150')).toHaveValue('0');
+  expect(screen.getByRole('region', { name: 'Add snacks' })).toHaveFocus();
+});

@@ -54,6 +54,7 @@ export default function SnackPicker({ booking, onChanged }) {
   const [amounts, setAmounts] = useState(() => amountsOf(booking.snacks));
   const [onlyVegetarian, setOnlyVegetarian] = useState(readOnlyVegetarian);
   const latest = useRef(0);
+  const section = useRef(null);
   if (!data?.items.length) return null;
 
   const hasBoth = data.items.some((snack) => snack.vegetarian) && data.items.some((snack) => !snack.vegetarian);
@@ -78,7 +79,7 @@ export default function SnackPicker({ booking, onChanged }) {
   }
 
   return (
-    <section aria-labelledby="snacks" className="mt-6 rounded-xl bg-midnight p-5 sm:p-7">
+    <section ref={section} tabIndex={-1} aria-labelledby="snacks" className="mt-6 rounded-xl bg-midnight p-5 outline-none sm:p-7">
       <h2 id="snacks" className="text-3xl">
         Add snacks
       </h2>
@@ -100,6 +101,21 @@ export default function SnackPicker({ booking, onChanged }) {
           />
         ))}
       </div>
+      {booking.snacks.length > 0 && (
+        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <p>Your snacks cost {formatPrice(booking.snacks.reduce((sum, snack) => sum + snack.quantity * snack.price, 0))}</p>
+          <Button
+            variant="quiet"
+            onClick={() => {
+              choose({});
+              // The button goes away with the snacks, so the focus needs another place.
+              section.current.focus();
+            }}
+          >
+            Remove all snacks
+          </Button>
+        </div>
+      )}
       {error && (
         <p role="alert" className="mt-4 text-blush">
           {error.message}
