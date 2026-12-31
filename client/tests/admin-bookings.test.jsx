@@ -299,3 +299,12 @@ test('the door list says which wheelchair spaces are booked', async () => {
   await screen.findByText('0 of 1 sold seats checked in');
   expect(screen.queryByText(/booked:/)).not.toBeInTheDocument();
 });
+test('bookings can begin with the highest total, also in the download', async () => {
+  const get = mockAdminApi(() => page([]));
+  const router = open('/admin/bookings?status=confirmed');
+  await userEvent.selectOptions(await screen.findByLabelText('Sort by'), 'Highest total first');
+  expect(router.state.location.search).toBe('?status=confirmed&sort=total');
+  await screen.findByText('No booking matches these filters.');
+  await userEvent.click(screen.getByRole('button', { name: 'Download as spreadsheet' }));
+  expect(get.mock.calls.map(([url]) => url)).toEqual(expect.arrayContaining(['/admin/bookings?status=confirmed&sort=total&page=1', '/admin/bookings/export?status=confirmed&sort=total']));
+});

@@ -291,3 +291,12 @@ test('bookings are narrowed to a promo code, also in the spreadsheet', async () 
   const text = (await send('get', '/bookings/export?promo=OTHER').expect(200)).text;
   expect(text.trimEnd().split('\r\n').slice(1).map((line) => line.split(',')[0])).toEqual(['OTHERONE']);
 });
+test('bookings are listed with the highest total first, also in the spreadsheet', async () => {
+  const user = await make.user({ clerkId: 'meera' });
+  for (const [reference, total, day] of [['OLDSMALL', 100, 1], ['OLDLARGE', 900, 2], ['NEWLARGE', 900, 3], ['NEWSMALL', 500, 4]]) await make.booking(user, show, { reference, total, createdAt: new Date(Date.UTC(2026, 0, day)) });
+  const sorted = ['NEWLARGE', 'OLDLARGE', 'NEWSMALL', 'OLDSMALL'];
+  expect((await send('get', '/bookings?sort=total').expect(200)).body.items.map((item) => item.reference)).toEqual(sorted);
+  const { text } = await send('get', '/bookings/export?sort=total').expect(200);
+  expect(text.trimEnd().split('\r\n').slice(1).map((line) => line.split(',')[0])).toEqual(sorted);
+  await send('get', '/bookings?sort=price').expect(400);
+});

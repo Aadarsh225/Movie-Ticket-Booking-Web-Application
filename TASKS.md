@@ -405,7 +405,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T376** Keep a message to the cinema that was typed but not sent. *Check: after leaving or reloading the page, only in this tab and for this account, and gone once it is sent.*
 - [x] **T377** The cinema at which a film was seen last. *Check: of the latest visit, when there were several.*
 - [x] **T378** Films from A to Z, for staff. *Check: also in the spreadsheet.*
-- [ ] **T379** The bookings with the highest total first, for staff. *Check: also in the spreadsheet, and equal ones newest first.*
+- [x] **T379** The bookings with the highest total first, for staff. *Check: also in the spreadsheet, and equal ones newest first.*
 - [ ] **T380** Keep a review that was typed but not saved. *Check: it says that it is not saved yet, and saving or deleting the review forgets it.*
 
 ## Phase 12: Testing and security

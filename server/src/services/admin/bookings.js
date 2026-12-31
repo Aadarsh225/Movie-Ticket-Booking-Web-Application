@@ -14,6 +14,7 @@ const notFound = () => new HttpError(404, 'BOOKING_NOT_FOUND', 'This booking doe
 const view = { columns: bookingView.columns, with: { ...bookingView.with, user: { columns: { name: true, email: true } } } };
 
 const newestFirst = [desc(bookings.createdAt), bookings.id];
+const inOrder = (sort) => (sort === 'total' ? [desc(bookings.total), ...newestFirst] : newestFirst);
 
 function matching(db, { q, status, showId, cinemaId, promo, refund, date, snacks, reason }) {
   // The day of the show, not of the booking.
@@ -41,14 +42,14 @@ function matching(db, { q, status, showId, cinemaId, promo, refund, date, snacks
 
 // The same bookings as the list, as text for a spreadsheet.
 export async function exportBookings(db, filters) {
-  const items = await db.query.bookings.findMany({ where: matching(db, filters), ...view, orderBy: newestFirst, limit: MAX_ROWS + 1 });
+  const items = await db.query.bookings.findMany({ where: matching(db, filters), ...view, orderBy: inOrder(filters.sort), limit: MAX_ROWS + 1 });
   return bookingsCsv(items.map(present));
 }
 
 export async function listAllBookings(db, { page, limit, ...filters }) {
   const where = matching(db, filters);
   const [items, [{ total, paid }]] = await Promise.all([
-    db.query.bookings.findMany({ where, ...view, orderBy: newestFirst, limit, offset: (page - 1) * limit }),
+    db.query.bookings.findMany({ where, ...view, orderBy: inOrder(filters.sort), limit, offset: (page - 1) * limit }),
     // Only what is still paid for: a cancelled booking was refunded.
     db.select({ total: count(), paid: sql`coalesce(sum(${bookings.total}) filter (where ${bookings.status} = 'confirmed'), 0)`.mapWith(Number) }).from(bookings).where(where),
   ]);
