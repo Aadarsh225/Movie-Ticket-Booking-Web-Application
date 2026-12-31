@@ -399,7 +399,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T370** Showtimes at the weekend only. *Check: by the day in India, offered only when it leaves some showtimes out.*
 - [x] **T371** Clear the watchlist of all films the customer has seen. *Check: asks first, on every page of the list, and never touches films not seen or lists of others.*
 - [x] **T372** Find a cinema by name, city or address, for staff. *Check: any case, and no field for a single cinema.*
-- [ ] **T373** The stars a customer gives on average. *Check: from two ratings on, only their own.*
+- [x] **T373** The stars a customer gives on average. *Check: from two ratings on, only their own.*
 - [ ] **T374** Customers who paid at least twice without coming, for staff. *Check: also in the spreadsheet, and a ticket that was checked in does not count.*
 - [ ] **T375** Put a film back that was removed from the watchlist by mistake. *Check: a failure is explained and can be tried again.*
 

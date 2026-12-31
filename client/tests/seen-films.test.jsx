@@ -207,3 +207,14 @@ test('the films of each genre are counted when there are several genres', async 
   await screen.findByRole('link', { name: 'Night Train' });
   expect(screen.queryByText('Films by genre')).not.toBeInTheDocument();
 });
+test('the stars given on average are shown once there are several ratings', async () => {
+  let averageRating = 11 / 3;
+  mockApi((url) => ({ '/me': { id: 'u1', role: 'user' }, '/me/habits': { averageRating, genre: null, cinema: 'Regal, Cuttack', genres: [], years: [] } })[url.pathname] ?? { ...page([film]), minutes: 125 });
+  open('/films-seen');
+  expect((await screen.findByText('Stars you give on average')).parentElement).toHaveTextContent('3.7 out of 5');
+  cleanup();
+  averageRating = null;
+  open('/films-seen');
+  await screen.findByText('Regal, Cuttack');
+  expect(screen.queryByText('Stars you give on average')).not.toBeInTheDocument();
+});

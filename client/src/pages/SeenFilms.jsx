@@ -126,6 +126,7 @@ function Habits({ data }) {
   const lines = [
     ['Genre you see most', data.genre],
     ['Cinema you go to most', data.cinema],
+    ['Stars you give on average', data.averageRating && `${data.averageRating.toFixed(1)} out of 5`],
     // The parts of the total, so one alone says nothing new.
     ['Films by genre', genres.length > 1 && genres.map(({ name, films }) => `${name} ${films}`).join(', ')],
   ].filter(([, value]) => value);

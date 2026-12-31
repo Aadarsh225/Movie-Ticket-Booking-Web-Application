@@ -1,4 +1,4 @@
-import { and, countDistinct, desc, eq, gte, ilike, isNull, lt, lte, max, sql, sum } from 'drizzle-orm';
+import { and, avg, count, countDistinct, desc, eq, gte, ilike, isNull, lt, lte, max, sql, sum } from 'drizzle-orm';
 import { bookings, cinemas, movies, reviews, screens, shows } from '../db/schema.js';
 import { indianDate, indianYearRange } from '../time.js';
 import { helpful } from './reviews.js';
@@ -63,8 +63,12 @@ function mostOf(values) {
   return most > 1 ? [...times.keys()].find((value) => times.get(value) === most) : null;
 }
 
-// The genre of most films someone has seen, and the cinema they went to most. The latest visit decides between equals. Also the genres with the number of films, the most first, and every year with a visit, the latest first.
+// The stars someone gives on average, the genre of most films they have seen, and the cinema they went to most. The latest visit decides between equals. Also the genres with the number of films, the most first, and every year with a visit, the latest first.
 export async function findHabits(db, user) {
+  const [{ ratings, average }] = await db
+    .select({ ratings: count(), average: avg(reviews.rating).mapWith(Number) })
+    .from(reviews)
+    .where(eq(reviews.userId, user.id));
   // Two bookings for the same show are one visit.
   const visits = await db
     .selectDistinct({ showId: shows.id, startsAt: shows.startsAt, movieId: movies.id, genres: movies.genres, cinema: cinemas.name, city: cinemas.city })
@@ -81,5 +85,6 @@ export async function findHabits(db, user) {
     .sort((a, b) => b[1] - a[1])
     .slice(0, MAX_GENRES)
     .map(([name, count]) => ({ name, films: count }));
-  return { genre: mostOf(seenGenres), genres, cinema: mostOf(visits.map(({ cinema, city }) => `${cinema}, ${city}`)), years: [...new Set(visits.map(({ startsAt }) => indianDate(startsAt).slice(0, 4)))] };
+  // One rating is its own average.
+  return { averageRating: ratings > 1 ? average : null, genre: mostOf(seenGenres), genres, cinema: mostOf(visits.map(({ cinema, city }) => `${cinema}, ${city}`)), years: [...new Set(visits.map(({ startsAt }) => indianDate(startsAt).slice(0, 4)))] };
 }

@@ -251,3 +251,13 @@ test('the films of each genre are counted once, the most first and only five', a
   await see(await make.movie({ title: 'Mixed', genres: ['Action', 'Family', 'History', 'Music'] }), -40);
   expect((await genres()).length).toBe(5);
 });
+test('the average of the own stars counts from two ratings on', async () => {
+  const [asha, ravi] = [await make.user({ clerkId: 'asha' }), await make.user({ clerkId: 'ravi' })];
+  const rate = async (user, rating) => db.insert(reviews).values({ movieId: (await make.movie()).id, userId: user.id, rating });
+  const average = async () => (await request(app).get('/api/me/habits').set(as('asha')).expect(200)).body.averageRating;
+  await rate(ravi, 1);
+  await rate(asha, 5);
+  expect(await average()).toBeNull();
+  await rate(asha, 2);
+  expect(await average()).toBe(3.5);
+});
