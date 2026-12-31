@@ -126,3 +126,11 @@ test('the plans of today and tomorrow are one click away, for the same cinema', 
   expect(get.mock.calls.map(([url]) => url)).toContain('/admin/shows/day?date=2027-01-11');
   vi.useRealTimers();
 });
+test('the plan counts the screens without showtimes, also for one cinema', async () => {
+  const palace = { id: 'k2', name: 'Palace', city: 'Puri' };
+  mockAdminApi((url) => (url.pathname === '/admin/cinemas' ? { items: [cinema, palace] } : { items: [...plan.items, { id: 'c3', name: 'Balcony', cinema: palace, shows: [{ ...adminShow, startsAt: at('12:00'), endsAt: at('14:00') }] }] }));
+  open('/admin/day?date=2027-01-10');
+  expect(await screen.findByText('1 of 3 screens has no showtimes')).toBeInTheDocument();
+  await userEvent.selectOptions(await screen.findByLabelText('Cinema'), 'Palace, Puri');
+  expect(screen.queryByText(/no showtimes$/)).not.toBeInTheDocument();
+});
