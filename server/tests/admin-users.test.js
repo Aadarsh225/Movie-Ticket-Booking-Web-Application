@@ -221,3 +221,19 @@ test('cancelled bookings count for a customer only when they were paid and the s
   ]) await make.booking(customer, on, values);
   expect((await send('get', `/users/${asha.id}`).expect(200)).body).toMatchObject({ paidBookings: 1, cancelledBookings: 2 });
 });
+
+test('customers without a paid booking can be listed', async () => {
+  const show = await make.show(await make.movie(), await make.screen(await make.cinema()));
+  const person = (name) => make.user({ clerkId: name, name, email: `${name}@example.com` });
+  const [paid, refunded, waiting] = [await person('paid'), await person('refunded'), await person('waiting')];
+  await person('new');
+  await make.booking(paid, show, { reference: 'P1', status: 'confirmed', confirmedAt: new Date() });
+  await make.booking(refunded, show, { reference: 'P2', status: 'cancelled', confirmedAt: new Date() });
+  await make.booking(waiting, show, { reference: 'P3' });
+  const { body } = await send('get', '/users?group=unpaid').expect(200);
+  const names = body.items.map(({ name }) => name);
+  expect(names).toEqual(expect.arrayContaining(['refunded', 'waiting', 'new']));
+  expect(names).not.toContain('paid');
+  expect(body.items.every(({ role }) => role === 'user')).toBe(true);
+  expect(body.total).toBe(names.length);
+});

@@ -1,4 +1,4 @@
-import { and, count, desc, eq, ilike, isNotNull, isNull, or, sql, sum } from 'drizzle-orm';
+import { and, count, desc, eq, ilike, isNotNull, isNull, notExists, or, sql, sum } from 'drizzle-orm';
 import { bookings, movies, reviews, shows, users } from '../../db/schema.js';
 import { HttpError } from '../../errors.js';
 import { bookingView, present } from '../bookings.js';
@@ -18,6 +18,7 @@ export async function listUsers(db, { q, group, sort, page, limit }) {
     q ? or(ilike(users.name, containsPattern(q)), ilike(users.email, containsPattern(q))) : undefined,
     group === 'admins' ? eq(users.role, 'admin') : undefined,
     group === 'blocked' ? isNotNull(users.blockedAt) : undefined,
+    group === 'unpaid' ? and(eq(users.role, 'user'), notExists(db.select({ one: sql`1` }).from(bookings).where(and(eq(bookings.userId, users.id), eq(bookings.status, 'confirmed'))))) : undefined,
   );
   const [items, [{ total }]] = await Promise.all([
     db

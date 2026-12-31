@@ -151,3 +151,12 @@ test('a note about a customer is kept after a failed try, saved and removed', as
   await userEvent.click(screen.getByRole('button', { name: 'Save note' }));
   expect(await screen.findByText('The note was removed.')).toBeInTheDocument();
 });
+
+test('customers without a paid booking are listed, and an empty list says so', async () => {
+  const get = mockAdminApi(() => page([]));
+  const router = open('/admin/users');
+  await userEvent.selectOptions(await screen.findByLabelText('Show'), 'Without a paid booking');
+  expect(router.state.location.search).toBe('?group=unpaid');
+  expect(await screen.findByText('Every customer has a paid booking.')).toBeInTheDocument();
+  expect(get.mock.calls.map(([url]) => url)).toContain('/admin/users?group=unpaid&page=1');
+});

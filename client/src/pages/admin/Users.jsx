@@ -19,6 +19,7 @@ const groups = [
   ['', 'Everyone'],
   ['admins', 'Administrators'],
   ['blocked', 'Blocked customers'],
+  ['unpaid', 'Without a paid booking'],
 ];
 
 const sorts = [
@@ -52,7 +53,7 @@ export default function Users() {
       <Loaded request={users}>
         {({ items, pages }) =>
           items.length === 0 ? (
-            <p className="text-haze">{values.q ? 'No user matches this search.' : 'No customer is blocked.'}</p>
+            <p className="text-haze">{values.q ? 'No user matches this search.' : values.group === 'unpaid' ? 'Every customer has a paid booking.' : 'No customer is blocked.'}</p>
           ) : (
             <>
               <Table label="Users" columns={['Name', 'Email', 'Role', 'Paid', 'Joined', 'Change']}>
