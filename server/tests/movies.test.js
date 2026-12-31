@@ -1,6 +1,6 @@
 import request from 'supertest';
 import { afterAll, beforeEach, expect, test } from 'vitest';
-import { bookingSeats } from '../src/db/schema.js';
+import { bookingSeats, reviews } from '../src/db/schema.js';
 import { indianDate, indianDayRange } from '../src/time.js';
 import { factories, inHours } from './factories.js';
 import { testApp } from './test-app.js';
@@ -220,4 +220,14 @@ test('last chance has the films whose last showtime that can be booked is within
   await film('Already over', [-5]);
   await film('Never shown');
   expect(await titles('?section=last-chance&sort=title')).toEqual(['Ends soon', 'Later cancelled', 'Later elsewhere']);
+});
+
+test('films are sorted by the reviews written here, and those without one come last', async () => {
+  const people = [];
+  for (let index = 0; index < 3; index++) people.push(await make.user());
+  for (const [title, ratings] of [['No review', []], ['Weak', [2, 3]], ['Loved once', [5]], ['Loved twice', [5, 5]], ['Mixed', [5, 5, 3]]]) {
+    const { id: movieId } = await make.movie({ title, rating: title === 'No review' ? 9.9 : 1 });
+    for (const [index, rating] of ratings.entries()) await db.insert(reviews).values({ movieId, userId: people[index].id, rating });
+  }
+  expect(await titles('?sort=viewers')).toEqual(['Loved twice', 'Loved once', 'Mixed', 'Weak', 'No review']);
 });

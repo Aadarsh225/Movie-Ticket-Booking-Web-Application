@@ -237,3 +237,10 @@ test('films are marked as new for 14 days, by the calendar in India', async () =
     vi.useRealTimers();
   }
 });
+
+test('films can be sorted by what viewers here think', async () => {
+  mockList(() => list([movie]));
+  const router = open('/movies');
+  await userEvent.selectOptions(await screen.findByLabelText('Sort by'), 'Best reviewed by viewers');
+  expect(router.state.location.search).toBe('?sort=viewers');
+});
