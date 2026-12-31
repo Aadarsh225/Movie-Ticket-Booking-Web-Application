@@ -429,3 +429,22 @@ test('the door list leads to the booking of a seat, which can be checked in', as
   await send('post', `/bookings/${booking.id}/check-in`).expect(200);
   expect((await listed()).checkedInAt).toEqual(expect.any(String));
 });
+
+test('the showtimes are downloaded with the filters of the list', async () => {
+  const other = await make.screen(await make.cinema({ name: 'Galaxy' }));
+  const at = (time) => new Date(`2099-01-10T${time}:00+05:30`);
+  await make.show(movie, screen, at('18:30'), { language: 'hi', subtitles: 'en', note: '=1+1', cancelledAt: at('10:00') });
+  await make.show(movie, other, at('09:00'));
+  await make.show(movie, screen, inHours(-30));
+  const download = async (query = '') => (await send('get', `/shows/export${query}`).expect(200)).text.trimEnd().split('\r\n');
+  const [header, ...rows] = await download();
+  expect(header).toBe('Starts,Ends,Movie,Cinema,City,Screen,Format,Language,Subtitles,Note,Standard (INR),Premium (INR),Recliner (INR),Seats,Sold,Cancelled at');
+  // Shows that are over are left out, as in the list.
+  expect(rows.map((row) => row.slice(0, 16))).toEqual(['2099-01-10 09:00', '2099-01-10 18:30']);
+  expect(rows[1]).toMatch(/^2099-01-10 18:30,[^,]+,Night Train,.*,Hindi,English,'=1\+1,.*,1,0,2099-01-10 10:00$/);
+  expect(await download(`?date=2099-01-10&cinemaId=${other.cinemaId}`)).toEqual([header, rows[0]]);
+  expect(await download('?date=2099-01-11')).toEqual([header]);
+  await send('get', '/shows/export?page=2').expect(400);
+  await make.user({ clerkId: 'ravi' });
+  await request(app).get('/api/admin/shows/export').set(as('ravi')).expect(403);
+});

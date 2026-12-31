@@ -1,11 +1,13 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { api } from '../src/lib/api.js';
+import { saveFile } from '../src/lib/download.js';
 import { fromTimeField, indianDate, toTimeField } from '../src/lib/format.js';
 import { clerk } from './clerk-mock.jsx';
 import { adminShow, httpError, mockAdminApi, movie, open, page } from './helpers.jsx';
 
 vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
+vi.mock('../src/lib/download.js', () => ({ saveFile: vi.fn() }));
 beforeEach(() => {
   clerk.reset();
   clerk.state.signedIn = true;
@@ -285,4 +287,12 @@ test('today and tomorrow are one click away, by the calendar in India', async ()
   } finally {
     vi.useRealTimers();
   }
+});
+
+test('the showtimes are downloaded with the filters of the list, not only this page', async () => {
+  const get = mockAdminApi((url) => (url.pathname === '/admin/shows/export' ? 'Starts\r\n' : answer(url)));
+  open('/admin/shows?date=2027-01-10&cinemaId=k1&page=2');
+  await userEvent.click(await screen.findByRole('button', { name: 'Download as spreadsheet' }));
+  expect(get).toHaveBeenCalledWith('/admin/shows/export?date=2027-01-10&cinemaId=k1');
+  expect(saveFile).toHaveBeenCalledWith(expect.stringMatching(/^showtimes-\d{4}-\d\d-\d\d\.csv$/), 'text/csv', '\uFEFFStarts\r\n');
 });

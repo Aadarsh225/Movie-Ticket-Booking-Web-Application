@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { showFormat } from '../../db/schema.js';
 import { validate } from '../../middleware/validate.js';
-import { cancelDay, cancelShow, changePrices, createShow, getDayPlan, getDoorList, getShow, listBusyShows, listQuietShows, listShows, MAX_PRICE, MIN_PRICE, removeShow, repeatShows, updateShow } from '../../services/admin/shows.js';
+import { cancelDay, cancelShow, changePrices, createShow, exportShows, getDayPlan, getDoorList, getShow, listBusyShows, listQuietShows, listShows, MAX_PRICE, MIN_PRICE, removeShow, repeatShows, updateShow } from '../../services/admin/shows.js';
 import { idParams } from '../movies.js';
 import { languageCode, optionalText, pageQuery, patchOf } from './schemas.js';
 
@@ -26,13 +26,17 @@ const pricesBody = z
   .strictObject({ from: z.iso.date(), to: z.iso.date(), cinemaId: z.uuid().optional(), movieId: z.uuid().optional(), percent: z.number().int().min(-50).max(100) })
   .refine(({ percent }) => percent !== 0, { path: ['percent'], message: 'Choose a change above or below 0' })
   .refine(({ from, to }) => from <= to, { path: ['to'], message: 'The last day cannot be before the first day' });
-const listQuery = z.strictObject({ date: z.iso.date().optional(), movieId: z.uuid().optional(), cinemaId: z.uuid().optional(), ...pageQuery });
+const filters = { date: z.iso.date().optional(), movieId: z.uuid().optional(), cinemaId: z.uuid().optional() };
 
 export function adminShowsRouter({ db, gateway, emails }) {
   const router = Router();
 
-  router.get('/', validate({ query: listQuery }), async (req, res) => {
+  router.get('/', validate({ query: z.strictObject({ ...filters, ...pageQuery }) }), async (req, res) => {
     res.json(await listShows(db, req.valid.query));
+  });
+
+  router.get('/export', validate({ query: z.strictObject(filters) }), async (req, res) => {
+    res.type('text/csv').send(await exportShows(db, req.valid.query));
   });
 
   router.post('/', validate({ body: createBody }), async (req, res) => {

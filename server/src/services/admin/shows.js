@@ -4,6 +4,7 @@ import { bookings, bookingSeats, bookingSnacks, cinemas, movies, screens, seats,
 import { HttpError } from '../../errors.js';
 import { indianDayRange } from '../../time.js';
 import { cancelBookingsOfCancelledShows } from '../payments.js';
+import { MAX_ROWS, showsCsv } from './export.js';
 
 const CLEANING_MINUTES = 15;
 const MINUTE = 60_000;
@@ -51,14 +52,22 @@ function selectShows(db) {
     .innerJoin(cinemas, eq(cinemas.id, screens.cinemaId));
 }
 
-export async function listShows(db, { date, movieId, cinemaId, page, limit }) {
+function matching({ date, movieId, cinemaId }) {
   const day = date && indianDayRange(date);
   const conditions = [movieId && eq(shows.movieId, movieId), cinemaId && eq(screens.cinemaId, cinemaId), day && gte(shows.startsAt, day.start), day && lt(shows.startsAt, day.end)];
   // Without a date the list starts from today, because old shows are rarely wanted.
   if (!day) conditions.push(gte(shows.startsAt, new Date()));
-  const where = and(...conditions.filter(Boolean));
+  return and(...conditions.filter(Boolean));
+}
+
+const inOrder = (db, where) => selectShows(db).where(where).orderBy(asc(shows.startsAt), asc(shows.id));
+
+export const exportShows = async (db, filters) => showsCsv(await inOrder(db, matching(filters)).limit(MAX_ROWS + 1));
+
+export async function listShows(db, { page, limit, ...filters }) {
+  const where = matching(filters);
   const [items, [{ total }]] = await Promise.all([
-    selectShows(db).where(where).orderBy(asc(shows.startsAt), asc(shows.id)).limit(limit).offset((page - 1) * limit),
+    inOrder(db, where).limit(limit).offset((page - 1) * limit),
     db.select({ total: count() }).from(shows).innerJoin(screens, eq(screens.id, shows.screenId)).where(where),
   ]);
   return { items, page, pages: Math.ceil(total / limit), total };

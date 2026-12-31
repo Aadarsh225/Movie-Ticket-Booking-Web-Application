@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import AdminPage from '../../components/admin/AdminPage.jsx';
+import DownloadButton from '../../components/admin/DownloadButton.jsx';
 import Loaded from '../../components/admin/Loaded.jsx';
 import PricesForm from '../../components/admin/PricesForm.jsx';
 import RepeatShowsForm, { RepeatWeekForm } from '../../components/admin/RepeatShowsForm.jsx';
@@ -93,6 +94,7 @@ export default function Shows() {
             Clear filters
           </Button>
         )}
+        <DownloadButton path="/admin/shows/export" name="showtimes" filters={values} />
         {canCancelDay && (
           <Button variant="quiet" onClick={() => setDialog({ type: 'cancel-day' })}>
             Cancel this whole day

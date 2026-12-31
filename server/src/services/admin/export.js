@@ -43,6 +43,27 @@ const userColumns = [
   ['Joined', (user) => time.format(user.createdAt)],
 ];
 
+const languages = new Intl.DisplayNames('en', { type: 'language' });
+
+const showColumns = [
+  ['Starts', (show) => time.format(show.startsAt)],
+  ['Ends', (show) => time.format(show.endsAt)],
+  ['Movie', (show) => show.movie.title],
+  ['Cinema', (show) => show.cinema.name],
+  ['City', (show) => show.cinema.city],
+  ['Screen', (show) => show.screen.name],
+  ['Format', (show) => show.format],
+  ['Language', (show) => languages.of(show.language)],
+  ['Subtitles', (show) => (show.subtitles ? languages.of(show.subtitles) : '')],
+  ['Note', (show) => show.note ?? ''],
+  ['Standard (INR)', (show) => rupees(show.prices.standard)],
+  ['Premium (INR)', (show) => rupees(show.prices.premium)],
+  ['Recliner (INR)', (show) => rupees(show.prices.recliner)],
+  ['Seats', (show) => String(show.seatCount)],
+  ['Sold', (show) => String(show.soldSeats)],
+  ['Cancelled at', (show) => (show.cancelledAt ? time.format(show.cancelledAt) : '')],
+];
+
 function cell(value) {
   // Spreadsheet programs run text that starts like a formula, and customers choose their own names.
   const text = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
@@ -58,3 +79,4 @@ function toCsv(columns, items, what) {
 export const bookingsCsv = (bookings) => toCsv(bookingColumns, bookings, 'bookings. Choose a status or search first.');
 export const activityCsv = (entries) => toCsv(activityColumns, entries, 'changes. Choose a day or search first.');
 export const usersCsv = (people) => toCsv(userColumns, people, 'users. Search or choose a group first.');
+export const showsCsv = (items) => toCsv(showColumns, items, 'showtimes. Choose a date or a cinema first.');
