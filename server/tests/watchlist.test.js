@@ -88,7 +88,7 @@ test('each film says when its next show starts that can still be booked', async 
   await make.show(other, closed, inHours(15));
   for (const { id } of [train, other]) await call('put', `/${id}`).expect(200);
   const { body } = await call('get').expect(200);
-  expect(body.items.map((movie) => [movie.title, movie.nextShowAt])).toEqual([['Other', null], ['Train', next.startsAt.toISOString()]]);
+  expect(body.items.map((movie) => [movie.title, movie.nextShowAt, movie.nextShowId])).toEqual([['Other', null, null], ['Train', next.startsAt.toISOString(), next.id]]);
 });
 
 test('the list can be searched by title, only among the own films', async () => {

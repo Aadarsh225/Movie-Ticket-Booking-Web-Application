@@ -57,6 +57,17 @@ const showAt = (db, pick) =>
 
 export const nextShowAt = (db) => sql`${showAt(db, min)}`.mapWith(shows.startsAt);
 
+// The show that begins then.
+export const nextShowId = (db) =>
+  sql`${db
+    .select({ id: shows.id })
+    .from(shows)
+    .innerJoin(screens, eq(screens.id, shows.screenId))
+    .innerJoin(cinemas, eq(cinemas.id, screens.cinemaId))
+    .where(canBeBooked())
+    .orderBy(asc(shows.startsAt), asc(shows.id))
+    .limit(1)}`;
+
 export const upcomingShows = (db) => sql`${showAt(db, count)}`.mapWith(Number);
 
 export function hasUpcomingShow(db, { date, city, format, subtitles, facility } = {}) {

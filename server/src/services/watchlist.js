@@ -1,6 +1,6 @@
 import { and, arrayContains, count, desc, eq, exists, ilike, inArray, notExists, sql } from 'drizzle-orm';
 import { movies, watchlist } from '../db/schema.js';
-import { getMovie, hasUpcomingShow, movieSummary, nextShowAt, orders, seenBy } from './movies.js';
+import { getMovie, hasUpcomingShow, movieSummary, nextShowAt, nextShowId, orders, seenBy } from './movies.js';
 import { containsPattern } from './search.js';
 
 const PER_PAGE = 20;
@@ -12,7 +12,7 @@ export async function listWatchlist(db, user, { page, bookable, unseen, genre, s
   const where = and(eq(watchlist.userId, user.id), eq(movies.isActive, true), bookable ? hasUpcomingShow(db) : undefined, unseen ? notExists(seenBy(db, user)) : undefined, genre ? arrayContains(movies.genres, [genre]) : undefined, q ? ilike(movies.title, containsPattern(q)) : undefined);
   const [items, [{ total }]] = await Promise.all([
     db
-      .select({ ...movieSummary, nextShowAt: nextShowAt(db), seen: exists(seenBy(db, user)) })
+      .select({ ...movieSummary, nextShowAt: nextShowAt(db), nextShowId: nextShowId(db), seen: exists(seenBy(db, user)) })
       .from(watchlist)
       .innerJoin(movies, eq(movies.id, watchlist.movieId))
       .where(where)

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router';
 import MovieCard, { movieGrid, MovieCardsLoading } from '../components/movies/MovieCard.jsx';
 import ShareButton from '../components/movies/ShareButton.jsx';
 import Button from '../components/ui/Button.jsx';
@@ -45,7 +46,13 @@ function SavedMovie({ movie, onRemoved }) {
   return (
     <div>
       <MovieCard movie={movie} />
-      <p className="mt-1 text-sm">{movie.nextShowAt ? `Next show ${formatShowDay(movie.nextShowAt)}, ${formatShowTime(movie.nextShowAt)}` : 'No showtimes now'}</p>
+      {movie.nextShowAt ? (
+        <Link to={`/shows/${movie.nextShowId}`} className="mt-1 flex min-h-11 items-center text-sm font-semibold text-marquee underline underline-offset-4">
+          Next show {formatShowDay(movie.nextShowAt)}, {formatShowTime(movie.nextShowAt)} <span className="sr-only">of {movie.title}, choose seats</span>
+        </Link>
+      ) : (
+        <p className="mt-1 text-sm">No showtimes now</p>
+      )}
       {movie.seen && <p className="text-sm font-semibold text-marquee">You have seen it</p>}
       <Button variant="quiet" loading={busy} onClick={remove}>
         Remove <span className="sr-only">{movie.title}</span>
