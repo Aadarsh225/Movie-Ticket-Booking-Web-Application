@@ -11,6 +11,7 @@ import Select from '../components/ui/Select.jsx';
 import { EmptyState, ErrorState } from '../components/ui/StateMessage.jsx';
 import { useUser } from '../context/user-context.js';
 import { api } from '../lib/api.js';
+import { facilities } from '../lib/facilities.js';
 import { formatLanguage, indianDate } from '../lib/format.js';
 import { formats } from '../lib/formats.js';
 import { useApi } from '../lib/useApi.js';
@@ -58,7 +59,7 @@ const lengths = [
   ['long', 'Over 2 hours'],
 ];
 
-const filterNames = ['q', 'person', 'section', 'date', 'city', 'format', 'genre', 'language', 'age', 'length', 'year', 'rated', 'unseen', 'sort'];
+const filterNames = ['q', 'person', 'section', 'date', 'city', 'format', 'facility', 'genre', 'language', 'age', 'length', 'year', 'rated', 'unseen', 'sort'];
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -163,6 +164,7 @@ export default function Movies() {
         <Input label="Showing on" type="date" min={today} {...field('date')} />
         <Select label="Showing in" options={[['', 'Any city'], ...withCurrent(choices?.cities ?? [], filters.city).map((city) => [city, city])]} {...field('city')} />
         <Select label="Format" options={[['', 'Any format'], ...formats.map((format) => [format, format])]} {...field('format')} />
+        <Select label="Cinema with" options={[['', 'Anything'], ...Object.entries(facilities)]} {...field('facility')} />
         <Select label="Genre" options={[['', 'Any genre'], ...withCurrent(choices?.genres ?? [], filters.genre).map((genre) => [genre, genre])]} {...field('genre')} />
         <Select
           label="Language"

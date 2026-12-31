@@ -271,3 +271,17 @@ test('films are narrowed to the year they came out, with its first and last day'
   expect((await request(app).get('/api/movies/filters')).body.years).toEqual([2026, 2025, 2024]);
   await request(app).get('/api/movies?year=last').expect(400);
 });
+
+test('films are narrowed to cinemas with a facility, together with the city', async () => {
+  const near = await make.screen(await make.cinema({ city: 'Cuttack', facilities: ['lift', 'wheelchair'] }));
+  const far = await make.screen(await make.cinema({ name: 'Palace', city: 'Puri', facilities: ['wheelchair'] }));
+  const plain = await make.screen(await make.cinema({ name: 'Galaxy', city: 'Cuttack' }));
+  await make.show(await make.movie({ title: 'Near' }), near, inHours(5));
+  await make.show(await make.movie({ title: 'Far' }), far, inHours(5));
+  await make.show(await make.movie({ title: 'Plain' }), plain, inHours(5));
+  await make.show(await make.movie({ title: 'Called off' }), near, inHours(20), { cancelledAt: new Date() });
+  expect(await titles('?facility=wheelchair&sort=title')).toEqual(['Far', 'Near']);
+  expect(await titles('?facility=wheelchair&city=Cuttack')).toEqual(['Near']);
+  expect(await titles('?facility=parking')).toEqual([]);
+  await request(app).get('/api/movies?facility=pool').expect(400);
+});

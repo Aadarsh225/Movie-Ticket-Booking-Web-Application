@@ -42,7 +42,7 @@ export const suitableFor = {
 // Running times in minutes.
 export const lengths = { 90: lte(movies.runtime, 90), 120: lte(movies.runtime, 120), long: gt(movies.runtime, 120) };
 
-// With a date, only shows that begin on that Indian day count; with a city, only those in its cinemas; with a format, only those shown in it.
+// With a date, only shows that begin on that Indian day count; with a city, only those in its cinemas; with a format, only those shown in it; with a facility, only those in cinemas that have it.
 const canBeBooked = () => and(eq(shows.movieId, movies.id), gt(shows.startsAt, new Date()), isNull(shows.cancelledAt), eq(screens.isActive, true), eq(cinemas.isActive, true));
 
 // For use in a query about movies. `pick` is min, max or count.
@@ -58,7 +58,7 @@ export const nextShowAt = (db) => sql`${showAt(db, min)}`.mapWith(shows.startsAt
 
 export const upcomingShows = (db) => sql`${showAt(db, count)}`.mapWith(Number);
 
-export function hasUpcomingShow(db, date, city, format) {
+export function hasUpcomingShow(db, date, city, format, facility) {
   const day = date && indianDayRange(date);
   return exists(
     db
@@ -66,7 +66,7 @@ export function hasUpcomingShow(db, date, city, format) {
       .from(shows)
       .innerJoin(screens, eq(screens.id, shows.screenId))
       .innerJoin(cinemas, eq(cinemas.id, screens.cinemaId))
-      .where(and(canBeBooked(), day && gte(shows.startsAt, day.start), day && lt(shows.startsAt, day.end), city ? eq(cinemas.city, city) : undefined, format && eq(shows.format, format))),
+      .where(and(canBeBooked(), day && gte(shows.startsAt, day.start), day && lt(shows.startsAt, day.end), city ? eq(cinemas.city, city) : undefined, format && eq(shows.format, format), facility && arrayContains(cinemas.facilities, [facility]))),
   );
 }
 
@@ -83,7 +83,7 @@ export const seenBy = (db, user) =>
     .innerJoin(shows, eq(shows.id, bookings.showId))
     .where(and(eq(bookings.userId, user.id), eq(shows.movieId, movies.id), eq(bookings.status, 'confirmed'), lte(shows.startsAt, new Date())));
 
-export async function listMovies(db, { q, person, genre, language, age, length, year, rated, date, city, format, section, unseen, sort, page, limit }, user) {
+export async function listMovies(db, { q, person, genre, language, age, length, year, rated, date, city, format, facility, section, unseen, sort, page, limit }, user) {
   // Only undefined conditions are skipped by and(); false would become part of the query.
   const conditions = [
     eq(movies.isActive, true),
@@ -98,7 +98,7 @@ export async function listMovies(db, { q, person, genre, language, age, length, 
     // Films without a rating are left out.
     rated && gte(movies.rating, rated),
     unseen && notExists(seenBy(db, user)),
-    (date || city || format) && hasUpcomingShow(db, date, city, format),
+    (date || city || format || facility) && hasUpcomingShow(db, date, city, format, facility),
     section === 'featured' && eq(movies.isFeatured, true),
     section === 'now-showing' && hasUpcomingShow(db),
     section === 'best-sellers' && and(hasUpcomingShow(db), gt(soldThisWeek, 0)),

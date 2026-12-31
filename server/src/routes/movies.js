@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { showFormat } from '../db/schema.js';
+import { facility, showFormat } from '../db/schema.js';
 import { notBlocked } from '../middleware/auth.js';
 import { limitPerUser } from '../middleware/limits.js';
 import { validate } from '../middleware/validate.js';
@@ -20,6 +20,7 @@ const listQuery = z.strictObject({
   date: z.iso.date().optional(),
   city: z.string().trim().max(100).optional(),
   format: z.enum(showFormat.enumValues).optional(),
+  facility: z.enum(facility.enumValues).optional(),
   section: z.enum(['featured', 'now-showing', 'best-sellers', 'last-chance', 'upcoming']).optional(),
   // Needs a customer who is signed in.
   unseen: z.enum(['true']).optional(),

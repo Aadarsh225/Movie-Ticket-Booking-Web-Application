@@ -321,3 +321,12 @@ test('films showing today or tomorrow in India are one click away', async () => 
     vi.useRealTimers();
   }
 });
+
+test('films are narrowed to cinemas with a facility', async () => {
+  const get = mockApi((url) => (url.pathname === '/movies/filters' ? filters : page([movie])));
+  const router = open('/movies?city=Puri&page=2');
+  await userEvent.selectOptions(await screen.findByLabelText('Cinema with'), 'Wheelchair access');
+  expect(router.state.location.search).toBe('?city=Puri&facility=wheelchair');
+  await screen.findByRole('link', { name: 'Night Train' });
+  expect(get.mock.calls.map(([url]) => url)).toContain('/movies?page=1&city=Puri&facility=wheelchair');
+});
