@@ -174,3 +174,12 @@ test('the watchlist is narrowed to a genre that a saved film has', async () => {
   await screen.findByRole('link', { name: 'Night Train' });
   expect(screen.queryByLabelText('Genre')).not.toBeInTheDocument();
 });
+
+test('the watchlist can begin with the shortest film', async () => {
+  clerk.state.signedIn = true;
+  const get = answers({}, [movie]);
+  open('/watchlist');
+  await userEvent.selectOptions(await screen.findByLabelText('Sort by'), 'Shortest first');
+  await screen.findByRole('link', { name: 'Night Train' });
+  expect(get.mock.calls.map(([url]) => url)).toContain('/watchlist?sort=shortest&page=1');
+});

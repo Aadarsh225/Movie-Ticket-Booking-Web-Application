@@ -178,3 +178,8 @@ test('the list is narrowed to a genre, and only genres of visible saved films ar
   expect((await call('get', '?genre=Drama').expect(200)).body).toMatchObject({ total: 1, items: [{ title: 'Both' }] });
   expect((await call('get', '?genre=Horror').expect(200)).body.total).toBe(0);
 });
+
+test('the list can begin with the shortest film, and equal ones go by title', async () => {
+  for (const [title, runtime] of [['Long', 180], ['Zebra', 90], ['Apple', 90], ['Middle', 120]]) await call('put', `/${(await make.movie({ title, runtime })).id}`).expect(200);
+  expect((await call('get', '?sort=shortest').expect(200)).body.items.map((film) => film.title)).toEqual(['Apple', 'Zebra', 'Middle', 'Long']);
+});
