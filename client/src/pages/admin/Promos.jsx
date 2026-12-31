@@ -10,6 +10,8 @@ import Modal from '../../components/ui/Modal.jsx';
 import Select from '../../components/ui/Select.jsx';
 import { useToast } from '../../context/toast-context.js';
 import { api, fieldError } from '../../lib/api.js';
+import { toCsv } from '../../lib/csv.js';
+import { saveFile } from '../../lib/download.js';
 import { formatPrice, formatReleaseDate, indianDate } from '../../lib/format.js';
 import { useApi } from '../../lib/useApi.js';
 import { useSubmit } from '../../lib/useSubmit.js';
@@ -93,6 +95,27 @@ function stateOf({ isActive, firstDay, lastDay, maxUses, uses }) {
   return maxUses && uses >= maxUses ? 'Used up' : 'Active';
 }
 
+const rupees = (paise) => (paise / 100).toFixed(2);
+
+function download(promos) {
+  const header = ['Code', 'Percent off', 'Minimum price (INR)', 'First booking only', 'First day', 'Last day', 'Paid bookings', 'Most bookings', 'Brought in (INR)', 'Discounts (INR)', 'State', 'Shown as an offer'];
+  const rows = promos.map((promo) => [
+    promo.code,
+    promo.percentOff,
+    promo.minSpend ? rupees(promo.minSpend) : '',
+    promo.firstBooking ? 'Yes' : 'No',
+    promo.firstDay ?? '',
+    promo.lastDay ?? '',
+    promo.uses,
+    promo.maxUses ?? '',
+    rupees(promo.revenue),
+    rupees(promo.discount),
+    stateOf(promo),
+    promo.isPublic ? 'Yes' : 'No',
+  ]);
+  saveFile(`promo-codes-${indianDate(new Date())}.csv`, 'text/csv', toCsv([header, ...rows]));
+}
+
 // What each button of a code asks, sends and reports.
 const changes = {
   use: ({ code, isActive }) =>
@@ -133,9 +156,14 @@ export default function Promos() {
           const shown = sort ? wanted.toSorted((a, b) => b[sort] - a[sort]) : wanted;
           return (
             <>
-              <div className="mb-6 flex flex-wrap gap-4">
+              <div className="mb-6 flex flex-wrap items-end gap-4">
                 <Select label="State" value={state} onChange={(event) => setState(event.target.value)} options={states} className="w-full max-w-xs sm:w-56" />
                 <Select label="Sort by" value={sort} onChange={(event) => setSort(event.target.value)} options={sorts} className="w-full max-w-xs sm:w-64" />
+                {shown.length > 0 && (
+                  <Button variant="secondary" onClick={() => download(shown)}>
+                    Download as spreadsheet
+                  </Button>
+                )}
               </div>
               <p role="status" className="text-haze">
                 {shown.length === 0 && 'No code has this state.'}

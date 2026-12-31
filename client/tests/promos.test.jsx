@@ -1,10 +1,12 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { api } from '../src/lib/api.js';
+import { saveFile } from '../src/lib/download.js';
 import { clerk } from './clerk-mock.jsx';
 import { booking, httpError, mockAdminApi, mockApi, open } from './helpers.jsx';
 
 vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
+vi.mock('../src/lib/download.js', () => ({ saveFile: vi.fn() }));
 beforeEach(() => {
   clerk.reset();
   clerk.state.signedIn = true;
@@ -187,4 +189,18 @@ test('a code is removed with one click, and a refusal is explained', async () =>
   expect(await screen.findByText('SAVE20 was removed.')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Pay ₹500.50' })).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Remove code SAVE20' })).not.toBeInTheDocument();
+});
+
+test('the promo codes of the list are downloaded with their state, in the order shown', async () => {
+  const promo = { id: 'p1', code: 'SAVE20', percentOff: 20, firstDay: null, lastDay: null, maxUses: null, minSpend: 49950, firstBooking: true, isPublic: true, uses: 1, revenue: 160050, discount: 40000, isActive: true };
+  mockAdminApi(() => ({ items: [promo, { ...promo, id: 'p2', code: 'OLD', lastDay: '2020-01-31', maxUses: 5 }, { ...promo, id: 'p3', code: 'TEN', percentOff: 10, minSpend: null, firstBooking: false, isPublic: false, uses: 3 }] }));
+  open('/admin/promos');
+  await userEvent.selectOptions(await screen.findByLabelText('State'), 'Active');
+  await userEvent.selectOptions(screen.getByLabelText('Sort by'), 'Most paid bookings first');
+  await userEvent.click(screen.getByRole('button', { name: 'Download as spreadsheet' }));
+  const [name, type, text] = saveFile.mock.lastCall;
+  expect([name, type]).toEqual([expect.stringMatching(/^promo-codes-\d{4}-\d\d-\d\d\.csv$/), 'text/csv']);
+  expect(text.split('\r\n').slice(1)).toEqual(['TEN,10,,No,,,3,,1600.50,400.00,Active,No', 'SAVE20,20,499.50,Yes,,,1,,1600.50,400.00,Active,Yes', '']);
+  await userEvent.selectOptions(screen.getByLabelText('State'), 'Off');
+  expect(screen.queryByRole('button', { name: 'Download as spreadsheet' })).not.toBeInTheDocument();
 });
