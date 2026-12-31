@@ -286,3 +286,17 @@ test('a paid booking says until when it can be cancelled, and nothing once it is
     expect(screen.queryByText(/full refund/)).not.toBeInTheDocument();
   }
 });
+
+test('more seats can be booked from a paid ticket until the show starts', async () => {
+  let current = { ...booking, status: 'confirmed', isFilmListed: true };
+  mockBooking(() => current);
+  open('/bookings/b1');
+  expect(await screen.findByRole('link', { name: 'Book more seats' })).toHaveAttribute('href', '/shows/s1');
+  for (const change of [{ startsAt: '2020-01-10T13:00:00.000Z' }, { status: 'pending' }, { isFilmListed: false }]) {
+    cleanup();
+    current = { ...booking, status: 'confirmed', isFilmListed: true, ...change };
+    open('/bookings/b1');
+    await screen.findByText('ABCD2345');
+    expect(screen.queryByRole('link', { name: 'Book more seats' })).not.toBeInTheDocument();
+  }
+});

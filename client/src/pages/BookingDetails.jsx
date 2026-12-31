@@ -238,6 +238,11 @@ export default function BookingDetails() {
         )}
         {booking.status === 'confirmed' && new Date(booking.startsAt) > new Date() && <EmailTicket booking={booking} />}
         {booking.status === 'confirmed' && new Date(booking.startsAt) > new Date() && <ShareButton label="Tell friends" title={booking.movieTitle} text={describePlan(booking)} url={`${window.location.origin}${showPath}`} />}
+        {booking.status === 'confirmed' && booking.isFilmListed && new Date(booking.startsAt) > new Date() && (
+          <Button variant="secondary" to={showPath}>
+            Book more seats
+          </Button>
+        )}
         {booking.status === 'confirmed' && booking.isFilmListed && new Date(booking.endsAt) < new Date() && <Button to={`/movies/${booking.movieId}#reviews`}>Rate this film</Button>}
         {booking.status === 'pending' && (
           <>
