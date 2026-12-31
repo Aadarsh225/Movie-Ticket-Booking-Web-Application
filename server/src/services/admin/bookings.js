@@ -1,5 +1,5 @@
 import { and, count, desc, eq, gte, ilike, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
-import { bookings, bookingSnacks, payments, users } from '../../db/schema.js';
+import { bookings, bookingSnacks, payments, screens, shows, users } from '../../db/schema.js';
 import { HttpError } from '../../errors.js';
 import { indianDayRange } from '../../time.js';
 import { bookingView, present } from '../bookings.js';
@@ -15,7 +15,7 @@ const view = { columns: bookingView.columns, with: { ...bookingView.with, user: 
 
 const newestFirst = [desc(bookings.createdAt), bookings.id];
 
-function matching(db, { q, status, showId, refund, date, snacks, reason }) {
+function matching(db, { q, status, showId, cinemaId, refund, date, snacks, reason }) {
   // The day of the show, not of the booking.
   const day = date && indianDayRange(date);
   const text = q && containsPattern(q);
@@ -23,11 +23,13 @@ function matching(db, { q, status, showId, refund, date, snacks, reason }) {
   const unpaidRefunds = db.select({ id: payments.bookingId }).from(payments).where(refundDue);
   const withSnacks = db.select({ id: bookingSnacks.bookingId }).from(bookingSnacks);
   const waitingForSnacks = and(eq(bookings.status, 'confirmed'), isNull(bookings.snacksGivenAt), inArray(bookings.id, withSnacks));
+  const atCinema = cinemaId && db.select({ id: shows.id }).from(shows).innerJoin(screens, eq(screens.id, shows.screenId)).where(eq(screens.cinemaId, cinemaId));
   return and(
     snacks && waitingForSnacks,
     reason && isNotNull(bookings.cancelReason),
     status && eq(bookings.status, status),
     showId && eq(bookings.showId, showId),
+    atCinema && inArray(bookings.showId, atCinema),
     refund && inArray(bookings.id, unpaidRefunds),
     day && gte(bookings.startsAt, day.start),
     day && lt(bookings.startsAt, day.end),

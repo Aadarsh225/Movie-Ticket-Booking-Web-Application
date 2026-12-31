@@ -54,7 +54,8 @@ function ShowFilter({ id, onClear }) {
 }
 
 export default function Bookings() {
-  const { values, page, query, change, goTo } = useListParams(['q', 'status', 'showId', 'refund', 'date', 'snacks', 'reason']);
+  const { values, page, query, change, goTo } = useListParams(['q', 'status', 'showId', 'refund', 'date', 'snacks', 'reason', 'cinemaId']);
+  const cinemas = useApi('/admin/cinemas');
   const bookings = useApi(`/admin/bookings?${query}`);
   const notify = useToast();
   const [chosen, setChosen] = useState(null);
@@ -86,6 +87,7 @@ export default function Bookings() {
       <div className="flex flex-wrap items-start gap-x-4">
         <SearchForm label="Reference, name or email" value={values.q} onSearch={(q) => change({ q })} />
         <Select label="Status" value={values.status} onChange={(event) => change({ status: event.target.value })} options={statusOptions} className="mb-6" />
+        <Select label="Cinema" value={values.cinemaId} onChange={(event) => change({ cinemaId: event.target.value })} options={[['', 'All cinemas'], ...(cinemas.data?.items ?? []).map((cinema) => [cinema.id, `${cinema.name}, ${cinema.city}`])]} className="mb-6" />
         <Input label="Day of the show" type="date" value={values.date} onChange={(event) => change({ date: event.target.value })} className="mb-6" />
       </div>
       <div className="-mt-3 mb-4 flex flex-wrap gap-x-6">

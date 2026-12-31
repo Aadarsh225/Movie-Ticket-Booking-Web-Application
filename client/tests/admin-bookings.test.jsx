@@ -259,3 +259,14 @@ test('a ticket is checked in from the door list, which keeps the search, and a r
   expect(await screen.findByText('This ticket has already been used.')).toBeInTheDocument();
   expect(screen.getByText('2 of 4 sold seats checked in')).toBeInTheDocument();
 });
+
+test('bookings are narrowed to one cinema, also in the download', async () => {
+  const get = mockAdminApi((url) => (url.pathname === '/admin/cinemas' ? { items: [{ id: 'k1', name: 'Regal', city: 'Cuttack' }] } : page([])));
+  const router = open('/admin/bookings?status=confirmed');
+  await screen.findByRole('option', { name: 'Regal, Cuttack' });
+  await userEvent.selectOptions(screen.getByLabelText('Cinema'), 'Regal, Cuttack');
+  expect(router.state.location.search).toBe('?status=confirmed&cinemaId=k1');
+  expect(await screen.findByText('No booking matches these filters.')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Download as spreadsheet' }));
+  expect(get.mock.calls.map(([url]) => url)).toEqual(expect.arrayContaining(['/admin/bookings?status=confirmed&cinemaId=k1&page=1', '/admin/bookings/export?status=confirmed&cinemaId=k1']));
+});

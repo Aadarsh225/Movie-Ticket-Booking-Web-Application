@@ -260,3 +260,17 @@ test('a check-in can be undone, and then the ticket works again', async () => {
   await send('post', `/bookings/${id}/check-in`).expect(200);
   await send('post', '/bookings/00000000-0000-4000-8000-000000000000/undo-check-in').expect(404);
 });
+
+test('bookings are narrowed to one cinema, also in the download', async () => {
+  const other = await make.cinema({ name: 'Galaxy' });
+  const asha = await make.user({ name: 'Meera' });
+  await make.booking(asha, show, { reference: 'ATREGAL2' });
+  await make.booking(asha, await make.show(await make.movie(), await make.screen(other)), { reference: 'GALAXY22', status: 'expired' });
+  const found = async (query) => (await send('get', `/bookings?${query}`).expect(200)).body.items.map((item) => item.reference);
+  expect(await found(`cinemaId=${other.id}`)).toEqual(['GALAXY22']);
+  expect(await found(`cinemaId=${other.id}&status=pending`)).toEqual([]);
+  expect(await found('')).toHaveLength(2);
+  const { text } = await send('get', `/bookings/export?cinemaId=${other.id}`).expect(200);
+  expect([text.includes('GALAXY22'), text.includes('ATREGAL2')]).toEqual([true, false]);
+  await send('get', '/bookings?cinemaId=regal').expect(400);
+});
