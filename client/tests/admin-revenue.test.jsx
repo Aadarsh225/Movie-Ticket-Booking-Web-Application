@@ -147,3 +147,15 @@ test('the report says what the snacks were worth, if there were any', async () =
   await screen.findByText('4 tickets in 3 bookings, without refunds');
   expect(screen.queryByText(/^Snacks worth/)).not.toBeInTheDocument();
 });
+
+test('refunds of these dates are named, also without any sale', async () => {
+  let shown = { ...report, refunds: 1, refundedAmount: 40050 };
+  mockAdminApi(() => shown);
+  open('/admin/revenue');
+  expect(await screen.findByText('₹400.50 went back to customers in 1 refund in these dates.')).toBeInTheDocument();
+  cleanup();
+  shown = { total: { revenue: 0, bookings: 0, tickets: 0 }, days: [], movies: [], cinemas: [], refunds: 2, refundedAmount: 80000 };
+  open('/admin/revenue');
+  expect(await screen.findByText('₹800 went back to customers in 2 refunds in these dates.')).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'No sales in these dates' })).toBeInTheDocument();
+});

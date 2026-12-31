@@ -48,7 +48,7 @@ export async function getRevenue(db, { from, to }) {
   // As many days just before. Dates that are not over yet are compared with the same part of the ones before.
   const earlier = (instant) => new Date(instant - (end - start));
   const revenueFirst = desc(sql`sum(${payments.amount})`);
-  const [[total], [before], [{ snacks }], days, byMovie, byCinema] = await Promise.all([
+  const [[total], [before], [{ snacks }], [returned], days, byMovie, byCinema] = await Promise.all([
     sales(db).where(where),
     sales(db).where(within(earlier(start), earlier(Math.min(end, Date.now())))),
     // At the prices of the menu, before any promo code, which is for the whole booking.
@@ -58,6 +58,11 @@ export async function getRevenue(db, { from, to }) {
       .innerJoin(bookings, eq(bookings.id, payments.bookingId))
       .innerJoin(bookingSnacks, eq(bookingSnacks.bookingId, bookings.id))
       .where(where),
+    // Money that went back in these dates, also for bookings of earlier ones.
+    db
+      .select({ count: count(), amount: sql`coalesce(sum(${payments.amount}), 0)`.mapWith(Number) })
+      .from(payments)
+      .where(and(eq(payments.status, 'refunded'), gte(payments.refundRequestedAt, start), lt(payments.refundRequestedAt, end))),
     sales(db, { date: sql`to_char(${bookings.confirmedAt} at time zone 'Asia/Kolkata', 'YYYY-MM-DD')` })
       .where(where)
       .groupBy(sql`1`)
@@ -76,7 +81,7 @@ export async function getRevenue(db, { from, to }) {
       .groupBy(cinemas.id)
       .orderBy(revenueFirst, asc(cinemas.id)),
   ]);
-  return { total, before, snacks, days, movies: byMovie, cinemas: byCinema };
+  return { total, before, snacks, refunds: returned.count, refundedAmount: returned.amount, days, movies: byMovie, cinemas: byCinema };
 }
 
 const seating = {

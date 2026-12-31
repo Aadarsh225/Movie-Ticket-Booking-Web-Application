@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeEach, expect, test } from 'vitest';
-import { bookingSeats, bookingSnacks, movies, screens, seatHolds, shows, snacks } from '../src/db/schema.js';
+import { bookingSeats, bookingSnacks, movies, payments, screens, seatHolds, shows, snacks } from '../src/db/schema.js';
 import { indianDate } from '../src/time.js';
 import { factories, inHours } from './factories.js';
 import { adminClient, as, testApp } from './test-app.js';
@@ -189,4 +189,22 @@ test('the revenue report says what the snacks were worth, only where the money w
   const worth = async (from) => (await send('get', `/reports/revenue?from=${from}&to=${today}`).expect(200)).body.snacks;
   expect(await worth(today)).toBe(18000);
   expect(await worth(indianDate(inHours(-72)))).toBe(36000);
+});
+
+test('the revenue report says what was refunded, by the day the money went back', async () => {
+  await sale(night, 50000, inHours(-72), { payment: 'refunded', status: 'cancelled' });
+  await sale(night, 30000, inHours(-72), { payment: 'refunded', status: 'cancelled' });
+  await sale(night, 20000, inHours(-72), { status: 'cancelled' });
+  const back = (total, at) => db.update(payments).set({ refundRequestedAt: at }).where(eq(payments.amount, total));
+  await back(50000, new Date());
+  await back(30000, inHours(-72));
+  // Asked for, but it has not gone through.
+  await back(20000, new Date());
+  const today = indianDate(new Date());
+  const refunded = async (from) => {
+    const { refunds, refundedAmount } = (await send('get', `/reports/revenue?from=${from}&to=${today}`).expect(200)).body;
+    return [refunds, refundedAmount];
+  };
+  expect(await refunded(today)).toEqual([1, 50000]);
+  expect(await refunded(indianDate(inHours(-72)))).toEqual([2, 80000]);
 });

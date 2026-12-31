@@ -97,31 +97,38 @@ export default function Revenue() {
       <QuickDates choices={quick} from={from} to={to} onChoose={(dates) => setParams(dates, { replace: true })} />
       <div className="mt-8">
         <Loaded request={report}>
-          {({ total, before, snacks, days, movies, cinemas }) =>
-            total.bookings === 0 ? (
-              <EmptyState title="No sales in these dates" message="Paid bookings will appear here. Choose other dates to see earlier sales." />
-            ) : (
-              <>
-                <p className="font-display text-6xl font-bold">{formatPrice(total.revenue)}</p>
-                <p className="mt-2 text-haze">
-                  {total.tickets} {total.tickets === 1 ? 'ticket' : 'tickets'} in {total.bookings} {total.bookings === 1 ? 'booking' : 'bookings'}, without refunds
+          {({ total, before, snacks, refunds, refundedAmount, days, movies, cinemas }) => (
+            <>
+              {refunds > 0 && (
+                <p className="mb-4 text-haze">
+                  {formatPrice(refundedAmount)} went back to customers in {refunds} {refunds === 1 ? 'refund' : 'refunds'} in these dates.
                 </p>
-                <p className="mt-1">
-                  On average {formatPrice(Math.round(total.revenue / total.bookings))} for a booking and {formatPrice(Math.round(total.revenue / total.tickets))} for a ticket, with snacks
-                </p>
-                {snacks > 0 && <p className="mt-1">Snacks worth {formatPrice(snacks)} are part of it, before promo codes</p>}
-                <BestDay days={days} />
-                <p className="mt-1">{describeChange(total.revenue, before.revenue, daysBefore(from, to))}</p>
-                <SalesTable title="By movie" column="Movie" rows={movies} total={total.revenue} nameOf={(row) => row.name} />
-                <DownloadButton what="films" column="Movie" rows={movies} dates={dates} nameOf={(row) => row.name} />
-                <SalesTable title="By cinema" column="Cinema" rows={cinemas} total={total.revenue} nameOf={(row) => `${row.name}, ${row.city}`} />
-                <DownloadButton what="cinemas" column="Cinema" rows={cinemas} dates={dates} nameOf={(row) => `${row.name}, ${row.city}`} />
-                {days.length > 1 && <SalesTable title="By weekday" column="Weekday" rows={weekdaysOf(days)} total={total.revenue} nameOf={(row) => row.name} />}
-                <SalesTable title="By day" column="Day" rows={days} total={total.revenue} nameOf={(row) => formatReleaseDate(row.date)} />
-                <DownloadButton what="days" column="Day" rows={days} dates={dates} nameOf={(row) => row.date} />
-              </>
-            )
-          }
+              )}
+              {total.bookings === 0 ? (
+                <EmptyState title="No sales in these dates" message="Paid bookings will appear here. Choose other dates to see earlier sales." />
+              ) : (
+                <>
+                  <p className="font-display text-6xl font-bold">{formatPrice(total.revenue)}</p>
+                  <p className="mt-2 text-haze">
+                    {total.tickets} {total.tickets === 1 ? 'ticket' : 'tickets'} in {total.bookings} {total.bookings === 1 ? 'booking' : 'bookings'}, without refunds
+                  </p>
+                  <p className="mt-1">
+                    On average {formatPrice(Math.round(total.revenue / total.bookings))} for a booking and {formatPrice(Math.round(total.revenue / total.tickets))} for a ticket, with snacks
+                  </p>
+                  {snacks > 0 && <p className="mt-1">Snacks worth {formatPrice(snacks)} are part of it, before promo codes</p>}
+                  <BestDay days={days} />
+                  <p className="mt-1">{describeChange(total.revenue, before.revenue, daysBefore(from, to))}</p>
+                  <SalesTable title="By movie" column="Movie" rows={movies} total={total.revenue} nameOf={(row) => row.name} />
+                  <DownloadButton what="films" column="Movie" rows={movies} dates={dates} nameOf={(row) => row.name} />
+                  <SalesTable title="By cinema" column="Cinema" rows={cinemas} total={total.revenue} nameOf={(row) => `${row.name}, ${row.city}`} />
+                  <DownloadButton what="cinemas" column="Cinema" rows={cinemas} dates={dates} nameOf={(row) => `${row.name}, ${row.city}`} />
+                  {days.length > 1 && <SalesTable title="By weekday" column="Weekday" rows={weekdaysOf(days)} total={total.revenue} nameOf={(row) => row.name} />}
+                  <SalesTable title="By day" column="Day" rows={days} total={total.revenue} nameOf={(row) => formatReleaseDate(row.date)} />
+                  <DownloadButton what="days" column="Day" rows={days} dates={dates} nameOf={(row) => row.date} />
+                </>
+              )}
+            </>
+          )}
         </Loaded>
       </div>
     </AdminPage>
