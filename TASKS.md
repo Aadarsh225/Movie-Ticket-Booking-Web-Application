@@ -3,7 +3,7 @@
 One task = one tested commit. A box is ticked only when the work is implemented and its check has been run.
 Design details are in [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
-**Current task:** none, all tasks are done
+**Current task:** T421 to T425, more features
 **Known errors:** none
 **Next step:** Razorpay can replace the demo gateway once its keys are available. Payments use a demo gateway because Razorpay keys are not available.
 
@@ -447,6 +447,11 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T418** From a quiet or nearly full showtime to the place where it is changed, for staff. *Check: only its film, cinema and day are listed.*
 - [x] **T419** Share the numbers of today, for staff. *Check: they are the ones on the page, and nothing is offered before they are loaded.*
 - [x] **T420** From a customer to all their messages, for staff. *Check: the waiting ones lead only to those of this customer.*
+- [x] **T421** The changes of one administrator with one click, for staff. *Check: the chosen day stays, and the list begins at its first page.*
+- [ ] **T422** From a film or cinema in the dashboard to the page visitors see. *Check: a hidden film and a closed cinema have no link.*
+- [ ] **T423** Add a promo code like an old one, for staff. *Check: discount and conditions are filled in, the code and dates are not, and the old code stays as it is.*
+- [ ] **T424** Ask a follow-up question about an answered message. *Check: the form names the message, and the text typed for another question is kept.*
+- [ ] **T425** Let go of unpaid seats from the home page. *Check: it asks first, and the seats are free again at once.*
 
 ## Phase 12: Testing and security
 - [x] **T52** Full customer and admin journeys in a browser. *Check: findings fixed and rerun.*

@@ -64,3 +64,12 @@ test('the changes of today and yesterday in India are one click away, and keep t
   expect(screen.getByRole('button', { name: 'Today' })).toHaveAttribute('aria-pressed', 'true');
   vi.useRealTimers();
 });
+
+test('the changes of one administrator are one click away, on the chosen day and from the first page', async () => {
+  const get = mockAdminApi(() => page([{ id: 'a1', action: 'Cancelled a booking', subject: 'ABCD2345', createdAt: '2027-01-10T13:00:00Z', user: { name: 'Asha Rao', email: 'asha@example.com' } }], 3));
+  const router = open('/admin/activity?date=2027-01-10&page=2');
+  await userEvent.click(await screen.findByRole('link', { name: 'Only changes by Asha Rao' }));
+  expect(router.state.location.search).toBe('?q=asha%40example.com&date=2027-01-10');
+  await vi.waitFor(() => expect(get.mock.calls.at(-1)[0]).toBe('/admin/activity?q=asha%40example.com&date=2027-01-10&page=1'));
+  expect(await screen.findByLabelText('Change, name or administrator')).toHaveValue('asha@example.com');
+});

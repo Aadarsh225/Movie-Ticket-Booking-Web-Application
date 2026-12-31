@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import AdminPage from '../../components/admin/AdminPage.jsx';
 import DownloadButton from '../../components/admin/DownloadButton.jsx';
 import Loaded from '../../components/admin/Loaded.jsx';
@@ -41,7 +42,9 @@ export default function Activity() {
                       {formatShowDay(entry.createdAt)}, {formatShowTime(entry.createdAt)}
                     </td>
                     <td>
-                      {entry.user.name}
+                      <Link to={`/admin/activity?${new URLSearchParams({ q: entry.user.email, ...(values.date && { date: values.date }) })}`} aria-label={`Only changes by ${entry.user.name}`} className="font-semibold text-marquee underline underline-offset-4">
+                        {entry.user.name}
+                      </Link>
                       <span className="block text-sm break-all text-haze">{entry.user.email}</span>
                     </td>
                     <td>{entry.action}</td>
