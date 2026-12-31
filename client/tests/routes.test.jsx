@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { clerk } from './clerk-mock.jsx';
@@ -77,4 +77,22 @@ test('the end of a page leads back to its top, with the focus', async () => {
   await userEvent.click(await screen.findByRole('button', { name: 'Back to top' }));
   expect(window.scrollTo).toHaveBeenLastCalledWith(0, 0);
   expect(screen.getByRole('main')).toHaveFocus();
+});
+test('an announcement can be hidden, which another one does not follow', async () => {
+  localStorage.removeItem('hidden-notice');
+  const visit = (text) => {
+    cleanup();
+    mockApi(() => ({ items: [] }), text);
+    open('/nowhere');
+    return screen.findByText('Page not found');
+  };
+  await visit('Closed on Friday');
+  await userEvent.click(await screen.findByRole('button', { name: 'Hide this announcement' }));
+  expect(screen.queryByText('Closed on Friday')).not.toBeInTheDocument();
+  expect(screen.getByRole('main')).toHaveFocus();
+  await visit('Closed on Friday');
+  expect(screen.queryByText('Closed on Friday')).not.toBeInTheDocument();
+  await visit('Open again');
+  expect(await screen.findByText('Open again')).toBeInTheDocument();
+  localStorage.removeItem('hidden-notice');
 });

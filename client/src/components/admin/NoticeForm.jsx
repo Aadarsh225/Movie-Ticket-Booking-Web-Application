@@ -18,7 +18,7 @@ export default function NoticeForm({ text, lastDay }) {
 
   return (
     <form onSubmit={save} className="max-w-2xl space-y-4">
-      <Input label="Message" name="text" multiline rows={2} maxLength={200} defaultValue={text} hint="Shown at the top of every page. Leave it empty to show nothing." error={fieldError(error, 'text')} />
+      <Input label="Message" name="text" multiline rows={2} maxLength={200} defaultValue={text} hint="Shown at the top of every page until a visitor hides it. Leave it empty to show nothing." error={fieldError(error, 'text')} />
       <Input label="Last day" name="lastDay" type="date" min={indianDate(new Date())} defaultValue={lastDay ?? ''} hint="Leave it empty to show the message until you remove it." error={fieldError(error, 'lastDay')} />
       {error && (
         <p role="alert" className="text-blush">
