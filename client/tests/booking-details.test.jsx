@@ -1,10 +1,15 @@
 import { act, cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { api } from '../src/lib/api.js';
+import { saveFile } from '../src/lib/download.js';
+import { ticketPicture } from '../src/lib/ticket-picture.js';
 import { clerk } from './clerk-mock.jsx';
 import { booking, httpError, mockApi, open, seat } from './helpers.jsx';
 
 vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
+vi.mock('../src/lib/download.js', () => ({ saveFile: vi.fn() }));
+// The test browser has no canvas.
+vi.mock('../src/lib/ticket-picture.js', () => ({ ticketPicture: vi.fn() }));
 beforeEach(() => {
   clerk.reset();
   clerk.state.signedIn = true;
@@ -359,4 +364,26 @@ test('the ticket says from when it is checked in, with the day after a night, un
     expect(screen.queryByText(/^Check-in from/)).not.toBeInTheDocument();
     cleanup();
   }
+});
+test('a coming ticket is saved as a picture, and a browser that cannot make one says so', async () => {
+  ticketPicture.mockResolvedValueOnce('png').mockRejectedValueOnce(new TypeError('No canvas'));
+  const movieTitle = 'A '.repeat(40);
+  let answer = { ...booking, movieTitle, status: 'confirmed' };
+  mockBooking(() => answer);
+  open('/bookings/b1');
+  const button = await screen.findByRole('button', { name: 'Save as picture' });
+  await userEvent.click(button);
+  const [code, lines] = ticketPicture.mock.lastCall;
+  expect(code).toBe(screen.getByTitle('Ticket code for booking ABCD2345').closest('svg'));
+  expect(lines[0]).toBe('ABCD2345');
+  expect(lines[1]).toHaveLength(45);
+  expect(lines.at(-1)).toBe('Seats A2, A10');
+  expect(saveFile).toHaveBeenCalledExactlyOnceWith('ticket-ABCD2345.png', 'image/png', 'png');
+  await userEvent.click(button);
+  expect(await screen.findByText(/cannot make the picture/)).toBeInTheDocument();
+  cleanup();
+  answer = { ...answer, checkedInAt: '2027-01-10T12:30:00Z' };
+  open('/bookings/b1');
+  await screen.findByText('This ticket has been used. Enjoy the film.');
+  expect(screen.queryByRole('button', { name: 'Save as picture' })).not.toBeInTheDocument();
 });

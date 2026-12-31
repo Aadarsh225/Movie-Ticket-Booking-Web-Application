@@ -3,7 +3,7 @@
 One task = one tested commit. A box is ticked only when the work is implemented and its check has been run.
 Design details are in [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
-**Current task:** none, all tasks are done
+**Current task:** T411 to T415, more features
 **Known errors:** none
 **Next step:** Razorpay can replace the demo gateway once its keys are available. Payments use a demo gateway because Razorpay keys are not available.
 
@@ -437,6 +437,11 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T408** The bookings for the shows of today or tomorrow with one click, for staff. *Check: the other choices stay.*
 - [x] **T409** Make this device forget what it remembers. *Check: everything the site keeps in the browser, and nobody is signed out.*
 - [x] **T410** Share a list of films. *Check: the link opens the same choices, on the first page.*
+- [x] **T411** Save a ticket as a picture, for a cinema without internet. *Check: its code reads the same as the one on the ticket, and a used or past ticket has none.*
+- [ ] **T412** Share the stars you gave a film. *Check: only with a rating, and only while the film has a page.*
+- [ ] **T413** From a booking to everything about its customer, for staff. *Check: the name leads to the right customer.*
+- [ ] **T414** Share a promo code, for staff. *Check: the text names every condition, and only codes that work can be shared.*
+- [ ] **T415** Make a common question from an answered message, for staff. *Check: nothing is published before staff save it, and leaving the form forgets it.*
 
 ## Phase 12: Testing and security
 - [x] **T52** Full customer and admin journeys in a browser. *Check: findings fixed and rerun.*
