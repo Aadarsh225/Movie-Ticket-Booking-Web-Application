@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
+import Checkbox from '../components/ui/Checkbox.jsx';
 import Input from '../components/ui/Input.jsx';
 import Select from '../components/ui/Select.jsx';
 import Skeleton from '../components/ui/Skeleton.jsx';
@@ -34,9 +35,13 @@ function CinemaList({ cinemas }) {
     change,
   } = useListParams(['facility', 'format', 'sort']);
   const [text, setText] = useState('');
+  const [onlyFavourites, setOnlyFavourites] = useState(false);
+  const isFavourite = (cinema) => favourites.includes(cinema.id);
+  // Without a favourite, or with nothing else, the choice would change nothing.
+  const canNarrow = cinemas.some(isFavourite) && !cinemas.every(isFavourite);
   const words = text.toLowerCase().split(/\s+/).filter(Boolean);
   const isNamed = ({ name, address }) => words.every((word) => `${name} ${address}`.toLowerCase().includes(word));
-  const matching = cinemas.filter((cinema) => isNamed(cinema) && (!city || cinema.city === city) && (!facility || cinema.facilities.includes(facility)) && (!format || cinema.formats.includes(format)));
+  const matching = cinemas.filter((cinema) => isNamed(cinema) && (!onlyFavourites || isFavourite(cinema)) && (!city || cinema.city === city) && (!facility || cinema.facilities.includes(facility)) && (!format || cinema.formats.includes(format)));
   const nearby = favouritesFirst(compare[sort] ? matching.toSorted(compare[sort]) : matching, favourites);
   // Only what at least one cinema has.
   const offered = Object.entries(facilities).filter(([name]) => cinemas.some((cinema) => cinema.facilities.includes(name)));
@@ -52,8 +57,9 @@ function CinemaList({ cinemas }) {
         {offered.length > 0 && <Select label="Facility" value={facility} onChange={(event) => change({ facility: event.target.value })} options={[['', 'Any facility'], ...offered]} />}
         {(shownFormats.length > 1 || format) && <Select label="Format" value={format} onChange={(event) => change({ format: event.target.value })} options={[['', 'Any format'], ...shownFormats.map((name) => [name, name])]} />}
         {cinemas.length > 1 && <Select label="Sort by" value={sort} onChange={(event) => change({ sort: event.target.value })} options={sorts} />}
+        {canNarrow && <Checkbox label="Only my favourite cinemas" checked={onlyFavourites} onChange={(event) => setOnlyFavourites(event.target.checked)} />}
       </div>
-      <div aria-live="polite">{nearby.length === 0 && <p className="text-haze">{words.length > 0 ? 'No cinema matches. Try fewer words, or another city or facility.' : format ? 'No cinema matches. Choose another city, facility or format.' : facility ? 'No cinema matches. Choose another city or facility.' : `There is no cinema in ${city}. Choose another city.`}</p>}</div>
+      <div aria-live="polite">{nearby.length === 0 && <p className="text-haze">{onlyFavourites ? 'None of your favourite cinemas matches. Change your choices, or look at all cinemas.' : words.length > 0 ? 'No cinema matches. Try fewer words, or another city or facility.' : format ? 'No cinema matches. Choose another city, facility or format.' : facility ? 'No cinema matches. Choose another city or facility.' : `There is no cinema in ${city}. Choose another city.`}</p>}</div>
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {nearby.map((cinema) => (
           <li key={cinema.id} className="relative rounded-lg bg-midnight p-5 hover:bg-velvet">

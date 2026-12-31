@@ -279,3 +279,19 @@ test('cinemas say from what price they sell tickets and are sorted by it', async
   await userEvent.selectOptions(screen.getByLabelText('Sort by'), 'Lowest price first');
   expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual(['Palace', 'Galaxy', 'Apsara']);
 });
+
+test('the list is narrowed to favourite cinemas when that changes something', async () => {
+  localStorage.setItem('favourite-cinemas', '["k2"]');
+  mockApi(() => ({ items: [regal, palace] }));
+  open('/cinemas');
+  await userEvent.click(await screen.findByLabelText('Only my favourite cinemas'));
+  expect(screen.getByRole('link', { name: 'Palace' })).toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: 'Regal' })).not.toBeInTheDocument();
+  await userEvent.selectOptions(screen.getByLabelText('City'), 'Cuttack');
+  expect(screen.getByText(/^None of your favourite cinemas matches/)).toBeInTheDocument();
+  cleanup();
+  localStorage.setItem('favourite-cinemas', '[]');
+  open('/cinemas');
+  expect(await screen.findByRole('link', { name: 'Regal' })).toBeInTheDocument();
+  expect(screen.queryByLabelText('Only my favourite cinemas')).not.toBeInTheDocument();
+});
