@@ -3,7 +3,7 @@
 One task = one tested commit. A box is ticked only when the work is implemented and its check has been run.
 Design details are in [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
-**Current task:** none, all tasks are done
+**Current task:** T316 to T320, more features
 **Known errors:** none
 **Next step:** Razorpay can replace the demo gateway once its keys are available. Payments use a demo gateway because Razorpay keys are not available.
 
@@ -342,6 +342,11 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T313** Add the day a film comes out to the calendar. *Check: a whole day in any time zone, and only for films that are not out yet.*
 - [x] **T314** Which snacks sold in the chosen dates, in the revenue report. *Check: the same money as the sum of the snacks, the highest first.*
 - [x] **T315** Turn off the emails about films on the watchlist. *Check: nobody who turned them off gets one, everybody else still does, and the email says how.*
+- [x] **T316** Rate a film right in the list of films you have seen. *Check: a review written in the meantime keeps its text, and a failure can be tried again.*
+- [ ] **T317** Download the showtimes as a spreadsheet. *Check: the same filters as the list, every page of it, and only for administrators.*
+- [ ] **T318** Find showtimes that are over by a chosen hour. *Check: Indian time, also for shows that end or begin after midnight.*
+- [ ] **T319** How many customers are new and how many had booked before, in the revenue report. *Check: each customer counts once, and only money that was kept.*
+- [ ] **T320** Read only the reviews with a text. *Check: together with a number of stars, with the right number of pages, and the average stays that of all reviews.*
 
 ## Phase 12: Testing and security
 - [x] **T52** Full customer and admin journeys in a browser. *Check: findings fixed and rerun.*

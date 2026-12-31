@@ -1,5 +1,7 @@
+import { useRef, useState } from 'react';
 import { Link } from 'react-router';
 import Poster from '../components/movies/Poster.jsx';
+import StarPicker from '../components/movies/StarPicker.jsx';
 import Stars from '../components/movies/Stars.jsx';
 import Button from '../components/ui/Button.jsx';
 import Checkbox from '../components/ui/Checkbox.jsx';
@@ -8,9 +10,12 @@ import SearchForm from '../components/ui/SearchForm.jsx';
 import Select from '../components/ui/Select.jsx';
 import Skeleton from '../components/ui/Skeleton.jsx';
 import { EmptyState, ErrorState } from '../components/ui/StateMessage.jsx';
+import { useToast } from '../context/toast-context.js';
+import { api } from '../lib/api.js';
 import { formatPrice, formatReleaseDate, formatRuntime, indianDate } from '../lib/format.js';
 import { useApi } from '../lib/useApi.js';
 import { useListParams } from '../lib/useListParams.js';
+import { useSubmit } from '../lib/useSubmit.js';
 
 const sorts = [
   ['', 'Seen last first'],
@@ -18,11 +23,63 @@ const sorts = [
   ['visits', 'Seen most often first'],
 ];
 
+function RateFilm({ film, onRated }) {
+  const [rating, setRating] = useState(0);
+  const { busy, error, submit } = useSubmit();
+
+  async function save(event) {
+    event.preventDefault();
+    const path = `/movies/${film.id}/review`;
+    const saved = await submit(async () => {
+      // A review written in another tab since this list was loaded keeps its text.
+      const { review } = (await api.get(path)).data;
+      return api.put(path, { rating, text: review?.text ?? '', spoiler: review?.spoiler ?? false });
+    });
+    if (saved) onRated(saved.review);
+  }
+
+  return (
+    <form onSubmit={save} className="mt-2 space-y-2">
+      <StarPicker
+        legend={
+          <>
+            Your rating <span className="sr-only">of {film.title}</span>
+          </>
+        }
+        value={rating}
+        onChange={setRating}
+      />
+      {error && (
+        <p role="alert" className="text-blush">
+          {error.message}
+        </p>
+      )}
+      {rating > 0 && (
+        <Button type="submit" variant="secondary" loading={busy}>
+          Save rating <span className="sr-only">of {film.title}</span>
+        </Button>
+      )}
+    </form>
+  );
+}
+
 // A film that is no longer on the site has no page to link to.
 function SeenFilm({ film }) {
   const path = `/movies/${film.id}`;
+  const item = useRef(null);
+  const notify = useToast();
+  // What was saved here, until the list is loaded again.
+  const [review, setReview] = useState({ rating: film.myRating, text: film.myReview });
+
+  function finish(saved) {
+    setReview(saved);
+    notify('Your rating was saved.');
+    // The button goes, so the focus needs another place.
+    item.current.querySelector('a').focus();
+  }
+
   return (
-    <li className="flex gap-4 rounded-xl bg-midnight p-4 sm:gap-6">
+    <li ref={item} className="flex gap-4 rounded-xl bg-midnight p-4 sm:gap-6">
       <Poster movie={film} className="w-20 shrink-0 self-start sm:w-24" />
       <div className="min-w-0 flex-1">
         <h2 className="text-3xl">
@@ -38,15 +95,16 @@ function SeenFilm({ film }) {
           {film.visits > 1 ? `Seen ${film.visits} times, last on ` : 'Seen on '}
           {formatReleaseDate(indianDate(film.lastSeen))}
         </p>
-        {film.myRating && (
+        {review.rating && (
           <p className="mt-2 flex flex-wrap items-center gap-x-2">
-            Your rating <Stars rating={film.myRating} />
+            Your rating <Stars rating={review.rating} />
           </p>
         )}
-        {film.myReview && <p className="mt-2 max-w-prose break-words whitespace-pre-line">{film.myReview}</p>}
+        {review.text && <p className="mt-2 max-w-prose break-words whitespace-pre-line">{review.text}</p>}
+        {film.isActive && !review.rating && <RateFilm film={film} onRated={finish} />}
         {film.isActive && (
           <Link to={`${path}#reviews`} className="mt-1 inline-flex min-h-11 items-center font-semibold text-marquee underline underline-offset-4">
-            {film.myRating ? 'Change your review' : 'Rate'} <span className="sr-only">{film.myRating ? `of ${film.title}` : film.title}</span>
+            {review.rating ? 'Change your review' : 'Write a review'} <span className="sr-only">of {film.title}</span>
           </Link>
         )}
       </div>

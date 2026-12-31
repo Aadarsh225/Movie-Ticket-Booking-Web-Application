@@ -1,5 +1,6 @@
-import { cleanup, screen } from '@testing-library/react';
+import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { api } from '../src/lib/api.js';
 import { clerk } from './clerk-mock.jsx';
 import { booking, httpError, mockApi, open, page } from './helpers.jsx';
 
@@ -21,7 +22,7 @@ test('seen films show the visits, the total time and the own rating or a link to
   // The show began at half past one at night in India.
   expect(screen.getAllByText('Seen 2 times, last on 11 January 2027')).toHaveLength(2);
   expect(screen.getAllByRole('img', { name: '4 out of 5 stars' })).toHaveLength(1);
-  expect(screen.getByRole('link', { name: 'Rate Last Reel' })).toHaveAttribute('href', '/movies/m2#reviews');
+  expect(screen.getByRole('link', { name: 'Write a review of Last Reel' })).toHaveAttribute('href', '/movies/m2#reviews');
   expect(screen.queryByRole('link', { name: /Gone/ })).not.toBeInTheDocument();
 });
 
@@ -149,4 +150,33 @@ test('what was paid is said for all films, but not for a search', async () => {
   open('/films-seen?q=train');
   await screen.findByRole('heading', { name: 'Night Train' });
   expect(screen.queryByText(/^You paid/)).not.toBeInTheDocument();
+});
+
+test('a film is rated in the list, a failure can be tried again, and a text written meanwhile is kept', async () => {
+  const unrated = { ...film, myRating: null, myReview: null };
+  let written = null;
+  mockApi((url) => {
+    if (url.pathname === '/me') return { id: 'u1', role: 'user' };
+    if (url.pathname.endsWith('/review')) return { review: written };
+    return { ...page([unrated, { ...unrated, id: 'm2', title: 'Last Reel' }, { ...unrated, id: 'm3', title: 'Gone', isActive: false }]), minutes: 375 };
+  });
+  const put = vi.spyOn(api, 'put').mockRejectedValueOnce(httpError(500, 'X', 'Broken')).mockImplementation(async (url, body) => ({ data: { review: { id: 'r1', ...body } } }));
+  open('/films-seen');
+  const picker = within(await screen.findByRole('group', { name: 'Your rating of Last Reel' }));
+  expect(screen.queryByRole('group', { name: /Gone/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /^Save rating/ })).not.toBeInTheDocument();
+  await userEvent.click(picker.getByRole('radio', { name: '4 stars' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Save rating of Last Reel' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Broken');
+  written = { id: 'r1', rating: 2, text: 'Too <b>loud</b>', spoiler: true };
+  await userEvent.click(screen.getByRole('button', { name: 'Save rating of Last Reel' }));
+  expect(await screen.findByRole('img', { name: '4 out of 5 stars' })).toBeInTheDocument();
+  expect(put.mock.calls).toEqual([
+    ['/movies/m2/review', { rating: 4, text: '', spoiler: false }],
+    ['/movies/m2/review', { rating: 4, text: 'Too <b>loud</b>', spoiler: true }],
+  ]);
+  expect(screen.getByText('Too <b>loud</b>')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Last Reel' })).toHaveFocus();
+  // The other film still waits for its stars.
+  expect(screen.getByRole('group', { name: 'Your rating of Night Train' })).toBeInTheDocument();
 });

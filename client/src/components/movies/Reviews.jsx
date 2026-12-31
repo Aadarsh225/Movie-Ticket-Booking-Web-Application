@@ -17,6 +17,7 @@ import { ErrorState } from '../ui/StateMessage.jsx';
 import ReplyReview from './ReplyReview.jsx';
 import ReportReview from './ReportReview.jsx';
 import ReviewItem from './ReviewItem.jsx';
+import StarPicker from './StarPicker.jsx';
 
 // Five stars first, as people expect. The bars only repeat the numbers beside them.
 function StarCounts({ stars, total }) {
@@ -47,26 +48,6 @@ const orders = [
   ['lowest', 'Lowest rating first'],
 ];
 
-// Radio buttons underneath, so the keyboard and screen readers work as usual.
-function StarPicker({ value, onChange }) {
-  return (
-    <fieldset>
-      <legend className="mb-1 font-medium">Your rating</legend>
-      <div className="flex">
-        {[1, 2, 3, 4, 5].map((star) => (
-          <label key={star} className={`flex size-11 cursor-pointer items-center justify-center rounded-md text-3xl has-focus-visible:outline-3 has-focus-visible:outline-marquee ${star <= value ? 'text-marquee' : 'text-seam hover:text-haze'}`}>
-            <input type="radio" name="rating" value={star} required checked={star === value} onChange={() => onChange(star)} className="sr-only" />
-            <span aria-hidden="true">★</span>
-            <span className="sr-only">
-              {star} {star === 1 ? 'star' : 'stars'}
-            </span>
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
-
 function ReviewForm({ movieId, review, onChanged }) {
   const [rating, setRating] = useState(review?.rating ?? 0);
   const [deleting, setDeleting] = useState(false);
@@ -81,7 +62,7 @@ function ReviewForm({ movieId, review, onChanged }) {
 
   return (
     <form onSubmit={save} className="mt-6 max-w-2xl space-y-4 rounded-xl bg-midnight p-5">
-      <StarPicker value={rating} onChange={setRating} />
+      <StarPicker legend="Your rating" value={rating} onChange={setRating} />
       <Input label="Your review" name="text" multiline rows={4} maxLength={1000} hint="Optional. Your first name is shown with it." defaultValue={review?.text} />
       <Checkbox label="My review gives away the story" name="spoiler" defaultChecked={review?.spoiler} />
       {error && (
