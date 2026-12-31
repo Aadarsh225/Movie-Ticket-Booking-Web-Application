@@ -3,7 +3,7 @@ import { afterAll, beforeEach, expect, test } from 'vitest';
 import { bookingSeats, reviews } from '../src/db/schema.js';
 import { indianDate, indianDayRange } from '../src/time.js';
 import { factories, inHours } from './factories.js';
-import { testApp } from './test-app.js';
+import { as, testApp } from './test-app.js';
 import { connectTestDb } from './test-db.js';
 
 const { pool, db, reset } = connectTestDb();
@@ -237,4 +237,19 @@ test('films are found by a minimum rating, which leaves out those without one', 
   expect((await titles('?rated=7')).sort()).toEqual(['Best', 'Good']);
   expect(await titles('?rated=8')).toEqual(['Best']);
   await request(app).get('/api/movies?rated=11').expect(400);
+});
+
+test('a customer can leave out the films they have seen with a paid ticket', async () => {
+  const [asha, ravi] = [await make.user({ clerkId: 'asha' }), await make.user({ clerkId: 'ravi' })];
+  const screen = await make.screen(await make.cinema());
+  const visit = async (title, user, hours, values) => make.booking(user, await make.show(await make.movie({ title }), screen, inHours(hours)), values);
+  const paid = { status: 'confirmed', confirmedAt: new Date() };
+  await visit('Seen', asha, -5, paid);
+  await visit('Still to come', asha, 5, paid);
+  await visit('Not paid', asha, -10, { status: 'expired' });
+  await visit('Seen by Ravi', ravi, -15, paid);
+  const { body } = await request(app).get('/api/movies?unseen=true&sort=title').set(as('asha')).expect(200);
+  expect(body.items.map((item) => item.title)).toEqual(['Not paid', 'Seen by Ravi', 'Still to come']);
+  expect(body.total).toBe(3);
+  await request(app).get('/api/movies?unseen=true').expect(401);
 });

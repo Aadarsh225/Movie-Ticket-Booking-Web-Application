@@ -1,4 +1,4 @@
-import { and, arrayContains, arrayOverlaps, asc, count, desc, eq, exists, gt, gte, ilike, inArray, isNull, lt, lte, max, min, ne, or, sql } from 'drizzle-orm';
+import { and, arrayContains, arrayOverlaps, asc, count, desc, eq, exists, gt, gte, ilike, inArray, isNull, lt, lte, max, min, ne, notExists, or, sql } from 'drizzle-orm';
 import { bookings, bookingSeats, cinemas, movies, reviews, screens, shows } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import { indianDate, indianDayRange } from '../time.js';
@@ -73,7 +73,15 @@ const soldThisWeek = sql`(select count(*) from ${bookingSeats} inner join ${book
 
 const hasActorLike = (q) => sql`exists (select from jsonb_array_elements(${movies.cast}) as person where person ->> 'name' ilike ${containsPattern(q)})`;
 
-export async function listMovies(db, { q, person, genre, language, age, length, rated, date, city, format, section, sort, page, limit }) {
+// Someone has seen a film once a show they paid for has begun.
+const seenBy = (db, user) =>
+  db
+    .select({ one: sql`1` })
+    .from(bookings)
+    .innerJoin(shows, eq(shows.id, bookings.showId))
+    .where(and(eq(bookings.userId, user.id), eq(shows.movieId, movies.id), eq(bookings.status, 'confirmed'), lte(shows.startsAt, new Date())));
+
+export async function listMovies(db, { q, person, genre, language, age, length, rated, date, city, format, section, unseen, sort, page, limit }, user) {
   // Only undefined conditions are skipped by and(); false would become part of the query.
   const conditions = [
     eq(movies.isActive, true),
@@ -86,6 +94,7 @@ export async function listMovies(db, { q, person, genre, language, age, length, 
     length && lengths[length],
     // Films without a rating are left out.
     rated && gte(movies.rating, rated),
+    unseen && notExists(seenBy(db, user)),
     (date || city || format) && hasUpcomingShow(db, date, city, format),
     section === 'featured' && eq(movies.isFeatured, true),
     section === 'now-showing' && hasUpcomingShow(db),

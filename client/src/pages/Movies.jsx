@@ -3,10 +3,12 @@ import { useNavigate, useSearchParams } from 'react-router';
 import MovieCard, { movieGrid, MovieCardsLoading } from '../components/movies/MovieCard.jsx';
 import MovieSearchField from '../components/movies/MovieSearchField.jsx';
 import Button from '../components/ui/Button.jsx';
+import Checkbox from '../components/ui/Checkbox.jsx';
 import Input from '../components/ui/Input.jsx';
 import Pagination from '../components/ui/Pagination.jsx';
 import Select from '../components/ui/Select.jsx';
 import { EmptyState, ErrorState } from '../components/ui/StateMessage.jsx';
+import { useUser } from '../context/user-context.js';
 import { api } from '../lib/api.js';
 import { formatLanguage, indianDate } from '../lib/format.js';
 import { formats } from '../lib/formats.js';
@@ -54,7 +56,7 @@ const lengths = [
   ['long', 'Over 2 hours'],
 ];
 
-const filterNames = ['q', 'person', 'section', 'date', 'city', 'format', 'genre', 'language', 'age', 'length', 'rated', 'sort'];
+const filterNames = ['q', 'person', 'section', 'date', 'city', 'format', 'genre', 'language', 'age', 'length', 'rated', 'unseen', 'sort'];
 
 // The last page the server gives.
 const MAX_PAGE = 1000;
@@ -93,6 +95,9 @@ export default function Movies() {
   // The address holds every filter, so refresh, back and shared links all work.
   const [params, setParams] = useSearchParams();
   const filters = Object.fromEntries(filterNames.map((name) => [name, params.get(name) ?? '']));
+  const { status } = useUser();
+  // Nobody knows what a visitor has seen, so a shared link lists every film.
+  if (status !== 'ready') filters.unseen = '';
   const page = Math.max(1, Number.parseInt(params.get('page'), 10) || 1);
 
   const query = new URLSearchParams({ page });
@@ -161,6 +166,7 @@ export default function Movies() {
         <Select label="Suitable for" options={ages} {...field('age')} />
         <Select label="Length" options={lengths} {...field('length')} />
         <Select label="Rating" options={ratings} {...field('rated')} />
+        {status === 'ready' && <Checkbox label="Only films I have not seen" checked={filters.unseen === 'true'} onChange={(event) => change('unseen', event.target.checked ? 'true' : '')} />}
         <Select label="Sort by" options={sorts} {...field('sort')} value={filters.sort || 'popular'} />
         {filterNames.some((name) => name !== 'sort' && filters[name]) && (
           <Button variant="secondary" className="justify-self-start" onClick={clear}>

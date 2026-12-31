@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { clerk } from './clerk-mock.jsx';
 import { httpError, mockApi, movie, open } from './helpers.jsx';
@@ -258,4 +258,21 @@ test('a minimum rating is kept in the address, sent and cleared', async () => {
   expect(seen.at(-1)).toBe('7');
   await userEvent.click(screen.getByRole('button', { name: 'Clear all filters' }));
   expect(router.state.location.search).toBe('?sort=title');
+});
+
+test('customers can leave out the films they have seen, and visitors get every film', async () => {
+  clerk.state.signedIn = true;
+  const get = mockApi((url) => ({ '/movies/filters': filters, '/me': { id: 'u1', role: 'user' } })[url.pathname] ?? list([movie]));
+  const router = open('/movies?genre=Drama');
+  await userEvent.click(await screen.findByLabelText('Only films I have not seen'));
+  expect(router.state.location.search).toBe('?genre=Drama&unseen=true');
+  await screen.findByRole('link', { name: 'Night Train' });
+  expect(get.mock.calls.map(([url]) => url)).toContain('/movies?page=1&genre=Drama&unseen=true');
+  cleanup();
+  clerk.reset();
+  get.mockClear();
+  open('/movies?unseen=true');
+  await screen.findByRole('link', { name: 'Night Train' });
+  expect(screen.queryByLabelText('Only films I have not seen')).not.toBeInTheDocument();
+  expect(get.mock.calls.some(([url]) => url.includes('unseen'))).toBe(false);
 });
