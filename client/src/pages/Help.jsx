@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import ShareButton from '../components/movies/ShareButton.jsx';
 import Button from '../components/ui/Button.jsx';
@@ -18,23 +18,30 @@ import { useApi } from '../lib/useApi.js';
 import { useDraft } from '../lib/useDraft.js';
 import { useSubmit } from '../lib/useSubmit.js';
 
-function MessageForm({ topic, start, about, onSent }) {
+function MessageForm({ topic, start, about, focus, onSent }) {
   const { busy, error, submit } = useSubmit();
+  const form = useRef(null);
   // One for each booking, so that a question about another one does not turn up here.
   const { draft, keep, forget } = useDraft(`message ${about}`);
 
+  useEffect(() => {
+    if (!focus) return;
+    const { text } = form.current.elements;
+    text.focus();
+    text.setSelectionRange(text.value.length, text.value.length);
+  }, [focus]);
+
   async function send(event) {
     event.preventDefault();
-    const form = event.currentTarget;
-    const sent = await submit(() => api.post('/messages', Object.fromEntries(new FormData(form))));
+    const sent = await submit(() => api.post('/messages', Object.fromEntries(new FormData(form.current))));
     if (!sent) return;
     forget();
-    form.elements.text.value = '';
+    form.current.elements.text.value = '';
     onSent();
   }
 
   return (
-    <form onSubmit={send} className="mt-8 space-y-4">
+    <form ref={form} onSubmit={send} className="mt-8 space-y-4">
       <Select label="What is it about?" name="topic" options={Object.entries(topics)} defaultValue={topic} className="max-w-xs" />
       <Input label="Your message" name="text" multiline rows={5} required maxLength={2000} defaultValue={draft ?? start} onChange={(event) => keep(event.target.value)} hint="Say which cinema, film or booking it is about." error={fieldError(error, 'text') ?? error?.message} />
       <Button type="submit" loading={busy}>
@@ -98,6 +105,8 @@ function Contact() {
   const { data, error, loading, reload } = useApi(`/messages?page=${page}`);
   const notify = useToast();
   const [withdrawing, setWithdrawing] = useState(null);
+  // The answered message that a new one is about.
+  const [earlier, setEarlier] = useState(null);
 
   function finishWithdrawal() {
     notify('Your message was withdrawn.');
@@ -108,13 +117,18 @@ function Contact() {
 
   function finish() {
     notify('Your message was sent.');
+    setEarlier(null);
     setPage(1);
     reload();
   }
 
   return (
     <>
-      <MessageForm topic={booking ? 'booking' : 'other'} start={booking ? `Booking ${booking}: ` : ''} about={booking ?? 'anything'} onSent={finish} />
+      {earlier ? (
+        <MessageForm key={earlier.id} topic={earlier.topic} start={`About my message of ${formatReleaseDate(indianDate(earlier.createdAt))}: `} about={earlier.id} focus onSent={finish} />
+      ) : (
+        <MessageForm topic={booking ? 'booking' : 'other'} start={booking ? `Booking ${booking}: ` : ''} about={booking ?? 'anything'} onSent={finish} />
+      )}
       <h2 className="mt-14 mb-4 text-3xl">Your messages</h2>
       {data?.answerSeconds != null && <p className="mb-4 text-haze">An answer takes {formatDuration(data.answerSeconds * 1000)} on average.</p>}
       {loading && <Skeleton className="h-32" />}
@@ -130,6 +144,9 @@ function Contact() {
                 <div className="mt-4 border-l-4 border-marquee pl-4">
                   <p className="text-sm text-haze">Answered on {formatReleaseDate(indianDate(message.answeredAt))}</p>
                   <p className="mt-1 break-words whitespace-pre-line">{message.answer}</p>
+                  <Button variant="quiet" className="mt-2 -ml-5" onClick={() => setEarlier(message)}>
+                    Ask more <span className="sr-only">about the message: {message.text.slice(0, 60)}</span>
+                  </Button>
                 </div>
               ) : (
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-3">

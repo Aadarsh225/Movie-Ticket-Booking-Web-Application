@@ -224,3 +224,20 @@ test('an answered message becomes a common question once staff save it, and leav
   expect(screen.getByLabelText('Answer')).toHaveValue('');
   expect(screen.queryByText(/Take out names/)).not.toBeInTheDocument();
 });
+
+test('a follow-up question names the answered message, and what was typed for another question is kept', async () => {
+  const answered = { ...message, text: 'Is there parking?', answer: 'Yes', answeredAt: '2027-01-11T20:00:00Z' };
+  mockApi((url) => ({ '/me': { id: 'u1', role: 'user' }, '/questions': { items: [] } })[url.pathname] ?? page([answered, { ...message, id: 'q5', text: 'Still open' }]));
+  const post = vi.spyOn(api, 'post').mockResolvedValue({ data: message });
+  open('/help');
+  await userEvent.type(await screen.findByLabelText('Your message'), 'Half a thought');
+  await userEvent.click(await screen.findByRole('button', { name: /^Ask more/ }));
+  const field = screen.getByLabelText('Your message');
+  expect(field).toHaveFocus();
+  await userEvent.keyboard('For a bus too?');
+  expect(field).toHaveValue('About my message of 11 January 2027: For a bus too?');
+  await userEvent.click(screen.getByRole('button', { name: 'Send message' }));
+  expect(post).toHaveBeenCalledWith('/messages', { topic: 'cinema', text: 'About my message of 11 January 2027: For a bus too?' });
+  expect(await screen.findByText('Your message was sent.')).toBeInTheDocument();
+  expect(screen.getByLabelText('Your message')).toHaveValue('Half a thought');
+});

@@ -450,7 +450,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T421** The changes of one administrator with one click, for staff. *Check: the chosen day stays, and the list begins at its first page.*
 - [x] **T422** From a film or cinema in the dashboard to the page visitors see. *Check: a hidden film and a closed cinema have no link.*
 - [x] **T423** Add a promo code like an old one, for staff. *Check: discount and conditions are filled in, the code and dates are not, and the old code stays as it is.*
-- [ ] **T424** Ask a follow-up question about an answered message. *Check: the form names the message, and the text typed for another question is kept.*
+- [x] **T424** Ask a follow-up question about an answered message. *Check: the form names the message, and the text typed for another question is kept.*
 - [ ] **T425** Let go of unpaid seats from the home page. *Check: it asks first, and the seats are free again at once.*
 
 ## Phase 12: Testing and security
