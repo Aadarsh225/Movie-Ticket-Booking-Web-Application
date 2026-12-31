@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import CalendarButton from '../components/bookings/CalendarButton.jsx';
 import Countdown from '../components/bookings/Countdown.jsx';
 import { statuses } from '../components/bookings/status.js';
 import Poster from '../components/movies/Poster.jsx';
@@ -114,6 +115,11 @@ export default function Bookings() {
               ))}
             </ul>
             <Pagination page={page} pages={data.pages} onChange={goTo} />
+            {when === 'upcoming' && !q && data.items.some(({ status }) => status === 'confirmed') && (
+              <div className="mt-6">
+                <CalendarButton />
+              </div>
+            )}
           </>
         )}
       </div>

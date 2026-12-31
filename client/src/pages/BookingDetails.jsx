@@ -232,7 +232,7 @@ export default function BookingDetails() {
           </Button>
         )}
         {booking.status === 'confirmed' && new Date(booking.startsAt) > new Date() && (
-          <Button variant="secondary" onClick={() => saveFile(`booking-${booking.reference}.ics`, 'text/calendar', calendarFile(booking, `${window.location.origin}/bookings/${booking.id}`))}>
+          <Button variant="secondary" onClick={() => saveFile(`booking-${booking.reference}.ics`, 'text/calendar', calendarFile([booking]))}>
             Add to calendar
           </Button>
         )}

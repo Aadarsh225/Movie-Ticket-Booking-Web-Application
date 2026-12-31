@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { calendarFile } from '../src/lib/calendar.js';
 import { saveFile } from '../src/lib/download.js';
 import { clerk } from './clerk-mock.jsx';
-import { booking, mockApi, open } from './helpers.jsx';
+import { booking, httpError, mockApi, open, page } from './helpers.jsx';
 
 vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
 vi.mock('../src/lib/download.js', () => ({ saveFile: vi.fn() }));
@@ -13,7 +13,7 @@ const confirmed = { ...booking, status: 'confirmed', endsAt: '2099-01-10T15:05:0
 
 test('the file has the exact times, escaped text and lines of at most 75 bytes', () => {
   const movieTitle = `Tom, Jerry; and \\ friends\nEND:VEVENT ${'रात की गाड़ी '.repeat(8)}`;
-  const file = calendarFile({ ...confirmed, movieTitle }, 'https://site.example/bookings/b1');
+  const file = calendarFile([{ ...confirmed, movieTitle }]);
   const lines = file.split('\r\n');
   expect(lines).toContain('DTSTART:20990110T130000Z');
   expect(lines).toContain('DTEND:20990110T150500Z');
@@ -22,7 +22,7 @@ test('the file has the exact times, escaped text and lines of at most 75 bytes',
   // A title cannot add lines of its own.
   expect(whole.filter((line) => line === 'END:VEVENT')).toHaveLength(1);
   expect(whole).toContain(`SUMMARY:Tom\\, Jerry\\; and \\\\ friends\\nEND:VEVENT ${'रात की गाड़ी '.repeat(8)}`);
-  expect(whole.find((line) => line.startsWith('DESCRIPTION:'))).toContain('Booking reference: ABCD2345\\nhttps://site.example/bookings/b1');
+  expect(whole.find((line) => line.startsWith('DESCRIPTION:'))).toContain('Booking reference: ABCD2345\\nhttp://localhost:3000/bookings/b1');
 });
 
 test('only a confirmed booking for a coming show offers the calendar file', async () => {
@@ -38,4 +38,28 @@ test('only a confirmed booking for a coming show offers the calendar file', asyn
   open('/bookings/b1');
   await screen.findByRole('button', { name: 'Print ticket' });
   expect(screen.queryByRole('button', { name: 'Add to calendar' })).not.toBeInTheDocument();
+});
+
+test('all paid coming bookings are added at once, also those on later pages', async () => {
+  clerk.reset();
+  clerk.state.signedIn = true;
+  saveFile.mockClear();
+  let all = () => page([confirmed, { ...booking, id: 'b2' }, { ...confirmed, id: 'b3', movieTitle: 'Salt Road' }]);
+  mockApi((url) => (url.pathname === '/me' ? { id: 'u1', role: 'user' } : url.searchParams.get('limit') === '50' ? all() : page([confirmed], 2)));
+  open('/bookings');
+  const button = await screen.findByRole('button', { name: 'Add all to calendar' });
+  await userEvent.click(button);
+  const [name, type, text] = saveFile.mock.calls[0];
+  expect([name, type]).toEqual(['my-films.ics', 'text/calendar']);
+  expect(text.match(/^UID:.*$/gm).map((line) => line.trim())).toEqual(['UID:b1@movie-ticket-booking', 'UID:b3@movie-ticket-booking']);
+  expect(text.match(/BEGIN:VCALENDAR/g)).toHaveLength(1);
+  all = () => Promise.reject(httpError(500, 'X', 'Broken'));
+  await userEvent.click(button);
+  expect(await screen.findByText('Broken')).toBeInTheDocument();
+  expect(saveFile).toHaveBeenCalledTimes(1);
+  cleanup();
+  mockApi((url) => (url.pathname === '/me' ? { id: 'u1', role: 'user' } : page([booking])));
+  open('/bookings');
+  await screen.findByRole('link', { name: 'Night Train' });
+  expect(screen.queryByRole('button', { name: 'Add all to calendar' })).not.toBeInTheDocument();
 });

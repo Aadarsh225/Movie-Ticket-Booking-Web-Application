@@ -20,13 +20,9 @@ function fold(line) {
   return result;
 }
 
-// One booked show as an iCalendar file, which every common calendar can open.
-export function calendarFile(booking, url) {
+function entry(booking) {
   const seats = booking.seats.map(seatName).join(', ');
   return [
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    'PRODID:-//Movie Ticket Booking//EN',
     'BEGIN:VEVENT',
     // The same id again updates the entry instead of adding a second one.
     `UID:${booking.id}@movie-ticket-booking`,
@@ -35,11 +31,10 @@ export function calendarFile(booking, url) {
     `DTEND:${stamp(booking.endsAt)}`,
     `SUMMARY:${escape(booking.movieTitle)}`,
     `LOCATION:${escape(`${booking.cinemaName}, ${booking.cinemaAddress}`)}`,
-    `DESCRIPTION:${escape(`${booking.screenName}\nSeats: ${seats}\nBooking reference: ${booking.reference}\n${url}`)}`,
+    `DESCRIPTION:${escape(`${booking.screenName}\nSeats: ${seats}\nBooking reference: ${booking.reference}\n${window.location.origin}/bookings/${booking.id}`)}`,
     'END:VEVENT',
-    'END:VCALENDAR',
-    '',
-  ]
-    .map(fold)
-    .join('\r\n');
+  ];
 }
+
+// Booked shows as an iCalendar file, which every common calendar can open.
+export const calendarFile = (bookings) => ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Movie Ticket Booking//EN', ...bookings.flatMap(entry), 'END:VCALENDAR', ''].map(fold).join('\r\n');
