@@ -25,6 +25,8 @@ const sorts = [
   ['visits', 'Seen most often first'],
 ];
 
+const linkClass = 'inline-flex min-h-11 items-center font-semibold text-marquee underline underline-offset-4';
+
 function RateFilm({ film, onRated }) {
   const [rating, setRating] = useState(0);
   const { busy, error, submit } = useSubmit();
@@ -112,9 +114,16 @@ function SeenFilm({ film }) {
         )}
         {film.isActive && !review.rating && <RateFilm film={film} onRated={finish} />}
         {film.isActive && (
-          <Link to={`${path}#reviews`} className="mt-1 inline-flex min-h-11 items-center font-semibold text-marquee underline underline-offset-4">
-            {review.rating ? 'Change your review' : 'Write a review'} <span className="sr-only">of {film.title}</span>
-          </Link>
+          <p className="mt-1 flex flex-wrap gap-x-6">
+            <Link to={`${path}#reviews`} className={linkClass}>
+              {review.rating ? 'Change your review' : 'Write a review'} <span className="sr-only">of {film.title}</span>
+            </Link>
+            {film.canBook && (
+              <Link to={path} className={linkClass}>
+                See it again <span className="sr-only">: {film.title}</span>
+              </Link>
+            )}
+          </p>
         )}
       </div>
     </li>

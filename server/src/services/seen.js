@@ -1,6 +1,7 @@
 import { and, avg, count, countDistinct, desc, eq, gte, ilike, isNull, lt, lte, max, sql, sum } from 'drizzle-orm';
 import { bookings, cinemas, movies, reviews, screens, shows } from '../db/schema.js';
 import { indianDate, indianYearRange } from '../time.js';
+import { hasUpcomingShow } from './movies.js';
 import { helpful } from './reviews.js';
 import { containsPattern } from './search.js';
 
@@ -26,7 +27,7 @@ export async function listSeenFilms(db, user, { page, show, sort, year, q }) {
   const orders = { rating: [sql`${reviews.rating} desc nulls last`], visits: [desc(countDistinct(shows.id))] };
   const [items, [{ total, minutes }], [{ spent, saved }]] = await Promise.all([
     db
-      .select({ id: movies.id, title: movies.title, posterUrl: movies.posterUrl, isActive: movies.isActive, visits: countDistinct(shows.id), lastSeen, lastCinema, myRating: reviews.rating, myReview: reviews.text, reply: reviews.reply, helpful })
+      .select({ id: movies.id, title: movies.title, posterUrl: movies.posterUrl, isActive: movies.isActive, canBook: and(eq(movies.isActive, true), hasUpcomingShow(db)), visits: countDistinct(shows.id), lastSeen, lastCinema, myRating: reviews.rating, myReview: reviews.text, reply: reviews.reply, helpful })
       .from(bookings)
       .innerJoin(shows, eq(shows.id, bookings.showId))
       .innerJoin(movies, eq(movies.id, shows.movieId))

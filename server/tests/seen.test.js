@@ -34,8 +34,8 @@ test('only paid shows that have begun count, and one show counts once', async ()
 
   const { items, total, minutes } = await films('asha');
   expect(items).toEqual([
-    { id: train.id, title: 'Night Train', posterUrl: null, isActive: true, visits: 2, lastSeen: late.startsAt.toISOString(), lastCinema: 'Regal, Bhubaneswar', myRating: 4, myReview: 'So quiet', reply: null, helpful: 0 },
-    { id: reel.id, title: 'Last Reel', posterUrl: null, isActive: false, visits: 1, lastSeen: other.startsAt.toISOString(), lastCinema: 'Regal, Bhubaneswar', myRating: null, myReview: null, reply: null, helpful: 0 },
+    { id: train.id, title: 'Night Train', posterUrl: null, isActive: true, canBook: false, visits: 2, lastSeen: late.startsAt.toISOString(), lastCinema: 'Regal, Bhubaneswar', myRating: 4, myReview: 'So quiet', reply: null, helpful: 0 },
+    { id: reel.id, title: 'Last Reel', posterUrl: null, isActive: false, canBook: false, visits: 1, lastSeen: other.startsAt.toISOString(), lastCinema: 'Regal, Bhubaneswar', myRating: null, myReview: null, reply: null, helpful: 0 },
   ]);
   expect([total, minutes]).toEqual([2, 290]);
   expect(await films('ravi')).toEqual({ items: [], page: 1, pages: 0, total: 0, minutes: 0, spent: 0, saved: 0 });
@@ -270,4 +270,19 @@ test('a film names the cinema of the latest visit', async () => {
   await see('Galaxy', 'Cuttack', -30);
   await see('Tomorrow', 'Puri', 5);
   expect((await films('asha')).items).toMatchObject([{ visits: 3, lastCinema: 'Palace, Puri' }]);
+});
+test('films that can be booked again are marked', async () => {
+  const asha = await make.user({ clerkId: 'asha' });
+  // Each film was seen on a screen of its own, and `next` is its next show there.
+  const seen = async (title, values, next) => {
+    const film = await make.movie({ title, ...values });
+    const screen = await make.screen(await make.cinema());
+    await make.booking(asha, await make.show(film, screen, inHours(-30)), paid);
+    if (next) await make.show(film, screen, inHours(5), next);
+  };
+  await seen('Again', {}, {});
+  await seen('Withdrawn', {}, { cancelledAt: new Date() });
+  await seen('Hidden', { isActive: false }, {});
+  await seen('Over');
+  expect((await films('asha')).items.filter((film) => film.canBook).map((film) => film.title)).toEqual(['Again']);
 });

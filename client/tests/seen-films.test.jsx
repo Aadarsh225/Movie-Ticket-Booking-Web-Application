@@ -245,3 +245,8 @@ test('every page of the open list is downloaded as a spreadsheet, after a failed
   expect(api.get.mock.calls.map(([url]) => url)).toEqual(['/me/films?year=2027&page=1', '/me/films?year=2027&page=2']);
   expect(saveFile).toHaveBeenCalledWith('films-seen.csv', 'text/csv', '\uFEFFFilm,Times seen,Seen last,Cinema,My stars,My review\r\nNight Train,2,2027-01-11 01:30,,4,"So ""good"" again"\r\n"\'=Rain, again",1,2027-01-11 01:30,"Palace, Puri",,\r\n');
 });
+test('a film that is still showing can be seen again', async () => {
+  mockFilms(() => ({ ...page([{ ...film, canBook: true }, { ...film, id: 'm2', title: 'Last Reel', canBook: false }]), minutes: 250 }));
+  open('/films-seen');
+  expect(await screen.findByRole('link', { name: /^See it again/ })).toHaveAttribute('href', '/movies/m1');
+});
