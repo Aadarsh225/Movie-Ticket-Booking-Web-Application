@@ -82,7 +82,7 @@ test('the home page lists the offers', async () => {
   mockApi(() => ({ items: [], page: 1, pages: 0, total: 0 }), '', offers);
   open('/');
   const section = await screen.findByRole('region', { name: 'Offers' });
-  expect(within(section).getByText('Until 5 January 2027')).toBeInTheDocument();
+  expect(within(section).getByText(/^Until 5 January 2027 \(.+\)$/)).toBeInTheDocument();
   expect(within(section).getAllByText(/^On bookings of/).map((note) => note.textContent)).toEqual(['On bookings of ₹500 or more']);
   expect(within(section).getAllByText('On your first booking')).toHaveLength(1);
   expect(within(section).getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual(['Copy DIWALI25', 'Copy TEN']);
@@ -160,4 +160,16 @@ test('codes are sorted by what they brought in or their use, together with the s
   expect(shown()).toEqual(['RICH', 'OFTEN', 'NEW']);
   await userEvent.selectOptions(field, 'Most paid bookings first');
   expect(shown()).toEqual(['OFTEN', 'RICH', 'NEW']);
+});
+
+test('an offer says how many days it still lasts, by the calendar in India', async () => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-01-03T19:00:00Z') });
+  try {
+    mockApi(() => ({ items: [], page: 1, pages: 0, total: 0 }), '', ['2027-01-04', '2027-01-05', '2027-01-09'].map((lastDay, index) => ({ code: `CODE${index}`, percentOff: 10, lastDay })));
+    open('/');
+    const section = await screen.findByRole('region', { name: 'Offers' });
+    expect(within(section).getAllByText(/^Until/).map((line) => line.textContent)).toEqual(['Until 4 January 2027 (today)', 'Until 5 January 2027 (tomorrow)', 'Until 9 January 2027 (in 5 days)']);
+  } finally {
+    vi.useRealTimers();
+  }
 });
