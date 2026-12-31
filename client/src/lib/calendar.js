@@ -36,5 +36,22 @@ function entry(booking) {
   ];
 }
 
-// Booked shows as an iCalendar file, which every common calendar can open.
-export const calendarFile = (bookings) => ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Movie Ticket Booking//EN', ...bookings.flatMap(entry), 'END:VCALENDAR', ''].map(fold).join('\r\n');
+// A list of entries as an iCalendar file, which every common calendar can open.
+const file = (entries) => ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Movie Ticket Booking//EN', ...entries.flat(), 'END:VCALENDAR', ''].map(fold).join('\r\n');
+
+export const calendarFile = (bookings) => file(bookings.map(entry));
+
+// The day a film comes out, as a whole day, which is the same date in every time zone and leaves the day free.
+export const releaseFile = ({ id, title, releaseDate }) =>
+  file([
+    [
+      'BEGIN:VEVENT',
+      `UID:release-${id}@movie-ticket-booking`,
+      `DTSTAMP:${stamp(new Date())}`,
+      `DTSTART;VALUE=DATE:${releaseDate.replaceAll('-', '')}`,
+      `SUMMARY:${escape(`${title} comes out`)}`,
+      `DESCRIPTION:${escape(`${window.location.origin}/movies/${id}`)}`,
+      'TRANSP:TRANSPARENT',
+      'END:VEVENT',
+    ],
+  ]);

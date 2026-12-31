@@ -12,7 +12,9 @@ import Button from '../components/ui/Button.jsx';
 import Skeleton from '../components/ui/Skeleton.jsx';
 import { EmptyState, ErrorState } from '../components/ui/StateMessage.jsx';
 import { useUser } from '../context/user-context.js';
+import { releaseFile } from '../lib/calendar.js';
 import { certificates } from '../lib/certificates.js';
+import { saveFile } from '../lib/download.js';
 import { daysAway, formatLanguage, formatReleaseDate, formatRuntime, indianDate } from '../lib/format.js';
 import { forgetMovie, rememberMovie } from '../lib/recentMovies.js';
 import { useApi } from '../lib/useApi.js';
@@ -153,6 +155,11 @@ export default function MovieDetails() {
               <Button onClick={showShowtimes}>Book tickets</Button>
               <WatchlistButton key={movie.id} movieId={movie.id} />
               <ShareButton title={movie.title} />
+              {!isOut && (
+                <Button variant="secondary" onClick={() => saveFile('release-day.ics', 'text/calendar', releaseFile(movie))}>
+                  Add release day to calendar
+                </Button>
+              )}
               {movie.trailerUrl && (
                 <a href={movie.trailerUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-semibold text-marquee underline underline-offset-4">
                   Watch the trailer (opens in a new tab)

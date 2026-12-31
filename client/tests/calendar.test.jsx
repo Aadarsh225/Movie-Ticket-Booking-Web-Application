@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { calendarFile } from '../src/lib/calendar.js';
 import { saveFile } from '../src/lib/download.js';
 import { clerk } from './clerk-mock.jsx';
-import { booking, httpError, mockApi, open, page } from './helpers.jsx';
+import { booking, httpError, mockApi, movie, open, page } from './helpers.jsx';
 
 vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
 vi.mock('../src/lib/download.js', () => ({ saveFile: vi.fn() }));
@@ -62,4 +62,21 @@ test('all paid coming bookings are added at once, also those on later pages', as
   open('/bookings');
   await screen.findByRole('link', { name: 'Night Train' });
   expect(screen.queryByRole('button', { name: 'Add all to calendar' })).not.toBeInTheDocument();
+});
+
+test('the day a film comes out is added as a whole day, until it is out', async () => {
+  clerk.reset();
+  saveFile.mockClear();
+  let film = { ...movie, title: 'Salt; Road', releaseDate: '2099-01-09' };
+  mockApi((url) => (url.pathname === '/movies/m1' ? film : { items: [], page: 1, pages: 0, total: 0, average: null }));
+  open('/movies/m1');
+  await userEvent.click(await screen.findByRole('button', { name: 'Add release day to calendar' }));
+  const [name, type, text] = saveFile.mock.calls[0];
+  expect([name, type]).toEqual(['release-day.ics', 'text/calendar']);
+  expect(text.split('\r\n')).toEqual(expect.arrayContaining(['BEGIN:VCALENDAR', 'UID:release-m1@movie-ticket-booking', 'DTSTART;VALUE=DATE:20990109', 'SUMMARY:Salt\\; Road comes out', 'DESCRIPTION:http://localhost:3000/movies/m1', 'END:VCALENDAR']));
+  cleanup();
+  film = { ...film, releaseDate: '2020-01-09' };
+  open('/movies/m1');
+  await screen.findByRole('heading', { level: 1 });
+  expect(screen.queryByRole('button', { name: 'Add release day to calendar' })).not.toBeInTheDocument();
 });

@@ -339,7 +339,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T310** What the customer paid for the films they have seen. *Check: tickets and snacks after promo codes, without refunded bookings, and in line with the filters.*
 - [x] **T311** Where the customer sits in the hall, from the ticket. *Check: only their own seats are marked, the row is also said in words, and it fits a phone.*
 - [x] **T312** How early customers book, in the revenue report. *Check: whole Indian days between paying and the show, only money that was kept.*
-- [ ] **T313** Add the day a film comes out to the calendar. *Check: a whole day in any time zone, and only for films that are not out yet.*
+- [x] **T313** Add the day a film comes out to the calendar. *Check: a whole day in any time zone, and only for films that are not out yet.*
 - [ ] **T314** Which snacks sold in the chosen dates, in the revenue report. *Check: the same money as the sum of the snacks, the highest first.*
 - [ ] **T315** Turn off the emails about films on the watchlist. *Check: nobody who turned them off gets one, everybody else still does, and the email says how.*
 
