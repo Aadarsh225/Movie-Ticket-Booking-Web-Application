@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import HomeBookings from '../components/bookings/HomeBookings.jsx';
 import Offers from '../components/bookings/Offers.jsx';
 import CopyButton from '../components/ui/CopyButton.jsx';
 import LatestReviews from '../components/movies/LatestReviews.jsx';
 import MovieCard, { movieGrid, MovieCardsLoading } from '../components/movies/MovieCard.jsx';
-import MovieSearchField from '../components/movies/MovieSearchField.jsx';
+import MovieSearch from '../components/movies/MovieSearch.jsx';
 import PickedForYou from '../components/movies/PickedForYou.jsx';
 import RateReminder from '../components/movies/RateReminder.jsx';
 import RecentMovies from '../components/movies/RecentMovies.jsx';
@@ -75,23 +75,6 @@ function Hero() {
   );
 }
 
-function Search() {
-  const navigate = useNavigate();
-
-  function search(event) {
-    event.preventDefault();
-    const q = new FormData(event.currentTarget).get('q').trim();
-    navigate(q ? `/movies?${new URLSearchParams({ q })}` : '/movies');
-  }
-
-  return (
-    <form role="search" onSubmit={search} className="mx-auto mt-10 flex max-w-2xl items-end gap-2 px-4 sm:px-6">
-      <MovieSearchField label="Search for a movie or actor" />
-      <Button type="submit">Search</Button>
-    </form>
-  );
-}
-
 const DAY = 24 * 60 * 60 * 1000;
 
 // The next seven days in cinema time, each leading to the films of that day.
@@ -151,7 +134,7 @@ export default function Home() {
       <Hero />
       {status === 'ready' && <HomeBookings />}
       {status === 'ready' && <RateReminder />}
-      <Search />
+      <MovieSearch />
       <Days />
       <StartingSoon />
       <Offers title="Offers" action={(code) => <CopyButton text={code} />} className="mx-auto max-w-7xl px-4 pt-14 sm:px-6" />

@@ -413,7 +413,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T384** Users from A to Z, for staff. *Check: also in the spreadsheet, and whatever their role.*
 - [x] **T385** Correct an answer that was already sent, for staff. *Check: only answered messages, no second email, and the time of the answer stays.*
 - [x] **T386** Say when the visitor has no internet connection. *Check: on every page, read aloud, and gone once the connection is back.*
-- [ ] **T387** Search for a film on the page for unknown addresses. *Check: the same search as on the home page.*
+- [x] **T387** Search for a film on the page for unknown addresses. *Check: the same search as on the home page.*
 - [ ] **T388** The door list by name, for staff. *Check: also in the spreadsheet and on paper, and the seats of one person stay in order.*
 - [ ] **T389** A new promo code that nobody can guess, with one click, for staff. *Check: without letters and numbers that look alike, and it can still be changed.*
 - [ ] **T390** Back to the top from the end of every page. *Check: the keyboard focus goes there too.*

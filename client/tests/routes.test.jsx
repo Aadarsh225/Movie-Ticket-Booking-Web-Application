@@ -66,3 +66,9 @@ test('every page says when there is no connection, until it is back', async () =
   change(true);
   expect(screen.queryByText(/no internet connection/)).not.toBeInTheDocument();
 });
+test('a film can be searched for from an unknown address', async () => {
+  open('/movie/night-train');
+  await userEvent.type(await screen.findByLabelText('Search for a movie or actor'), 'night train{Enter}');
+  expect(await screen.findByRole('heading', { level: 1, name: 'Movies' })).toBeInTheDocument();
+  expect(screen.getByLabelText('Movie or actor')).toHaveValue('night train');
+});
