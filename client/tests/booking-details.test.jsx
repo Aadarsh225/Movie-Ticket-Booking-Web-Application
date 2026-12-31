@@ -340,3 +340,23 @@ test('a coming ticket shows where the seats are in the hall, also in words', asy
   await screen.findByRole('button', { name: 'Print ticket' });
   expect(screen.queryByRole('button', { name: 'See where you sit' })).not.toBeInTheDocument();
 });
+
+test('the ticket says from when it is checked in, with the day after a night, until the show starts', async () => {
+  let answer = { ...booking, status: 'confirmed', secondsLeft: 0 };
+  mockBooking(() => answer);
+  open('/bookings/b1');
+  expect((await screen.findByText(/^Check-in from/)).textContent).toMatch(/^Check-in from 2:30\spm$/);
+  cleanup();
+  // Half past one at night, so check-in begins the evening before.
+  answer = { ...answer, startsAt: '2099-01-10T20:00:00.000Z' };
+  open('/bookings/b1');
+  expect((await screen.findByText(/^Check-in from/)).textContent).toMatch(/^Check-in from Sat, 10 Jan, 9:30\spm$/);
+  cleanup();
+  for (const other of [{ startsAt: '2020-01-10T13:00:00.000Z' }, { status: 'cancelled' }]) {
+    answer = { ...booking, status: 'confirmed', secondsLeft: 0, ...other };
+    open('/bookings/b1');
+    await screen.findByText('ABCD2345');
+    expect(screen.queryByText(/^Check-in from/)).not.toBeInTheDocument();
+    cleanup();
+  }
+});

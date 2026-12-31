@@ -6,7 +6,7 @@ import HallPlan from '../components/bookings/HallPlan.jsx';
 import PaymentDialog from '../components/bookings/PaymentDialog.jsx';
 import PromoForm from '../components/bookings/PromoForm.jsx';
 import SnackPicker from '../components/bookings/SnackPicker.jsx';
-import { CANCEL_UNTIL_MS, statuses } from '../components/bookings/status.js';
+import { CANCEL_UNTIL_MS, CHECK_IN_FROM_MS, statuses } from '../components/bookings/status.js';
 import TicketCode from '../components/bookings/TicketCode.jsx';
 import Poster from '../components/movies/Poster.jsx';
 import ShareButton from '../components/movies/ShareButton.jsx';
@@ -97,6 +97,7 @@ export default function BookingDetails() {
   const [title, usual] = headings[booking.status];
   const refunded = (booking.status !== 'confirmed' && refundMessages[booking.refund]) || usual;
   const message = booking.showCancelled ? `The cinema cancelled this showtime. ${refunded}` : refunded;
+  const checkInFrom = booking.status === 'confirmed' && new Date(booking.startsAt) > new Date() && new Date(booking.startsAt) - CHECK_IN_FROM_MS;
   const cancelUntil = booking.status === 'confirmed' && booking.canCancel && new Date(booking.startsAt) - CANCEL_UNTIL_MS;
   const showPath = `/shows/${booking.showId}`;
 
@@ -163,6 +164,12 @@ export default function BookingDetails() {
             <Fact label="Showtime">
               {formatShowDay(booking.startsAt)}, {formatShowTime(booking.startsAt)}
               <span className="block font-normal text-haze">Ends about {formatShowTime(booking.endsAt)}</span>
+              {checkInFrom && (
+                <span className="block font-normal text-haze">
+                  Check-in from {formatShowDay(checkInFrom) !== formatShowDay(booking.startsAt) && `${formatShowDay(checkInFrom)}, `}
+                  {formatShowTime(checkInFrom)}
+                </span>
+              )}
               {booking.note && <span className="block text-marquee">{booking.note}</span>}
             </Fact>
             <Fact label="Booking reference">

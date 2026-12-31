@@ -383,7 +383,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T354** Search the reviews of a film. *Check: the pages match what was found, and the totals stay about every review.*
 - [x] **T355** Only the favourite cinemas in the list of cinemas. *Check: offered only when it changes something, and no match is explained.*
 - [x] **T356** The bookings that used a promo code, for staff. *Check: one click from the list of codes, also in the spreadsheet, and with the other filters.*
-- [ ] **T357** From when a ticket can be checked in, on the ticket. *Check: 4 hours before as at the door, with the day when it is another one, and only until the show starts.*
+- [x] **T357** From when a ticket can be checked in, on the ticket. *Check: 4 hours before as at the door, with the day when it is another one, and only until the show starts.*
 - [ ] **T358** Search the promo codes, for staff. *Check: in any case of letters, together with the state, and none is explained.*
 - [ ] **T359** Only films with a trailer. *Check: together with the other filters, and cleared with them.*
 - [ ] **T360** The watchlist with the shortest film first. *Check: equal ones by title.*
