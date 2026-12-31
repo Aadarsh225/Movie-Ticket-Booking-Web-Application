@@ -37,18 +37,18 @@ function SalesTable({ title, column, rows, total, nameOf }) {
   );
 }
 
-// The price of the seats alone, so it does not add up to the revenue.
-function SeatTypes({ rows }) {
+// What one part of the bookings was worth, so it does not add up to the revenue. `count` names the number in each row.
+function WorthTable({ title, note, column, count, rows }) {
   const total = rows.reduce((sum, row) => sum + row.worth, 0);
   return (
     <section className="mt-10">
-      <h2 className="text-3xl">By seat type</h2>
-      <p className="mt-1 mb-4 text-haze">The price of the seats, before promo codes and without snacks</p>
-      <Table label="By seat type" columns={['Seat type', 'Tickets', 'Worth', 'Share']}>
-        {rows.map(({ category, tickets, worth }) => (
-          <tr key={category}>
-            <td>{categories[category].label}</td>
-            <td>{tickets}</td>
+      <h2 className="text-3xl">{title}</h2>
+      <p className="mt-1 mb-4 text-haze">{note}</p>
+      <Table label={title} columns={[column, count, 'Worth', 'Share']}>
+        {rows.map(({ id, name, quantity, worth }) => (
+          <tr key={id}>
+            <td className="wrap-anywhere">{name}</td>
+            <td>{quantity}</td>
             <td>{formatPrice(worth)}</td>
             <td>{percent.format(worth / total)}</td>
           </tr>
@@ -121,7 +121,7 @@ export default function Revenue() {
       <QuickDates choices={quick} from={from} to={to} onChoose={(dates) => setParams(dates, { replace: true })} />
       <div className="mt-8">
         <Loaded request={report}>
-          {({ total, before, snacks, seatTypes, leadTimes, refunds, refundedAmount, days, movies, cinemas }) => (
+          {({ total, before, snacks, snackItems, seatTypes, leadTimes, refunds, refundedAmount, days, movies, cinemas }) => (
             <>
               {refunds > 0 && (
                 <p className="mb-4 text-haze">
@@ -146,7 +146,16 @@ export default function Revenue() {
                   <DownloadButton what="films" column="Movie" rows={movies} dates={dates} nameOf={(row) => row.name} />
                   <SalesTable title="By cinema" column="Cinema" rows={cinemas} total={total.revenue} nameOf={(row) => `${row.name}, ${row.city}`} />
                   <DownloadButton what="cinemas" column="Cinema" rows={cinemas} dates={dates} nameOf={(row) => `${row.name}, ${row.city}`} />
-                  {seatTypes.length > 1 && <SeatTypes rows={seatTypes} />}
+                  {seatTypes.length > 1 && (
+                    <WorthTable
+                      title="By seat type"
+                      note="The price of the seats, before promo codes and without snacks"
+                      column="Seat type"
+                      count="Tickets"
+                      rows={seatTypes.map(({ category, tickets, worth }) => ({ id: category, name: categories[category].label, quantity: tickets, worth }))}
+                    />
+                  )}
+                  {snackItems.length > 0 && <WorthTable title="By snack" note="The price of the snacks, before promo codes" column="Snack" count="Sold" rows={snackItems} />}
                   {leadTimes.length > 1 && <SalesTable title="How early customers book" column="Paid" rows={leadTimes} total={total.revenue} nameOf={(row) => leadTimeNames[row.id]} />}
                   {days.length > 1 && <SalesTable title="By weekday" column="Weekday" rows={weekdaysOf(days)} total={total.revenue} nameOf={(row) => row.name} />}
                   <SalesTable title="By day" column="Day" rows={days} total={total.revenue} nameOf={(row) => formatReleaseDate(row.date)} />

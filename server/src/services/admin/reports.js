@@ -1,5 +1,5 @@
 import { and, asc, count, desc, eq, gt, gte, isNotNull, isNull, lt, max, sql } from 'drizzle-orm';
-import { bookings, bookingSeats, bookingSnacks, cinemas, movies, payments, screens, seatHolds, seats, shows, users } from '../../db/schema.js';
+import { bookings, bookingSeats, bookingSnacks, cinemas, movies, payments, screens, seatHolds, seats, shows, snacks, users } from '../../db/schema.js';
 import { indianDate, indianDayRange } from '../../time.js';
 import { states } from './movies.js';
 
@@ -53,16 +53,19 @@ export async function getRevenue(db, { from, to }) {
   // As many days just before. Dates that are not over yet are compared with the same part of the ones before.
   const earlier = (instant) => new Date(instant - (end - start));
   const revenueFirst = desc(sql`sum(${payments.amount})`);
-  const [[total], [before], [{ snacks }], seatTypes, leadTimes, [returned], days, byMovie, byCinema] = await Promise.all([
+  const [[total], [before], snackItems, seatTypes, leadTimes, [returned], days, byMovie, byCinema] = await Promise.all([
     sales(db).where(where),
     sales(db).where(within(earlier(start), earlier(Math.min(end, Date.now())))),
     // At the prices of the menu, before any promo code, which is for the whole booking.
     db
-      .select({ snacks: sql`coalesce(sum(${bookingSnacks.price} * ${bookingSnacks.quantity}), 0)`.mapWith(Number) })
+      .select({ id: snacks.id, name: snacks.name, quantity: sql`sum(${bookingSnacks.quantity})`.mapWith(Number), worth: sql`sum(${bookingSnacks.price} * ${bookingSnacks.quantity})`.mapWith(Number) })
       .from(payments)
       .innerJoin(bookings, eq(bookings.id, payments.bookingId))
       .innerJoin(bookingSnacks, eq(bookingSnacks.bookingId, bookings.id))
-      .where(where),
+      .innerJoin(snacks, eq(snacks.id, bookingSnacks.snackId))
+      .where(where)
+      .groupBy(snacks.id)
+      .orderBy(sql`4 desc`, asc(snacks.name)),
     // At the price of each seat, also before any promo code.
     db
       .select({ category: bookingSeats.category, tickets: count(), worth: sql`sum(${bookingSeats.price})`.mapWith(Number) })
@@ -96,7 +99,7 @@ export async function getRevenue(db, { from, to }) {
       .groupBy(cinemas.id)
       .orderBy(revenueFirst, asc(cinemas.id)),
   ]);
-  return { total, before, snacks, seatTypes, leadTimes, refunds: returned.count, refundedAmount: returned.amount, days, movies: byMovie, cinemas: byCinema };
+  return { total, before, snacks: snackItems.reduce((sum, item) => sum + item.worth, 0), snackItems, seatTypes, leadTimes, refunds: returned.count, refundedAmount: returned.amount, days, movies: byMovie, cinemas: byCinema };
 }
 
 const seating = {

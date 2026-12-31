@@ -17,6 +17,7 @@ afterEach(() => vi.restoreAllMocks());
 const sales = { revenue: 80000, bookings: 3, tickets: 4 };
 const report = {
   total: sales,
+  snackItems: [],
   seatTypes: [],
   leadTimes: [],
   before: { revenue: 64000, bookings: 2, tickets: 3 },
@@ -188,4 +189,16 @@ test('the report says how early customers book, when that differs', async () => 
   open('/admin/revenue');
   await screen.findByRole('region', { name: 'By day' });
   expect(screen.queryByRole('region', { name: 'How early customers book' })).not.toBeInTheDocument();
+});
+
+test('the snacks sold in these dates are listed with their share', async () => {
+  mockAdminApi(() => ({ ...report, snacks: 40000, snackItems: [{ id: 'n1', name: 'Popcorn', quantity: 2, worth: 30000 }, { id: 'n2', name: 'Cola', quantity: 1, worth: 10000 }] }));
+  open('/admin/revenue');
+  const table = within(await screen.findByRole('region', { name: 'By snack' }));
+  expect(table.getAllByRole('row').slice(1).map((row) => row.textContent)).toEqual(['Popcorn2₹30075%', 'Cola1₹10025%']);
+  cleanup();
+  mockAdminApi(() => report);
+  open('/admin/revenue');
+  await screen.findByRole('region', { name: 'By day' });
+  expect(screen.queryByRole('region', { name: 'By snack' })).not.toBeInTheDocument();
 });

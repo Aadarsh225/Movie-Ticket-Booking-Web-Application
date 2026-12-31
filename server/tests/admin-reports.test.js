@@ -252,3 +252,18 @@ test('the revenue report counts the Indian days between paying and the show', as
   const { body } = await send('get', '/reports/revenue?from=2026-03-01&to=2026-03-10').expect(200);
   expect(body.leadTimes.map(({ id, revenue, bookings }) => [id, revenue, bookings])).toEqual([[0, 1, 1], [1, 2, 1], [2, 12, 2], [3, 48, 2], [4, 64, 1]]);
 });
+
+test('the revenue report lists the snacks sold in the dates, the highest worth first', async () => {
+  const [cola, popcorn] = await db.insert(snacks).values([{ name: 'Cola', price: 9000 }, { name: 'Popcorn', price: 15000 }]).returning();
+  await sale(night, 1, new Date());
+  await sale(night, 2, new Date());
+  await sale(night, 3, new Date(), { payment: 'refunded', status: 'cancelled' });
+  await sale(night, 4, inHours(-72));
+  // Bought at an older price.
+  const order = { 1: [[cola, 1, 9000], [popcorn, 1, 10000]], 2: [[cola, 2, 9000]], 3: [[popcorn, 9, 15000]], 4: [[popcorn, 9, 15000]] };
+  for (const { id, total } of await db.query.bookings.findMany()) await db.insert(bookingSnacks).values(order[total].map(([snack, quantity, price]) => ({ bookingId: id, snackId: snack.id, name: snack.name, price, quantity })));
+  const today = indianDate(new Date());
+  const { body } = await send('get', `/reports/revenue?from=${today}&to=${today}`).expect(200);
+  expect(body.snackItems).toEqual([{ id: cola.id, name: 'Cola', quantity: 3, worth: 27000 }, { id: popcorn.id, name: 'Popcorn', quantity: 1, worth: 10000 }]);
+  expect(body.snacks).toBe(37000);
+});
