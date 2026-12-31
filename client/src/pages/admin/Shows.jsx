@@ -5,6 +5,7 @@ import Loaded from '../../components/admin/Loaded.jsx';
 import PricesForm from '../../components/admin/PricesForm.jsx';
 import RepeatShowsForm, { RepeatWeekForm } from '../../components/admin/RepeatShowsForm.jsx';
 import { EditShowForm, NewShowForm } from '../../components/admin/ShowForm.jsx';
+import QuickDates from '../../components/admin/QuickDates.jsx';
 import Table from '../../components/admin/Table.jsx';
 import Button from '../../components/ui/Button.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
@@ -14,10 +15,12 @@ import Pagination from '../../components/ui/Pagination.jsx';
 import Select from '../../components/ui/Select.jsx';
 import { useToast } from '../../context/toast-context.js';
 import { api } from '../../lib/api.js';
-import { formatPrice, formatShowDay, formatShowTime } from '../../lib/format.js';
+import { formatPrice, formatShowDay, formatShowTime, indianDate } from '../../lib/format.js';
 import { describeVersion } from '../../lib/formats.js';
 import { useApi } from '../../lib/useApi.js';
 import { useListParams } from '../../lib/useListParams.js';
+
+const DAY = 24 * 60 * 60 * 1000;
 
 const nameOf = (show) => `${show.movie.title}, ${formatShowDay(show.startsAt)}, ${formatShowTime(show.startsAt)}`;
 
@@ -48,6 +51,9 @@ export default function Shows() {
   const canCancelDay = values.date && values.cinemaId && !values.movieId;
   const dayAtCinema = canCancelDay && `${cinemaOptions.find(([id]) => id === values.cinemaId)?.[1] ?? 'this cinema'} on ${formatShowDay(`${values.date}T12:00:00+05:30`)}`;
 
+  const now = new Date();
+  const [today, tomorrow] = [indianDate(now), indianDate(new Date(now.getTime() + DAY))];
+
   function finish(message) {
     close();
     notify(message);
@@ -75,6 +81,7 @@ export default function Shows() {
       {values.movieId && <MovieFilter key={values.movieId} id={values.movieId} onClear={() => change({ movieId: '' })} />}
       <div className="mb-6 flex flex-wrap items-end gap-4">
         <Input label="Date" type="date" value={values.date} onChange={(event) => change({ date: event.target.value })} />
+        <QuickDates choices={[['Today', today, today], ['Tomorrow', tomorrow, tomorrow]]} from={values.date} to={values.date} onChoose={({ from }) => change({ date: from })} />
         <Select
           label="Cinema"
           value={values.cinemaId}

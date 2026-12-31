@@ -309,7 +309,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T280** Share the chosen seats with a friend. *Check: the link opens the showtime with the same seats, as far as they are free.*
 - [x] **T281** Tell staff on the overview how many films have no showtimes. *Check: the number matches the list of films it leads to.*
 - [x] **T282** Latest good reviews on the home page. *Check: no spoilers, no reported reviews, first names only.*
-- [ ] **T283** Showtimes of today and tomorrow with one click, for staff. *Check: days follow the calendar in India.*
+- [x] **T283** Showtimes of today and tomorrow with one click, for staff. *Check: days follow the calendar in India.*
 - [ ] **T284** Add every coming film to the calendar at once. *Check: only paid bookings, also those on later pages.*
 - [ ] **T285** Download the activity of administrators as a spreadsheet. *Check: the same search and day as the list, and a list that is too long is refused.*
 

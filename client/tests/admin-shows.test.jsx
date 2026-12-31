@@ -270,3 +270,19 @@ test('a showtime being changed is not named as another one on its screen, but a 
   await userEvent.click(screen.getByRole('button', { name: `Copy ${NAME}` }));
   expect(await screen.findByText(/^6:30\spm to 8:35\spm, Night Train$/)).toBeInTheDocument();
 });
+
+test('today and tomorrow are one click away, by the calendar in India', async () => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-31T19:00:00Z') });
+  try {
+    mockAdminApi(answer);
+    const router = open('/admin/shows?page=2');
+    await userEvent.click(await screen.findByRole('button', { name: 'Tomorrow' }));
+    expect(router.state.location.search).toBe('?date=2027-01-02');
+    expect(screen.getByRole('button', { name: 'Tomorrow' })).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(screen.getByRole('button', { name: 'Today' }));
+    expect(router.state.location.search).toBe('?date=2027-01-01');
+    expect(screen.getByLabelText('Date')).toHaveValue('2027-01-01');
+  } finally {
+    vi.useRealTimers();
+  }
+});
