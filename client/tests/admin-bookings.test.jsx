@@ -320,3 +320,14 @@ test('the door list can be in the order of the names, also in the download', asy
   await userEvent.click(screen.getByLabelText('In order of the names'));
   expect(seats()).toEqual(['A1', 'A2', 'A3', 'A4']);
 });
+test('the bookings for the shows of today and tomorrow in India are one click away', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date('2027-01-10T20:00:00Z') });
+  mockAdminApi(() => page([]));
+  const router = open('/admin/bookings?status=confirmed&page=3');
+  await userEvent.click(await screen.findByRole('button', { name: 'Shows today' }));
+  expect(router.state.location.search).toBe('?status=confirmed&date=2027-01-11');
+  await userEvent.click(screen.getByRole('button', { name: 'Shows tomorrow' }));
+  expect(router.state.location.search).toBe('?status=confirmed&date=2027-01-12');
+  expect(screen.getByRole('button', { name: 'Shows tomorrow' })).toHaveAttribute('aria-pressed', 'true');
+  vi.useRealTimers();
+});

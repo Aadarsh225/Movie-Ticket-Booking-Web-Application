@@ -11,11 +11,12 @@ import Checkbox from '../../components/ui/Checkbox.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import Input from '../../components/ui/Input.jsx';
 import Pagination from '../../components/ui/Pagination.jsx';
+import QuickDates from '../../components/ui/QuickDates.jsx';
 import SearchForm from '../../components/ui/SearchForm.jsx';
 import Select from '../../components/ui/Select.jsx';
 import { useToast } from '../../context/toast-context.js';
 import { api } from '../../lib/api.js';
-import { formatPrice, formatShowDay, formatShowTime } from '../../lib/format.js';
+import { formatPrice, formatShowDay, formatShowTime, indianDate } from '../../lib/format.js';
 import { useApi } from '../../lib/useApi.js';
 import { useListParams } from '../../lib/useListParams.js';
 
@@ -53,10 +54,14 @@ function ShowFilter({ id, onClear }) {
   );
 }
 
+const DAY = 24 * 60 * 60 * 1000;
+
 export default function Bookings() {
   const { values, page, query, change, goTo } = useListParams(['q', 'status', 'showId', 'refund', 'date', 'snacks', 'reason', 'cinemaId', 'promo', 'sort']);
   const cinemas = useApi('/admin/cinemas');
   const bookings = useApi(`/admin/bookings?${query}`);
+  const now = new Date();
+  const [today, tomorrow] = [indianDate(now), indianDate(new Date(now.getTime() + DAY))];
   const notify = useToast();
   const [chosen, setChosen] = useState(null);
 
@@ -109,6 +114,9 @@ export default function Bookings() {
           ]}
           className="mb-6"
         />
+      </div>
+      <div className="-mt-6 mb-6">
+        <QuickDates choices={[['Shows today', today, today], ['Shows tomorrow', tomorrow, tomorrow]]} from={values.date} to={values.date} onChoose={({ from }) => change({ date: from })} />
       </div>
       <div className="-mt-3 mb-4 flex flex-wrap gap-x-6">
         <Checkbox label="Only snacks still to hand over" checked={values.snacks === 'waiting'} onChange={(event) => change({ snacks: event.target.checked ? 'waiting' : '' })} />
