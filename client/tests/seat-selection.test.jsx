@@ -292,3 +292,20 @@ test('a show that is too close to be cancelled is announced before booking', asy
   await screen.findByRole('button', { name: /^A1/ });
   expect(screen.queryByText(/^This show begins in/)).not.toBeInTheDocument();
 });
+
+test('the chosen seats are shared with a link that opens the same seats', async () => {
+  mockShow([seat('A1'), seat('A2'), seat('A3')]);
+  const share = vi.fn(async () => {});
+  Object.defineProperty(navigator, 'share', { value: share, configurable: true });
+  open('/shows/s1');
+  await userEvent.click(await screen.findByRole('button', { name: /^A1/ }));
+  await userEvent.click(screen.getByRole('button', { name: /^A3/ }));
+  await userEvent.click(screen.getByRole('button', { name: 'Share seats' }));
+  delete navigator.share;
+  const { text, url } = share.mock.calls[0][0];
+  expect(text).toMatch(/^Shall we see Night Train on Sun, 10 Jan, 6:30\spm, at Regal\? I would take seats A1, A3\./);
+  cleanup();
+  open(url.replace(window.location.origin, ''));
+  await screen.findByRole('button', { name: /^A1/ });
+  expect(screen.getAllByRole('button', { pressed: true }).map((button) => button.textContent)).toEqual(['A1', 'A3']);
+});

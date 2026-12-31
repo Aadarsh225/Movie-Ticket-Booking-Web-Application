@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { CANCEL_UNTIL_MS } from '../components/bookings/status.js';
+import ShareButton from '../components/movies/ShareButton.jsx';
 import BestSeats from '../components/seats/BestSeats.jsx';
 import { seatLabel } from '../components/seats/categories.js';
 import PriceSummary from '../components/seats/PriceSummary.jsx';
@@ -113,6 +114,7 @@ function SeatSelectionForShow({ showId, path }) {
   const wait = new Date(startsAt) - new Date();
   const isSoldOut = !seats.data.items.some((seat) => seat.available);
   const selected = seats.data.items.filter((seat) => selectedIds.includes(seat.id));
+  const labels = selected.map(seatLabel);
 
   return (
     <div className="mx-auto max-w-7xl px-4 pt-10 sm:px-6">
@@ -153,7 +155,19 @@ function SeatSelectionForShow({ showId, path }) {
           <SeatLegend seats={seats.data.items} prices={prices} />
         </div>
       </section>
-      <PriceSummary seats={selected} prices={prices} onClear={() => setSelectedIds([])}>
+      <PriceSummary
+        seats={selected}
+        prices={prices}
+        onClear={() => setSelectedIds([])}
+        share={
+          <ShareButton
+            label="Share seats"
+            title={movie.title}
+            text={`Shall we see ${movie.title} on ${formatShowDay(startsAt)}, ${formatShowTime(startsAt)}, at ${cinema.name}? I would take ${labels.length === 1 ? 'seat' : 'seats'} ${labels.join(', ')}. They are not booked yet:`}
+            url={`${window.location.origin}${pathname}?seats=${labels.join(',')}`}
+          />
+        }
+      >
         <p role="status" className="text-marquee not-empty:mb-4">
           {selected.some((seat) => seat.wheelchair) && 'A wheelchair space has no fixed seat. Choose it only if someone in your group uses a wheelchair.'}
         </p>

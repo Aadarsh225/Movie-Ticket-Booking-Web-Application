@@ -3,7 +3,7 @@ import { formatPrice } from '../../lib/format.js';
 import Button from '../ui/Button.jsx';
 import { categories, seatLabel } from './categories.js';
 
-export default function PriceSummary({ seats, prices, onClear, children }) {
+export default function PriceSummary({ seats, prices, onClear, share, children }) {
   const section = useRef(null);
   const total = seats.reduce((sum, seat) => sum + prices[seat.category], 0);
   const groups = Object.keys(categories)
@@ -35,17 +35,19 @@ export default function PriceSummary({ seats, prices, onClear, children }) {
             <strong className="font-display text-4xl leading-none">{formatPrice(total)}</strong>
           </p>
           <div className="mt-4">{children}</div>
-          <Button
-            variant="quiet"
-            className="mt-2 w-full"
-            onClick={() => {
-              onClear();
-              // This button goes away with the seats, so the focus needs another place.
-              section.current.focus();
-            }}
-          >
-            Clear seats
-          </Button>
+          <div className="mt-3 flex flex-wrap justify-center gap-3">
+            {share}
+            <Button
+              variant="quiet"
+              onClick={() => {
+                onClear();
+                // This button goes away with the seats, so the focus needs another place.
+                section.current.focus();
+              }}
+            >
+              Clear seats
+            </Button>
+          </div>
         </>
       )}
     </section>
