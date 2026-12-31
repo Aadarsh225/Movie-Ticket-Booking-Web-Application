@@ -264,3 +264,23 @@ test('a film is chosen from all pages that fit, a failure is explained, and one 
   await screen.findByRole('link', { name: 'Film 0' });
   expect(screen.queryByRole('button', { name: 'Choose a film for me' })).not.toBeInTheDocument();
 });
+
+test('the films are counted, and every choice but the order is cleared at once', async () => {
+  clerk.state.signedIn = true;
+  const get = mockApi((url) => {
+    if (url.pathname === '/me') return { id: 'u1', role: 'user' };
+    if (url.pathname === '/watchlist/genres') return { items: ['Crime', 'Drama'] };
+    if (url.searchParams.get('genre') === 'Crime') return page([]);
+    return { ...page([movie]), total: url.searchParams.has('genre') ? 1 : 12 };
+  });
+  const router = open('/watchlist?genre=Drama&unseen=true&sort=title');
+  expect(await screen.findByText('1 film with these choices')).toBeInTheDocument();
+  await userEvent.selectOptions(screen.getByLabelText('Genre'), 'Crime');
+  await screen.findByText('None of your saved films fits these choices.');
+  await userEvent.click(screen.getByRole('button', { name: 'Clear these choices' }));
+  expect(await screen.findByText('12 films saved')).toBeInTheDocument();
+  expect(router.state.location.search).toBe('?sort=title');
+  expect(get.mock.calls.map(([url]) => url)).toContain('/watchlist?sort=title&page=1');
+  expect(screen.queryByRole('button', { name: 'Clear these choices' })).not.toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Watchlist' })).toHaveFocus();
+});

@@ -119,6 +119,7 @@ export default function Watchlist() {
   // An extra: without it the other choices still work. A genre from the address stays visible, also when no saved film has it any more.
   const saved = useApi('/watchlist/genres').data?.items ?? [];
   const genres = values.genre && !saved.includes(values.genre) ? [...saved, values.genre] : saved;
+  const isNarrowed = Boolean(values.q || values.genre || values.bookable || values.unseen);
   const heading = useRef(null);
   const notify = useToast();
   const [asking, setAsking] = useState(false);
@@ -130,6 +131,12 @@ export default function Watchlist() {
   useEffect(() => {
     if (timesCleared) heading.current.focus();
   }, [timesCleared]);
+
+  function clearChoices() {
+    change({ q: '', genre: '', bookable: '', unseen: '' });
+    // The button goes, so the focus needs another place.
+    heading.current.focus();
+  }
 
   function finishClearing({ removed: count }) {
     notify(count === 1 ? '1 film was removed from your watchlist.' : `${count} films were removed from your watchlist.`);
@@ -170,6 +177,11 @@ export default function Watchlist() {
         <Select label="Sort by" value={values.sort} onChange={(event) => change({ sort: event.target.value })} options={sorts} />
         <Checkbox label="Only films I can book now" checked={values.bookable === 'true'} onChange={(event) => change({ bookable: event.target.checked ? 'true' : '' })} />
         <Checkbox label="Only films I have not seen" checked={values.unseen === 'true'} onChange={(event) => change({ unseen: event.target.checked ? 'true' : '' })} />
+        {isNarrowed && (
+          <Button variant="quiet" onClick={clearChoices}>
+            Clear these choices
+          </Button>
+        )}
       </div>
       <div className="mt-6">
         {loading && <MovieCardsLoading count={5} />}
@@ -185,6 +197,9 @@ export default function Watchlist() {
         )}
         {data?.items.length > 0 && (
           <>
+            <p className="mb-4 text-haze">
+              {data.total} {data.total === 1 ? 'film' : 'films'} {isNarrowed ? 'with these choices' : 'saved'}
+            </p>
             {data.total > 1 && (
               <div className="mb-6">
                 <ChooseFilm data={data} query={query} />
