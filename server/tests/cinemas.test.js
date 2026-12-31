@@ -17,7 +17,7 @@ test('open cinemas are listed by city and name', async () => {
   await make.cinema({ name: 'Shut', isActive: false });
   const { body } = await request(app).get('/api/cinemas').expect(200);
   expect(body.items.map((cinema) => cinema.name)).toEqual(['Galaxy', 'Regal', 'Palace']);
-  expect(Object.keys(body.items[0]).sort()).toEqual(['address', 'city', 'facilities', 'films', 'id', 'name', 'nextShowAt', 'notice', 'phone']);
+  expect(Object.keys(body.items[0]).sort()).toEqual(['address', 'city', 'facilities', 'films', 'formats', 'id', 'name', 'nextShowAt', 'notice', 'phone']);
 });
 
 test('a cinema has its own bookable shows only, soonest first', async () => {
@@ -56,4 +56,15 @@ test('each cinema says how many different films can be booked there and when the
   await make.cinema({ name: 'Quiet' });
   const { body } = await request(app).get('/api/cinemas').expect(200);
   expect(body.items.map(({ name, films, nextShowAt }) => [name, films, nextShowAt])).toEqual([['Quiet', 0, null], ['Regal', 2, next.startsAt.toISOString()]]);
+});
+
+test('each cinema says in which formats it shows films that can still be booked', async () => {
+  const film = await make.movie();
+  const screen = await make.screen(await make.cinema());
+  for (const [index, format] of ['IMAX 3D', '2D', 'IMAX 3D'].entries()) await make.show(film, screen, inHours(5 * (index + 1)), { format });
+  await make.show(film, screen, inHours(-5), { format: '3D' });
+  await make.show(film, screen, inHours(30), { format: 'IMAX 2D', cancelledAt: new Date() });
+  await make.cinema({ name: 'Quiet' });
+  const { body } = await request(app).get('/api/cinemas').expect(200);
+  expect(body.items.map(({ name, formats }) => [name, formats])).toEqual([['Quiet', []], ['Regal', ['2D', 'IMAX 3D']]]);
 });

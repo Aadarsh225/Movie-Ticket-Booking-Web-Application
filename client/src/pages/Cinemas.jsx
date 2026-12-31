@@ -6,6 +6,7 @@ import Skeleton from '../components/ui/Skeleton.jsx';
 import { EmptyState, ErrorState } from '../components/ui/StateMessage.jsx';
 import { facilities } from '../lib/facilities.js';
 import { formatShowDay, formatShowTime } from '../lib/format.js';
+import { formats } from '../lib/formats.js';
 import { useApi } from '../lib/useApi.js';
 import { cityOptions, useCity } from '../lib/useCity.js';
 import { favouritesFirst, useFavourites } from '../lib/useFavourites.js';
@@ -27,16 +28,19 @@ function CinemaList({ cinemas }) {
   const [city, chooseCity] = useCity();
   const [favourites] = useFavourites();
   const {
-    values: { facility, sort },
+    values: { facility, format, sort },
     change,
-  } = useListParams(['facility', 'sort']);
+  } = useListParams(['facility', 'format', 'sort']);
   const [text, setText] = useState('');
   const words = text.toLowerCase().split(/\s+/).filter(Boolean);
   const isNamed = ({ name, address }) => words.every((word) => `${name} ${address}`.toLowerCase().includes(word));
-  const matching = cinemas.filter((cinema) => isNamed(cinema) && (!city || cinema.city === city) && (!facility || cinema.facilities.includes(facility)));
+  const matching = cinemas.filter((cinema) => isNamed(cinema) && (!city || cinema.city === city) && (!facility || cinema.facilities.includes(facility)) && (!format || cinema.formats.includes(format)));
   const nearby = favouritesFirst(compare[sort] ? matching.toSorted(compare[sort]) : matching, favourites);
   // Only what at least one cinema has.
   const offered = Object.entries(facilities).filter(([name]) => cinemas.some((cinema) => cinema.facilities.includes(name)));
+
+  // A format from the address stays visible, also when no cinema shows it now.
+  const shownFormats = formats.filter((name) => name === format || cinemas.some((cinema) => cinema.formats.includes(name)));
 
   return (
     <>
@@ -44,9 +48,10 @@ function CinemaList({ cinemas }) {
         {cinemas.length > 1 && <Input label="Name or address" type="search" maxLength={100} autoComplete="off" value={text} onChange={(event) => setText(event.target.value)} className="sm:col-span-2" />}
         <Select label="City" value={city} onChange={(event) => chooseCity(event.target.value)} options={cityOptions(cinemas.map((cinema) => cinema.city), city)} />
         {offered.length > 0 && <Select label="Facility" value={facility} onChange={(event) => change({ facility: event.target.value })} options={[['', 'Any facility'], ...offered]} />}
+        {(shownFormats.length > 1 || format) && <Select label="Format" value={format} onChange={(event) => change({ format: event.target.value })} options={[['', 'Any format'], ...shownFormats.map((name) => [name, name])]} />}
         {cinemas.length > 1 && <Select label="Sort by" value={sort} onChange={(event) => change({ sort: event.target.value })} options={sorts} />}
       </div>
-      <div aria-live="polite">{nearby.length === 0 && <p className="text-haze">{words.length > 0 ? 'No cinema matches. Try fewer words, or another city or facility.' : facility ? 'No cinema matches. Choose another city or facility.' : `There is no cinema in ${city}. Choose another city.`}</p>}</div>
+      <div aria-live="polite">{nearby.length === 0 && <p className="text-haze">{words.length > 0 ? 'No cinema matches. Try fewer words, or another city or facility.' : format ? 'No cinema matches. Choose another city, facility or format.' : facility ? 'No cinema matches. Choose another city or facility.' : `There is no cinema in ${city}. Choose another city.`}</p>}</div>
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {nearby.map((cinema) => (
           <li key={cinema.id} className="relative rounded-lg bg-midnight p-5 hover:bg-velvet">

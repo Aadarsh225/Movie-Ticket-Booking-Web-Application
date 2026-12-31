@@ -10,8 +10,8 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-const regal = { id: 'k1', name: 'Regal', city: 'Cuttack', address: '1 Main Road', facilities: ['parking', 'wheelchair'] };
-const palace = { id: 'k2', name: 'Palace', city: 'Puri', address: '2 Sea Road', facilities: [] };
+const regal = { id: 'k1', name: 'Regal', city: 'Cuttack', address: '1 Main Road', facilities: ['parking', 'wheelchair'], formats: ['2D'] };
+const palace = { id: 'k2', name: 'Palace', city: 'Puri', address: '2 Sea Road', facilities: [], formats: [] };
 
 test('cinemas are listed and narrowed to a city, which also counts elsewhere', async () => {
   mockApi(() => ({ items: [regal, palace] }));
@@ -249,4 +249,23 @@ test('cinemas are sorted by films or by the next show, with favourites first', a
   open('/cinemas?sort=next');
   await screen.findByRole('link', { name: 'Apsara' });
   expect(names()).toEqual(['Palace', 'Regal', 'Galaxy', 'Apsara']);
+});
+
+test('cinemas are narrowed to a format, which stays in the address, and none is explained', async () => {
+  mockApi(() => ({ items: [{ ...regal, formats: ['2D', 'IMAX 3D'] }, { ...palace, formats: ['2D'] }] }));
+  const router = open('/cinemas');
+  const field = await screen.findByLabelText('Format');
+  expect([...field.options].map((option) => option.text)).toEqual(['Any format', '2D', 'IMAX 3D']);
+  await userEvent.selectOptions(field, 'IMAX 3D');
+  expect(router.state.location.search).toBe('?format=IMAX+3D');
+  expect(screen.getByRole('link', { name: 'Regal' })).toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: 'Palace' })).not.toBeInTheDocument();
+  await userEvent.selectOptions(screen.getByLabelText('City'), 'Puri');
+  expect(screen.getByText('No cinema matches. Choose another city, facility or format.')).toBeInTheDocument();
+  cleanup();
+  localStorage.clear();
+  mockApi(() => ({ items: [regal, palace] }));
+  open('/cinemas');
+  await screen.findByRole('link', { name: 'Regal' });
+  expect(screen.queryByLabelText('Format')).not.toBeInTheDocument();
 });
