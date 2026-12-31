@@ -87,3 +87,17 @@ test('each cinema says from what price there are free seats', async () => {
   await db.insert(seatHolds).values({ showId: full.id, seatId: seat.id, bookingId: (await make.booking(user, full)).id, heldUntil: null });
   expect(await lowest()).toEqual([18000]);
 });
+test('a cinema names its open screens with the seats that work', async () => {
+  const cinema = await make.cinema();
+  const [second, first, closed] = [await make.screen(cinema, { name: 'Screen 2' }), await make.screen(cinema), await make.screen(cinema, { name: 'Closed', isActive: false })];
+  await make.screen(cinema, { name: 'Being built' });
+  await make.seats(first, [{ row: 'A', number: 1 }, { row: 'A', number: 2, wheelchair: true }, { row: 'A', number: 3, outOfOrder: true }]);
+  await make.seats(second, [{ row: 'A', number: 1 }]);
+  await make.seats(closed, [{ row: 'A', number: 1 }]);
+  await make.seats(await make.screen(await make.cinema({ name: 'Other' })), [{ row: 'A', number: 1 }]);
+  const { body } = await request(app).get(`/api/cinemas/${cinema.id}`).expect(200);
+  expect(body.screens).toEqual([
+    { id: first.id, name: 'Screen 1', seats: 2, wheelchairSpaces: 1 },
+    { id: second.id, name: 'Screen 2', seats: 1, wheelchairSpaces: 0 },
+  ]);
+});

@@ -67,6 +67,29 @@ function FavouriteButton({ id }) {
   );
 }
 
+function Screens({ screens }) {
+  return (
+    <section aria-label="Screens" className="mt-14">
+      <h2 className="mb-5 text-4xl">Screens</h2>
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {screens.map(({ id, name, seats, wheelchairSpaces }) => (
+          <li key={id} className="rounded-xl bg-midnight p-5">
+            <h3 className="text-2xl break-words">{name}</h3>
+            <p className="mt-1">
+              {seats} {seats === 1 ? 'seat' : 'seats'}
+            </p>
+            {wheelchairSpaces > 0 && (
+              <p className="text-haze">
+                {wheelchairSpaces} of them {wheelchairSpaces === 1 ? 'is a wheelchair space' : 'are wheelchair spaces'}
+              </p>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export default function CinemaDetails() {
   const { id } = useParams();
   const { data: cinema, error, loading, reload } = useApi(`/cinemas/${encodeURIComponent(id)}`);
@@ -121,6 +144,7 @@ export default function CinemaDetails() {
           <CinemaShowtimes key={cinema.id} shows={cinema.shows} />
         )}
       </div>
+      {cinema.screens?.length > 0 && <Screens screens={cinema.screens} />}
     </div>
   );
 }

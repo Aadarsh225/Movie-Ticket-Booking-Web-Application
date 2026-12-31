@@ -295,3 +295,15 @@ test('the list is narrowed to favourite cinemas when that changes something', as
   expect(await screen.findByRole('link', { name: 'Regal' })).toBeInTheDocument();
   expect(screen.queryByLabelText('Only my favourite cinemas')).not.toBeInTheDocument();
 });
+test('a cinema names its screens with their seats and wheelchair spaces', async () => {
+  let screens = [{ id: 'r1', name: 'Screen 1', seats: 120, wheelchairSpaces: 2 }, { id: 'r2', name: 'Screen 2', seats: 80, wheelchairSpaces: 0 }];
+  mockApi(() => ({ ...regal, shows: [], screens }));
+  open('/cinemas/k1');
+  const section = await screen.findByRole('region', { name: 'Screens' });
+  expect(within(section).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Screen 1120 seats2 of them are wheelchair spaces', 'Screen 280 seats']);
+  cleanup();
+  screens = [];
+  open('/cinemas/k1');
+  await screen.findByRole('heading', { level: 1, name: 'Regal' });
+  expect(screen.queryByRole('region', { name: 'Screens' })).not.toBeInTheDocument();
+});

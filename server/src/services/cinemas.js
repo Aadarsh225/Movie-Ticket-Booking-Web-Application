@@ -1,5 +1,5 @@
-import { and, asc, countDistinct, eq, min, sql } from 'drizzle-orm';
-import { cinemas, shows } from '../db/schema.js';
+import { and, asc, count, countDistinct, eq, min, sql } from 'drizzle-orm';
+import { cinemas, screens, seats, shows } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import { bookable, hasFreeSeats, listCinemaShows, selectShows } from './shows.js';
 
@@ -19,12 +19,23 @@ export function listCinemas(db) {
     .orderBy(asc(cinemas.city), asc(cinemas.name), asc(cinemas.id));
 }
 
-// The cinema with every show that can still be booked there.
+// The open screens with the seats that work.
+const listScreens = (db, cinemaId) =>
+  db
+    .select({ id: screens.id, name: screens.name, seats: count(), wheelchairSpaces: sql`count(*) filter (where ${seats.wheelchair})`.mapWith(Number) })
+    .from(screens)
+    .innerJoin(seats, eq(seats.screenId, screens.id))
+    .where(and(eq(screens.cinemaId, cinemaId), eq(screens.isActive, true), eq(seats.outOfOrder, false)))
+    .groupBy(screens.id)
+    .orderBy(asc(screens.name));
+
+// The cinema with its screens and every show that can still be booked there.
 export async function getCinema(db, id) {
   const [cinema] = await db
     .select(details)
     .from(cinemas)
     .where(and(eq(cinemas.id, id), eq(cinemas.isActive, true)));
   if (!cinema) throw new HttpError(404, 'CINEMA_NOT_FOUND', 'This cinema is not available.');
-  return { ...cinema, shows: await listCinemaShows(db, id) };
+  const [halls, bookableShows] = await Promise.all([listScreens(db, id), listCinemaShows(db, id)]);
+  return { ...cinema, screens: halls, shows: bookableShows };
 }
