@@ -173,3 +173,25 @@ test('the latest good reviews lead to their films', async () => {
   expect(says.getByText('Tense until the end.')).toBeInTheDocument();
   expect(says.getByText('Asha')).toBeInTheDocument();
 });
+test('the film seen last can be rated, for two weeks after the show', async () => {
+  clerk.state.signedIn = true;
+  const daysAgo = (days) => new Date(Date.now() - days * 86_400_000).toISOString();
+  let films = list([{ id: 'm2', title: 'Salt Road', lastSeen: daysAgo(13) }, { id: 'm1', title: 'Night Train', lastSeen: daysAgo(13.5) }]);
+  const get = mockApi((url) => {
+    if (url.pathname === '/me/films' && films instanceof Error) throw films;
+    return { '/me': { id: 'u1', role: 'user' }, '/me/films': films }[url.pathname] ?? list([]);
+  });
+  open('/');
+  const section = await screen.findByRole('region', { name: 'Rate a film' });
+  expect(within(section).getByRole('heading', { name: 'How was Salt Road?' })).toBeInTheDocument();
+  expect(within(section).getByRole('link', { name: 'Rate this film' })).toHaveAttribute('href', '/movies/m2#reviews');
+  for (const answer of [list([{ id: 'm2', title: 'Salt Road', lastSeen: daysAgo(15) }]), list([]), httpError(500)]) {
+    cleanup();
+    films = answer;
+    get.mockClear();
+    open('/');
+    await screen.findByText('No movies have been added yet.');
+    await vi.waitFor(() => expect(get.mock.calls.map(([url]) => url)).toContain('/me/films?show=unrated'));
+    expect(screen.queryByRole('region', { name: 'Rate a film' })).not.toBeInTheDocument();
+  }
+});

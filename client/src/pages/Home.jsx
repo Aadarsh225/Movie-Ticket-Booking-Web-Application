@@ -7,6 +7,7 @@ import LatestReviews from '../components/movies/LatestReviews.jsx';
 import MovieCard, { movieGrid, MovieCardsLoading } from '../components/movies/MovieCard.jsx';
 import MovieSearchField from '../components/movies/MovieSearchField.jsx';
 import PickedForYou from '../components/movies/PickedForYou.jsx';
+import RateReminder from '../components/movies/RateReminder.jsx';
 import RecentMovies from '../components/movies/RecentMovies.jsx';
 import Rating from '../components/movies/Rating.jsx';
 import StartingSoon from '../components/movies/StartingSoon.jsx';
@@ -149,6 +150,7 @@ export default function Home() {
       <title>Movie Ticket Booking</title>
       <Hero />
       {status === 'ready' && <HomeBookings />}
+      {status === 'ready' && <RateReminder />}
       <Search />
       <Days />
       <StartingSoon />
