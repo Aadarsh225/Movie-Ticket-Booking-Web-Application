@@ -267,3 +267,25 @@ test('the revenue report lists the snacks sold in the dates, the highest worth f
   expect(body.snackItems).toEqual([{ id: cola.id, name: 'Cola', quantity: 3, worth: 27000 }, { id: popcorn.id, name: 'Popcorn', quantity: 1, worth: 10000 }]);
   expect(body.snacks).toBe(37000);
 });
+
+test('the revenue report tells new customers from those who had booked before the dates', async () => {
+  const asha = customer;
+  // Twice today and never before, so new, and counted once.
+  await sale(night, 100, new Date());
+  await sale(night, 100, new Date());
+  customer = await make.user({ clerkId: 'ravi' });
+  await sale(night, 100, new Date());
+  await sale(paper, 100, inHours(-49));
+  // A booking that was refunded does not make someone a customer, neither before nor now.
+  customer = await make.user({ clerkId: 'meera' });
+  await sale(night, 100, new Date());
+  await sale(paper, 100, inHours(-49), { payment: 'refunded', status: 'cancelled' });
+  customer = await make.user({ clerkId: 'kiran' });
+  await sale(night, 100, new Date(), { payment: 'refunded', status: 'cancelled' });
+  await sale(paper, 100, inHours(-49));
+  const known = async (from, to) => (await send('get', `/reports/revenue?from=${from}&to=${to}`).expect(200)).body.customers;
+  const today = indianDate(new Date());
+  expect(await known(today, today)).toEqual({ all: 3, known: 1 });
+  expect(await known(indianDate(inHours(-96)), today)).toEqual({ all: 4, known: 0 });
+  customer = asha;
+});

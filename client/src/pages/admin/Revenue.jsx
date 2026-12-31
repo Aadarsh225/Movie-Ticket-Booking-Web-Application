@@ -121,7 +121,7 @@ export default function Revenue() {
       <QuickDates choices={quick} from={from} to={to} onChoose={(dates) => setParams(dates, { replace: true })} />
       <div className="mt-8">
         <Loaded request={report}>
-          {({ total, before, snacks, snackItems, seatTypes, leadTimes, refunds, refundedAmount, days, movies, cinemas }) => (
+          {({ total, before, snacks, snackItems, seatTypes, leadTimes, customers, refunds, refundedAmount, days, movies, cinemas }) => (
             <>
               {refunds > 0 && (
                 <p className="mb-4 text-haze">
@@ -138,6 +138,9 @@ export default function Revenue() {
                   </p>
                   <p className="mt-1">
                     On average {formatPrice(Math.round(total.revenue / total.bookings))} for a booking and {formatPrice(Math.round(total.revenue / total.tickets))} for a ticket, with snacks
+                  </p>
+                  <p className="mt-1">
+                    New customers: {customers.all - customers.known}, customers who had booked before these dates: {customers.known}
                   </p>
                   {snacks > 0 && <p className="mt-1">Snacks worth {formatPrice(snacks)} are part of it, before promo codes</p>}
                   <BestDay days={days} />

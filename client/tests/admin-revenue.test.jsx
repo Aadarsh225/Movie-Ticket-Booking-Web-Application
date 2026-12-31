@@ -20,6 +20,7 @@ const report = {
   snackItems: [],
   seatTypes: [],
   leadTimes: [],
+  customers: { all: 3, known: 1 },
   before: { revenue: 64000, bookings: 2, tickets: 3 },
   days: [{ date: '2026-03-10', ...sales }],
   movies: [{ id: 'm1', name: 'Night Train', ...sales }],
@@ -30,6 +31,7 @@ test('the report shows totals by movie, cinema and day for the chosen dates', as
   const get = mockAdminApi(() => report);
   open('/admin/revenue?from=2026-03-01&to=2026-03-31');
   expect(await screen.findByText('4 tickets in 3 bookings, without refunds')).toBeInTheDocument();
+  expect(screen.getByText('New customers: 2, customers who had booked before these dates: 1')).toBeInTheDocument();
   expect(within(screen.getByRole('region', { name: 'By movie' })).getByRole('row', { name: 'Night Train 3 4 ₹800 100%' })).toBeInTheDocument();
   expect(within(screen.getByRole('region', { name: 'By cinema' })).getByRole('row', { name: 'Regal, Cuttack 3 4 ₹800 100%' })).toBeInTheDocument();
   expect(within(screen.getByRole('region', { name: 'By day' })).getByRole('row', { name: '10 March 2026 3 4 ₹800 100%' })).toBeInTheDocument();
