@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import MovieCard, { movieGrid, MovieCardsLoading } from '../components/movies/MovieCard.jsx';
+import ShareButton from '../components/movies/ShareButton.jsx';
 import Button from '../components/ui/Button.jsx';
 import Checkbox from '../components/ui/Checkbox.jsx';
 import Pagination from '../components/ui/Pagination.jsx';
@@ -12,6 +13,9 @@ import { formatShowDay, formatShowTime } from '../lib/format.js';
 import { useApi } from '../lib/useApi.js';
 import { useListParams } from '../lib/useListParams.js';
 import { useSubmit } from '../lib/useSubmit.js';
+
+// One line for each film, with a link to it.
+const describeFilms = (movies) => ['Films I want to see:', ...movies.map(({ id, title }) => `${title}: ${window.location.origin}/movies/${id}`), 'All films:'].join('\n');
 
 const sorts = [
   ['', 'Saved last first'],
@@ -92,6 +96,9 @@ export default function Watchlist() {
               ))}
             </div>
             <Pagination page={page} pages={data.pages} onChange={goTo} />
+            <div className="mt-8">
+              <ShareButton label="Share these films" title="Films I want to see" text={describeFilms(data.items)} url={`${window.location.origin}/movies`} />
+            </div>
           </>
         )}
       </div>

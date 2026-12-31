@@ -109,3 +109,15 @@ test('the watchlist is searched from the first page, and nothing found is said',
   expect(screen.queryByText('None of your saved films can be booked right now.')).not.toBeInTheDocument();
   expect(get.mock.calls.map(([url]) => url)).toContain('/watchlist?bookable=true&q=moon&page=1');
 });
+
+test('the listed films are shared with a link to each', async () => {
+  clerk.state.signedIn = true;
+  answers({}, [movie, { ...movie, id: 'm2', title: 'Salt Road' }]);
+  const share = vi.fn(async () => {});
+  Object.defineProperty(navigator, 'share', { value: share, configurable: true });
+  open('/watchlist');
+  await userEvent.click(await screen.findByRole('button', { name: 'Share these films' }));
+  delete navigator.share;
+  const { origin } = window.location;
+  expect(share).toHaveBeenCalledWith({ title: 'Films I want to see', text: `Films I want to see:\nNight Train: ${origin}/movies/m1\nSalt Road: ${origin}/movies/m2\nAll films:`, url: `${origin}/movies` });
+});

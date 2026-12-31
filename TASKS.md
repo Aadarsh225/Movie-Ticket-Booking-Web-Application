@@ -3,7 +3,7 @@
 One task = one tested commit. A box is ticked only when the work is implemented and its check has been run.
 Design details are in [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
-**Current task:** none, all tasks are done
+**Current task:** T286 to T290, more features
 **Known errors:** none
 **Next step:** Razorpay can replace the demo gateway once its keys are available. Payments use a demo gateway because Razorpay keys are not available.
 
@@ -312,6 +312,11 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T283** Showtimes of today and tomorrow with one click, for staff. *Check: days follow the calendar in India.*
 - [x] **T284** Add every coming film to the calendar at once. *Check: only paid bookings, also those on later pages.*
 - [x] **T285** Download the activity of administrators as a spreadsheet. *Check: the same search and day as the list, and a list that is too long is refused.*
+- [x] **T286** Share the films on the watchlist. *Check: a link to each film, and only the films that are listed.*
+- [ ] **T287** Download the users as a spreadsheet, for staff. *Check: the same search, group and order as the list, for administrators only.*
+- [ ] **T288** Mark films that came out in the last 14 days as new. *Check: days follow the calendar in India, and films still to come are not marked.*
+- [ ] **T289** Nearly full showtimes on the overview, for staff. *Check: only showtimes of the next 7 days that can still be booked, the fullest first.*
+- [ ] **T290** Book more seats for the same showtime from the ticket. *Check: only paid bookings before the show starts.*
 
 ## Phase 12: Testing and security
 - [x] **T52** Full customer and admin journeys in a browser. *Check: findings fixed and rerun.*
