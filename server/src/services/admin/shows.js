@@ -40,6 +40,8 @@ function selectShows(db) {
       cinema: { id: cinemas.id, name: cinemas.name, city: cinemas.city },
       seatCount: sql`(select count(*) from ${seats} where ${seats.screenId} = ${screens.id})`.mapWith(Number),
       soldSeats: sql`(select count(*) from seat_holds where show_id = ${shows.id} and held_until is null)`.mapWith(Number),
+      // Seats of tickets that were checked in at the door.
+      arrivedSeats: sql`(select count(*) from booking_seats s inner join bookings b on b.id = s.booking_id where b.show_id = ${shows.id} and b.status = 'confirmed' and b.checked_in_at is not null)`.mapWith(Number),
       // Customers who asked for an email when a seat is free again.
       waiting: sql`(select count(*) from seat_alerts where show_id = ${shows.id})`.mapWith(Number),
     })

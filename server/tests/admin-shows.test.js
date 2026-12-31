@@ -303,7 +303,8 @@ test('the door list has every paid seat of one showtime, in the order of the hal
   await buy('Ravi', [places[2]], { checkedInAt: new Date() });
   await buy('Meera', [seat], { status: 'cancelled' });
   const { body } = await send('get', `/shows/${show.id}/door`).expect(200);
-  expect(body.show).toMatchObject({ id: show.id, movie: { title: 'Night Train' } });
+  // Ravi has arrived with one seat.
+  expect(body.show).toMatchObject({ id: show.id, movie: { title: 'Night Train' }, arrivedSeats: 1 });
   expect(body.items.map(({ label, customer, checkedInAt }) => [label, customer, Boolean(checkedInAt)])).toEqual([['B2', 'Ravi', true], ['B10', 'Asha', false], ['AA1', 'Asha', false]]);
   await send('get', '/shows/00000000-0000-4000-8000-000000000000/door').expect(404);
   await request(app).get(`/api/admin/shows/${show.id}/door`).set(as('asha')).expect(403);

@@ -320,7 +320,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T291** Films seen most often first. *Check: two bookings for one show are one visit.*
 - [x] **T292** What was refunded, in the revenue report. *Check: by the day of the refund, and only money that went back.*
 - [x] **T293** Sort films by what viewers here think. *Check: films without a review come last.*
-- [ ] **T294** How many people have arrived for each show of today, on the overview. *Check: cancelled bookings do not count.*
+- [x] **T294** How many people have arrived for each show of today, on the overview. *Check: cancelled bookings do not count.*
 - [ ] **T295** Films with a minimum rating. *Check: kept in the address, and films without a rating are left out.*
 
 ## Phase 12: Testing and security

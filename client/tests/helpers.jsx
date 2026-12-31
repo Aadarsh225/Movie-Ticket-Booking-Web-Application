@@ -87,4 +87,4 @@ export const page = (items, pages = 1) => ({ items, page: 1, pages, total: items
 // Answers /me as an administrator and everything else with `answer`.
 export const mockAdminApi = (answer, notice) => mockApi((url) => (url.pathname === '/me' ? { id: 'u1', role: 'admin' } : answer(url)), notice);
 
-export const adminShow = { ...show, seatCount: 126, soldSeats: 23 };
+export const adminShow = { ...show, seatCount: 126, soldSeats: 23, arrivedSeats: 5 };
