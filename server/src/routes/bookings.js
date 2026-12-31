@@ -6,7 +6,7 @@ import { limitPerUser } from '../middleware/limits.js';
 import { validate } from '../middleware/validate.js';
 import { createBooking, getBooking, listBookings } from '../services/bookings.js';
 import { cancelOwnBooking, startPayment } from '../services/payments.js';
-import { applyPromo } from '../services/promos.js';
+import { applyPromo, takeOffPromo } from '../services/promos.js';
 import { chooseSnacks, listLastSnacks } from '../services/snacks.js';
 import { idParams } from './movies.js';
 
@@ -85,6 +85,10 @@ export function bookingsRouter({ db, gateway, emails }) {
   const promoLimit = limitPerUser(10, 'Too many promo codes tried. Wait a minute and try again.');
   router.post('/:id/promo', promoLimit, validate({ params: idParams, body: z.strictObject({ code: promoCode }) }), async (req, res) => {
     res.json(await applyPromo(db, req.user, req.valid.params.id, req.valid.body.code));
+  });
+
+  router.delete('/:id/promo', validate({ params: idParams }), async (req, res) => {
+    res.json(await takeOffPromo(db, req.user, req.valid.params.id));
   });
 
   return router;

@@ -20,6 +20,15 @@ export async function applyPromo(db, user, bookingId, code) {
   return getBooking(db, user, bookingId);
 }
 
+// The booking costs its full price again.
+export async function takeOffPromo(db, user, bookingId) {
+  await db.transaction(async (tx) => {
+    const booking = await lockUnpaid(tx, user, bookingId, 'A promo code can only be removed before paying.');
+    await setPrice(tx, booking, booking.total + booking.discount, null);
+  });
+  return getBooking(db, user, bookingId);
+}
+
 // The codes that visitors may see, while they still work. The best one comes first.
 export async function listOffers(db) {
   const uses = sql`(select count(*) from ${bookings} where ${bookings.promoCodeId} = ${promoCodes.id} and ${bookings.status} = 'confirmed')`;

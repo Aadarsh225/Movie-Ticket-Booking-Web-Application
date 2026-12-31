@@ -237,6 +237,10 @@ export default function BookingDetails() {
             notify(`${promoCode} saves you ${formatPrice(discount)}.`);
             reload();
           }}
+          onRemoved={(saved) => {
+            notify(`${booking.promoCode} was removed.`);
+            setChanged({ from: loaded, booking: saved });
+          }}
         />
       )}
 

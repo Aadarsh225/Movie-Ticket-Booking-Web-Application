@@ -173,3 +173,18 @@ test('an offer says how many days it still lasts, by the calendar in India', asy
     vi.useRealTimers();
   }
 });
+
+test('a code is removed with one click, and a refusal is explained', async () => {
+  const reduced = { ...booking, promoCode: 'SAVE20', discount: 10010, total: 40040 };
+  mockApi((url) => ({ '/me': { id: 'u1', role: 'user' }, '/snacks': { items: [] } })[url.pathname] ?? reduced);
+  const remove = vi.spyOn(api, 'delete').mockRejectedValueOnce(httpError(409, 'BOOKING_NOT_PAYABLE', 'A promo code can only be removed before paying.'));
+  open('/bookings/b1');
+  await userEvent.click(await screen.findByRole('button', { name: 'Remove code SAVE20' }));
+  expect(await screen.findByText('A promo code can only be removed before paying.')).toBeInTheDocument();
+  remove.mockResolvedValue({ data: { ...booking, promoCode: null, discount: 0 } });
+  await userEvent.click(screen.getByRole('button', { name: 'Remove code SAVE20' }));
+  expect(remove).toHaveBeenLastCalledWith('/bookings/b1/promo');
+  expect(await screen.findByText('SAVE20 was removed.')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Pay ₹500.50' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Remove code SAVE20' })).not.toBeInTheDocument();
+});

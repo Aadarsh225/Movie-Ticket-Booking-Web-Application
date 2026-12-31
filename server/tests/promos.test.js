@@ -262,3 +262,20 @@ test('a used-up code works again when its limit is raised or removed', async () 
   await apply(ids[2], 'SAVE20', 'c').expect(200);
   await send('patch', `/promos/${code.id}`, { maxUses: 0 }).expect(400);
 });
+
+test('a code is taken off again, and an order at the lower price is not enough', async () => {
+  await promo().expect(201);
+  const id = await book();
+  const takeOff = (customer = 'asha') => request(app).delete(`/api/bookings/${id}/promo`).set(as(customer));
+  await apply(id, 'SAVE20').expect(200);
+  const old = await order(id);
+  await takeOff('ravi').expect(404);
+  expect((await takeOff().expect(200)).body).toMatchObject({ total: 19999, discount: 0, promoCode: null });
+  // Nothing to take off is not a mistake.
+  expect((await takeOff().expect(200)).body.total).toBe(19999);
+  expect((await verify(old.orderId).expect(200)).body.status).toBe('pending');
+  const { orderId, amount } = await order(id);
+  expect(amount).toBe(19999);
+  await verify(orderId).expect(200);
+  expect(codeOf(await takeOff().expect(409))).toBe('BOOKING_NOT_PAYABLE');
+});
