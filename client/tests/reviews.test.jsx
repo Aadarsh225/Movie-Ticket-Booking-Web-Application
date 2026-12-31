@@ -1,10 +1,12 @@
 import { act, cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { api } from '../src/lib/api.js';
+import { saveFile } from '../src/lib/download.js';
 import { clerk } from './clerk-mock.jsx';
 import { httpError, mockAdminApi, mockApi, movie, open, page } from './helpers.jsx';
 
 vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
+vi.mock('../src/lib/download.js', () => ({ saveFile: vi.fn() }));
 beforeEach(() => clerk.reset());
 afterEach(() => vi.restoreAllMocks());
 
@@ -335,4 +337,13 @@ test('stars without a text can be left out, together with a number of stars', as
   expect(await screen.findByText('No review has this number of stars and a text.')).toBeInTheDocument();
   await userEvent.click(field);
   expect(await screen.findByText('No review has this number of stars.')).toBeInTheDocument();
+});
+
+test('staff download the reviews that match the choices', async () => {
+  clerk.state.signedIn = true;
+  const get = mockAdminApi((url) => (url.pathname.endsWith('/export') ? 'Written at\r\n' : page([])));
+  open('/admin/reviews?show=all&rating=2');
+  await userEvent.click(await screen.findByRole('button', { name: 'Download as spreadsheet' }));
+  await vi.waitFor(() => expect(saveFile).toHaveBeenCalledWith(expect.stringMatching(/^reviews-\d{4}-\d\d-\d\d\.csv$/), 'text/csv', '\uFEFFWritten at\r\n'));
+  expect(get.mock.calls.map(([url]) => url)).toContain('/admin/reviews/export?show=all&rating=2');
 });

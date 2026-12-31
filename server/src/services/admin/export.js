@@ -79,6 +79,16 @@ const movieColumns = [
   ['Rating of 10', (movie) => (movie.rating === null ? '' : movie.rating.toFixed(1))],
 ];
 
+const reviewColumns = [
+  ['Written at', (review) => time.format(review.createdAt)],
+  ['Movie', (review) => review.movie.title],
+  ['Customer', (review) => review.user.name],
+  ['Stars', (review) => String(review.rating)],
+  ['Review', (review) => review.text],
+  ['Reply', (review) => review.reply ?? ''],
+  ['Reports', (review) => String(review.reasons.length)],
+];
+
 function cell(value) {
   // Spreadsheet programs run text that starts like a formula, and customers choose their own names.
   const text = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
@@ -96,3 +106,4 @@ export const activityCsv = (entries) => toCsv(activityColumns, entries, 'changes
 export const usersCsv = (people) => toCsv(userColumns, people, 'users. Search or choose a group first.');
 export const showsCsv = (items) => toCsv(showColumns, items, 'showtimes. Choose a date or a cinema first.');
 export const moviesCsv = (items) => toCsv(movieColumns, items, 'films. Search or choose a state first.');
+export const reviewsCsv = (items) => toCsv(reviewColumns, items, 'reviews. Choose a number of stars or search first.');

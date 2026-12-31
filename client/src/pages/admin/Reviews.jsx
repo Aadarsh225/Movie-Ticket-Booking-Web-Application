@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import AdminPage from '../../components/admin/AdminPage.jsx';
+import DownloadButton from '../../components/admin/DownloadButton.jsx';
 import Loaded from '../../components/admin/Loaded.jsx';
 import ReplyReview from '../../components/movies/ReplyReview.jsx';
 import Stars from '../../components/movies/Stars.jsx';
@@ -107,7 +108,7 @@ export default function Reviews() {
   }
 
   return (
-    <AdminPage title="Reviews">
+    <AdminPage title="Reviews" actions={<DownloadButton path="/admin/reviews/export" name="reviews" filters={values} />}>
       <p className="mb-6 max-w-prose text-haze">Everyone can read a reply. Keep a reported review to clear its reports, or remove it for everyone.</p>
       <div className="flex flex-wrap items-start gap-x-4">
         <SearchForm label="Film, customer or text" value={values.q} onSearch={(q) => change({ q })} />

@@ -381,3 +381,19 @@ test('reviews without a text can be left out, and the totals stay those of all',
   expect([one.pages, one.items.map((item) => item.text)]).toEqual([1, ['Text 1']]);
   await request(app).get(`/api/movies/${movie.id}/reviews?text=false`).expect(400);
 });
+
+test('staff download the reviews of a list, with its search and order', async () => {
+  const [asha, ravi] = [await make.user({ clerkId: 'asha', name: 'Asha' }), await make.user({ clerkId: 'ravi', name: 'Ravi' })];
+  const at = (time) => ({ createdAt: new Date(time), updatedAt: new Date(time) });
+  const [first] = await db.insert(reviews).values({ movieId: movie.id, userId: asha.id, rating: 2, text: '=Too, long', reply: 'Sorry', ...at('2026-01-10T20:00:00Z') }).returning();
+  await db.insert(reviews).values({ movieId: movie.id, userId: ravi.id, rating: 5, text: '', ...at('2026-01-11T20:00:00Z') });
+  await db.insert(reviewReports).values({ reviewId: first.id, userId: ravi.id, reason: 'other' });
+  const download = async (query = '') => (await send('get', `/reviews/export${query}`).expect(200)).text.trimEnd().split('\r\n').slice(1);
+  const rows = ['2026-01-12 01:30,Night Train,Ravi,5,,,0', `2026-01-11 01:30,Night Train,Asha,2,"'=Too, long",Sorry,1`];
+  expect(await download('?show=all')).toEqual(rows);
+  expect(await download('?show=all&sort=lowest')).toEqual(rows.toReversed());
+  expect(await download()).toEqual([rows[1]]);
+  expect(await download('?show=all&q=ravi')).toEqual([rows[0]]);
+  await send('get', '/reviews/export?page=2').expect(400);
+  await request(app).get('/api/admin/reviews/export').set(as('ravi')).expect(403);
+});
