@@ -138,3 +138,19 @@ test('a booking says which cinema it is for and whether that still has a page', 
   await db.update(cinemas).set({ isActive: false });
   expect((await get(`/${booking.id}`).expect(200)).body.isCinemaListed).toBe(false);
 });
+
+test('past bookings are narrowed to a year by the calendar in India', async () => {
+  const screen = await make.screen(await make.cinema({ name: 'Palace' }));
+  const movie = await make.movie({ title: 'Reel' });
+  const see = async (reference, time) => {
+    const show = await make.show(movie, screen, new Date(time));
+    await make.booking(asha, show, { reference, status: 'confirmed', confirmedAt: new Date(time), startsAt: new Date(time) });
+  };
+  await see('LASTDAY2', '2025-01-01T00:30:00+05:30');
+  await see('NEWYEAR2', '2024-12-31T20:00:00+05:30');
+  const found = async (year) => (await get(`?when=past&year=${year}`).expect(200)).body.items.map((item) => item.reference);
+  expect(await found(2025)).toEqual(['LASTDAY2']);
+  expect(await found(2024)).toEqual(['NEWYEAR2']);
+  expect(await found(2023)).toEqual([]);
+  await get('?when=past&year=old').expect(400);
+});

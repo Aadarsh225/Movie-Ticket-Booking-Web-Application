@@ -7,6 +7,7 @@ import Poster from '../components/movies/Poster.jsx';
 import Button from '../components/ui/Button.jsx';
 import Pagination from '../components/ui/Pagination.jsx';
 import SearchForm from '../components/ui/SearchForm.jsx';
+import Select from '../components/ui/Select.jsx';
 import Skeleton from '../components/ui/Skeleton.jsx';
 import { EmptyState, ErrorState } from '../components/ui/StateMessage.jsx';
 import { daysAway, formatPrice, formatShowDay, formatShowTime } from '../lib/format.js';
@@ -60,11 +61,21 @@ function BookingRow({ booking, onEnd }) {
   );
 }
 
+// Only years with a past booking. An extra: without them the list still works.
+function YearChoice({ value, onChange }) {
+  const { data } = useApi('/me/habits');
+  // A year from the address stays visible, also when nothing was seen in it.
+  const years = [...new Set([...(data?.years ?? []), ...(value ? [value] : [])])].sort().reverse();
+  if (years.length < 2 && !value) return null;
+  return <Select label="Seen in" value={value} onChange={(event) => onChange(event.target.value)} options={[['', 'Any year'], ...years.map((year) => [year, year])]} className="mb-6 max-w-xs" />;
+}
+
 export default function Bookings() {
-  const { values, page, change, goTo } = useListParams(['when', 'q']);
+  const { values, page, change, goTo } = useListParams(['when', 'q', 'year']);
   const { q } = values;
   const when = Object.hasOwn(nothing, values.when) ? values.when : 'upcoming';
-  const { data, error, loading, reload } = useApi(`/bookings?${new URLSearchParams({ when, ...(q && { q }), page })}`);
+  const year = when === 'past' ? values.year : '';
+  const { data, error, loading, reload } = useApi(`/bookings?${new URLSearchParams({ when, ...(q && { q }), ...(year && { year }), page })}`);
 
   return (
     <div className="mx-auto max-w-4xl px-4 pt-10 sm:px-6">
@@ -79,7 +90,7 @@ export default function Bookings() {
             key={value}
             type="button"
             aria-pressed={when === value}
-            onClick={() => change({ when: value })}
+            onClick={() => change({ when: value, year: '' })}
             className={`min-h-11 rounded-md px-4 font-semibold ${when === value ? 'bg-marquee text-ink' : 'bg-midnight hover:bg-velvet'}`}
           >
             {label}
@@ -88,6 +99,7 @@ export default function Bookings() {
       </div>
       <div className="mt-6">
         <SearchForm label="Film, cinema or booking reference" value={q} onSearch={(text) => change({ q: text })} />
+        {when === 'past' && <YearChoice value={year} onChange={(chosen) => change({ year: chosen })} />}
         {loading && (
           <div role="status" className="space-y-4">
             <span className="sr-only">Loading bookings</span>
@@ -103,7 +115,8 @@ export default function Bookings() {
             </Button>
           </EmptyState>
         )}
-        {data?.items.length === 0 && !q && (
+        {data?.items.length === 0 && !q && year && <p className="text-haze">You have no past bookings from {year}.</p>}
+        {data?.items.length === 0 && !q && !year && (
           <EmptyState title={nothing[when][0]} message={nothing[when][1]}>
             <Button to="/movies?section=now-showing">See what is showing</Button>
           </EmptyState>

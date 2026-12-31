@@ -10,3 +10,4 @@ export function indianDayRange(date) {
   const start = new Date(`${date}T00:00:00${OFFSET}`);
   return { start, end: new Date(start.getTime() + DAY_MS) };
 }
+export const indianYearRange = (year) => ({ start: indianDayRange(`${year}-01-01`).start, end: indianDayRange(`${year + 1}-01-01`).start });

@@ -120,3 +120,17 @@ test('every booking is downloaded as a spreadsheet, the latest show first, after
   expect([name, type]).toEqual(['my-bookings.csv', 'text/csv']);
   expect(text.trimEnd().split('\r\n').slice(1)).toEqual(['"Night, Train",2027-01-10 18:30,Regal,Screen 1,"A1, A2",2 x Popcorn,500.50,Confirmed,PAID2345', "'=Old,2026-01-11 01:30,Regal,Screen 1,\"A1, A2\",,500.50,Cancelled,OLD22222"]);
 });
+
+test('past bookings are narrowed to a year, which another list forgets', async () => {
+  const get = mockApi((url) => ({ '/me': { id: 'u1', role: 'user' }, '/me/habits': { years: ['2027', '2026'] } })[url.pathname] ?? list(url.searchParams.get('year') === '2026' ? [] : [booking]));
+  const router = open('/bookings');
+  await screen.findByRole('link', { name: 'Night Train' });
+  expect(screen.queryByLabelText('Seen in')).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Past' }));
+  await userEvent.selectOptions(await screen.findByLabelText('Seen in'), '2026');
+  expect(router.state.location.search).toBe('?when=past&year=2026');
+  expect(await screen.findByText('You have no past bookings from 2026.')).toBeInTheDocument();
+  expect(get.mock.calls.map(([url]) => url)).toContain('/bookings?when=past&year=2026&page=1');
+  await userEvent.click(screen.getByRole('button', { name: 'Upcoming' }));
+  expect(router.state.location.search).toBe('?when=upcoming');
+});

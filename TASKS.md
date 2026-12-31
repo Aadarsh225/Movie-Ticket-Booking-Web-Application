@@ -3,7 +3,7 @@
 One task = one tested commit. A box is ticked only when the work is implemented and its check has been run.
 Design details are in [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
-**Current task:** T361 to T365, more features
+**Current task:** none, all tasks are done
 **Known errors:** none
 **Next step:** Razorpay can replace the demo gateway once its keys are available. Payments use a demo gateway because Razorpay keys are not available.
 
@@ -391,7 +391,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T362** Showtimes of one format, for staff. *Check: also in the spreadsheet, and a whole day cannot be cancelled while some of it is hidden.*
 - [x] **T363** The longest films first. *Check: equal ones by title.*
 - [x] **T364** How many wheelchair spaces are booked, on the door list. *Check: with their seats, and nothing without any.*
-- [ ] **T365** The past bookings of one year. *Check: by the calendar in India, only on that list, and a year without any is explained.*
+- [x] **T365** The past bookings of one year. *Check: by the calendar in India, only on that list, and a year without any is explained.*
 
 ## Phase 12: Testing and security
 - [x] **T52** Full customer and admin journeys in a browser. *Check: findings fixed and rerun.*

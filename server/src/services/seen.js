@@ -1,6 +1,6 @@
 import { and, countDistinct, desc, eq, gte, ilike, isNull, lt, lte, max, sql, sum } from 'drizzle-orm';
 import { bookings, cinemas, movies, reviews, screens, shows } from '../db/schema.js';
-import { indianDate, indianDayRange } from '../time.js';
+import { indianDate, indianYearRange } from '../time.js';
 import { helpful } from './reviews.js';
 import { containsPattern } from './search.js';
 
@@ -10,8 +10,8 @@ const PER_PAGE = 20;
 // 'unrated' has only those the customer can still rate, so no film that has left the site.
 export async function listSeenFilms(db, user, { page, show, sort, year, q }) {
   const ownReview = and(eq(reviews.movieId, movies.id), eq(reviews.userId, user.id));
-  const newYear = (number) => indianDayRange(`${number}-01-01`).start;
-  const inYear = year ? and(gte(shows.startsAt, newYear(year)), lt(shows.startsAt, newYear(year + 1))) : undefined;
+  const wanted = year && indianYearRange(year);
+  const inYear = wanted ? and(gte(shows.startsAt, wanted.start), lt(shows.startsAt, wanted.end)) : undefined;
   const seen = and(inYear, eq(bookings.userId, user.id), eq(bookings.status, 'confirmed'), lte(shows.startsAt, new Date()), show === 'unrated' ? and(isNull(reviews.id), eq(movies.isActive, true)) : undefined, q ? ilike(movies.title, containsPattern(q)) : undefined);
   const visits = db
     .selectDistinct({ showId: shows.id, movieId: shows.movieId, runtime: movies.runtime })
