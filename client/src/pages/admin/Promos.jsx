@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import AdminPage from '../../components/admin/AdminPage.jsx';
 import Loaded from '../../components/admin/Loaded.jsx';
 import Table from '../../components/admin/Table.jsx';
+import ShareButton from '../../components/movies/ShareButton.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Checkbox from '../../components/ui/Checkbox.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
@@ -122,6 +123,12 @@ function stateOf({ isActive, firstDay, lastDay, maxUses, uses }) {
 
 const usesOf = ({ uses, maxUses }) => (maxUses ? `${uses} of ${maxUses}` : uses);
 
+// For a poster or a message, with everything a customer must know to use it.
+function describeOffer({ code, percentOff, lastDay, minSpend, firstBooking }) {
+  const conditions = [minSpend && `on bookings of ${formatPrice(minSpend)} or more`, firstBooking && 'on your first booking', lastDay && `until ${formatReleaseDate(lastDay)}`].filter(Boolean);
+  return `${percentOff}% off your film tickets with the code ${code}${conditions.map((condition) => `, ${condition}`).join('')}. Book here:`;
+}
+
 function download(promos) {
   const header = ['Code', 'Percent off', 'Minimum price (INR)', 'First booking only', 'First day', 'Last day', 'Paid bookings', 'Most bookings', 'Brought in (INR)', 'Discounts (INR)', 'State', 'Shown as an offer'];
   const rows = promos.map((promo) => [
@@ -225,6 +232,18 @@ export default function Promos() {
                       <td>{promo.isPublic ? 'Shown to everyone' : 'Hidden'}</td>
                       <td>
                         <div className="flex flex-wrap gap-2">
+                          {stateOf(promo) === 'Active' && (
+                            <ShareButton
+                              label={
+                                <span>
+                                  Share <span className="sr-only">{promo.code}</span>
+                                </span>
+                              }
+                              title={`${promo.percentOff}% off`}
+                              text={describeOffer(promo)}
+                              url={`${window.location.origin}/movies`}
+                            />
+                          )}
                           {Object.entries(changes).map(([change, describe]) => {
                             const { label } = describe(promo);
                             return (

@@ -440,7 +440,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T411** Save a ticket as a picture, for a cinema without internet. *Check: its code reads the same as the one on the ticket, and a used or past ticket has none.*
 - [x] **T412** Share the stars you gave a film. *Check: only with a rating, and only while the film has a page.*
 - [x] **T413** From a booking to everything about its customer, for staff. *Check: the name leads to the right customer.*
-- [ ] **T414** Share a promo code, for staff. *Check: the text names every condition, and only codes that work can be shared.*
+- [x] **T414** Share a promo code, for staff. *Check: the text names every condition, and only codes that work can be shared.*
 - [ ] **T415** Make a common question from an answered message, for staff. *Check: nothing is published before staff save it, and leaving the form forgets it.*
 
 ## Phase 12: Testing and security

@@ -261,3 +261,17 @@ test('the codes that end first can be listed first, and those that are over last
   const rows = within(screen.getByRole('region', { name: 'Promo codes' })).getAllByRole('row').slice(1);
   expect(rows.map((row) => row.cells[0].textContent)).toEqual(['SOON', 'LATE', 'NEVER', 'OVER']);
 });
+test('a code that works is shared with all its conditions, and others cannot be shared', async () => {
+  const share = vi.fn().mockResolvedValue();
+  Object.defineProperty(navigator, 'share', { value: share, configurable: true });
+  const plain = { id: 'p1', code: 'SAVE20', percentOff: 20, lastDay: null, maxUses: null, uses: 0, revenue: 0, discount: 0, isActive: true };
+  mockAdminApi(() => ({ items: [plain, { ...plain, id: 'p2', code: 'FIRST10', percentOff: 10, lastDay: '2099-01-05', minSpend: 50000, firstBooking: true }, { ...plain, id: 'p3', code: 'OLD', lastDay: '2020-01-01' }, { ...plain, id: 'p4', code: 'NOTON', isActive: false }] }));
+  open('/admin/promos');
+  await userEvent.click(await screen.findByRole('button', { name: 'Share SAVE20' }));
+  const url = `${window.location.origin}/movies`;
+  expect(share).toHaveBeenLastCalledWith({ title: '20% off', text: '20% off your film tickets with the code SAVE20. Book here:', url });
+  await userEvent.click(screen.getByRole('button', { name: 'Share FIRST10' }));
+  expect(share).toHaveBeenLastCalledWith({ title: '10% off', text: '10% off your film tickets with the code FIRST10, on bookings of ₹500 or more, on your first booking, until 5 January 2099. Book here:', url });
+  expect(screen.getAllByRole('button', { name: /^Share/ })).toHaveLength(2);
+  delete navigator.share;
+});
