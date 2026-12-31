@@ -110,6 +110,10 @@ export default function Cinemas() {
   const notify = useToast();
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
+  const [text, setText] = useState('');
+  const wanted = text.trim().toLowerCase();
+
+  const found = (items) => items.filter(({ name, city, address }) => `${name}, ${address}, ${city}`.toLowerCase().includes(wanted));
 
   function finish(message) {
     setEditing(null);
@@ -124,11 +128,18 @@ export default function Cinemas() {
           items.length === 0 ? (
             <EmptyState title="No cinemas yet" message="Add a cinema, then give it a screen with seats." />
           ) : (
-            <ul className="space-y-4">
-              {items.map((cinema) => (
-                <CinemaCard key={cinema.id} cinema={cinema} onEdit={() => setEditing(cinema)} onDelete={() => setDeleting(cinema)} />
-              ))}
-            </ul>
+            <>
+              {/* A text that is still there must stay visible when one cinema is left. */}
+              {(items.length > 1 || text) && <Input label="Name, city or address" type="search" maxLength={100} autoComplete="off" value={text} onChange={(event) => setText(event.target.value)} className="mb-6 max-w-lg" />}
+              <p role="status" className="text-haze">
+                {found(items).length === 0 && 'No cinema matches.'}
+              </p>
+              <ul className="space-y-4">
+                {found(items).map((cinema) => (
+                  <CinemaCard key={cinema.id} cinema={cinema} onEdit={() => setEditing(cinema)} onDelete={() => setDeleting(cinema)} />
+                ))}
+              </ul>
+            </>
           )
         }
       </Loaded>

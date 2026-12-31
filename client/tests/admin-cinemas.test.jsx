@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { addRow, layoutOf, layoutProblem, newLayout, nextRowName, removeRow, setWidth, toggleColumn, toggleSeat } from '../src/components/admin/layout.js';
 import { api } from '../src/lib/api.js';
@@ -183,4 +183,22 @@ test('each cinema says until when showtimes are planned, and an open one warns w
   // Past midnight in India.
   expect(await screen.findByText('Showtimes planned until Mon, 4 Jan')).toBeInTheDocument();
   expect(screen.getAllByText('No showtimes to come')).toHaveLength(1);
+});
+test('a cinema is found by its name, city or address', async () => {
+  const cinema = (id, name, city, address) => ({ id, name, city, address, facilities: [], screens: [], isActive: true });
+  let items = [cinema('k1', 'Regal', 'Cuttack', '1 Main Road'), cinema('k2', 'Palace', 'Puri', '2 Sea Road')];
+  mockAdminApi(() => ({ items }));
+  open('/admin/cinemas');
+  const field = await screen.findByLabelText('Name, city or address');
+  const names = () => screen.queryAllByRole('heading', { level: 2 }).map((heading) => heading.textContent);
+  for (const [text, expected] of [[' REGAL ', ['Regal']], ['puri', ['Palace']], ['sea road', ['Palace']], ['road', ['Regal', 'Palace']], ['delhi', []]]) {
+    fireEvent.change(field, { target: { value: text } });
+    expect(names()).toEqual(expected);
+  }
+  expect(screen.getByText('No cinema matches.')).toBeInTheDocument();
+  cleanup();
+  items = items.slice(0, 1);
+  open('/admin/cinemas');
+  await screen.findByRole('heading', { level: 2, name: 'Regal' });
+  expect(screen.queryByLabelText('Name, city or address')).not.toBeInTheDocument();
 });
