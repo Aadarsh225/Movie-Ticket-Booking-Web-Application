@@ -88,12 +88,12 @@ export default function Occupancy() {
       <div className="flex flex-wrap gap-4">
         <Input label="Shows from" type="date" value={from} max={to} onChange={change('from')} />
         <Input label="Shows until" type="date" value={to} min={from} onChange={change('to')} />
-        <Select label="Films and cinemas" value={sort} onChange={change('sort')} options={sorts} />
+        <Select label="Films, cinemas and screens" value={sort} onChange={change('sort')} options={sorts} />
       </div>
       <QuickDates choices={quick} from={from} to={to} onChoose={choose} />
       <div className="mt-8">
         <Loaded request={report}>
-          {({ total, attendance, weekdays: days, times: parts, formats, languages, movies, cinemas }) =>
+          {({ total, attendance, weekdays: days, times: parts, formats, languages, screens, movies, cinemas }) =>
             total.shows === 0 ? (
               <EmptyState title="No showtimes in these dates" message="Choose other dates to see how full the shows were." />
             ) : (
@@ -115,6 +115,8 @@ export default function Occupancy() {
                 <DownloadButton what="films" column="Movie" rows={sorted(movies)} dates={`${from}-to-${to}`} nameOf={(row) => row.name} />
                 <SeatingTable title="By cinema" column="Cinema" rows={sorted(cinemas)} nameOf={(row) => `${row.name}, ${row.city}`} />
                 <DownloadButton what="cinemas" column="Cinema" rows={sorted(cinemas)} dates={`${from}-to-${to}`} nameOf={(row) => `${row.name}, ${row.city}`} />
+                {/* With one screen each, the cinemas already say it. */}
+                {screens.length > cinemas.length && <SeatingTable title="By screen" column="Screen" rows={sorted(screens)} nameOf={(row) => `${row.cinema}, ${row.name}`} />}
               </>
             )
           }

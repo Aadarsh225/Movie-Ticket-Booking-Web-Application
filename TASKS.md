@@ -365,7 +365,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T336** Find films by the year they came out. *Check: the first and the last day of the year count, and only years that have a film are offered.*
 - [x] **T337** Customers who have not been back for 90 days, for staff. *Check: only those who came before, without anyone who has a ticket for a coming show.*
 - [x] **T338** Leave out showtimes that are sold out. *Check: one free seat is enough, and it can be cleared like every choice.*
-- [ ] **T339** How full each screen is, in the report of seats sold. *Check: only when a cinema has several screens, in the chosen order.*
+- [x] **T339** How full each screen is, in the report of seats sold. *Check: only when a cinema has several screens, in the chosen order.*
 - [ ] **T340** Only films the customer has not seen, on the watchlist. *Check: together with the other choices, and none left is explained.*
 
 ## Phase 12: Testing and security

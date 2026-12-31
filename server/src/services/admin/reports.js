@@ -136,7 +136,7 @@ export async function getOccupancy(db, { from, to }) {
       .innerJoin(screens, eq(screens.id, shows.screenId))
       .where(where)
       .groupBy(sql`1`);
-  const [[attendance], weekdays, times, formats, languages, byMovie, byCinema] = await Promise.all([
+  const [[attendance], weekdays, times, formats, languages, byScreen, byMovie, byCinema] = await Promise.all([
     // Tickets of shows that are over, and how many of them were checked in.
     db
       .select({ sold: count(), arrived: count(bookings.checkedInAt) })
@@ -150,6 +150,14 @@ export async function getOccupancy(db, { from, to }) {
     // In the order of the type: 2D, 3D, then IMAX.
     groupedBy(shows.format).orderBy(shows.format),
     groupedBy(shows.language).orderBy(fullestFirst, asc(shows.language)),
+    db
+      .select({ id: screens.id, name: screens.name, cinema: cinemas.name, ...seating })
+      .from(shows)
+      .innerJoin(screens, eq(screens.id, shows.screenId))
+      .innerJoin(cinemas, eq(cinemas.id, screens.cinemaId))
+      .where(where)
+      .groupBy(screens.id, cinemas.id)
+      .orderBy(fullestFirst, asc(cinemas.name), asc(screens.name), asc(screens.id)),
     db
       .select({ id: movies.id, name: movies.title, ...seating })
       .from(shows)
@@ -168,5 +176,5 @@ export async function getOccupancy(db, { from, to }) {
   ]);
   // Every show belongs to one cinema, so the cinemas add up to everything.
   const sum = (field) => byCinema.reduce((all, cinema) => all + cinema[field], 0);
-  return { total: { shows: sum('shows'), seats: sum('seats'), sold: sum('sold') }, attendance, weekdays, times, formats, languages, movies: byMovie, cinemas: byCinema };
+  return { total: { shows: sum('shows'), seats: sum('seats'), sold: sum('sold') }, attendance, weekdays, times, formats, languages, screens: byScreen, movies: byMovie, cinemas: byCinema };
 }

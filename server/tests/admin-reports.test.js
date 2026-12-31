@@ -111,7 +111,7 @@ test('the seating report counts paid seats of shows that took place or will', as
   // The other film plays on a screen without seats, which must not break the sums.
   expect(body.movies).toMatchObject([{ name: 'Night Train', shows: 2, seats: 4, sold: 3 }, { name: 'Paper Moons', shows: 1, seats: 0, sold: 0 }]);
   expect(body.cinemas.map((cinema) => [cinema.name, cinema.sold])).toEqual([['Regal', 3], ['Galaxy', 0]]);
-  expect(await report(inHours(500), inHours(600))).toEqual({ total: { shows: 0, seats: 0, sold: 0 }, attendance: { sold: 0, arrived: 0 }, weekdays: [], times: [], formats: [], languages: [], movies: [], cinemas: [] });
+  expect(await report(inHours(500), inHours(600))).toEqual({ total: { shows: 0, seats: 0, sold: 0 }, attendance: { sold: 0, arrived: 0 }, weekdays: [], times: [], formats: [], languages: [], screens: [], movies: [], cinemas: [] });
   await send('get', '/reports/occupancy?from=2027-02-01&to=2027-01-01').expect(400);
   await request(app).get('/api/admin/reports/occupancy?from=2027-01-01&to=2027-01-02').set(as('asha')).expect(403);
 });
@@ -334,4 +334,18 @@ test('the revenue report groups the money that was kept by format', async () => 
   const today = indianDate(new Date());
   const { body } = await send('get', `/reports/revenue?from=${today}&to=${today}`).expect(200);
   expect(body.formats).toEqual([{ id: '2D', revenue: 400, bookings: 1, tickets: 1 }, { id: 'IMAX 3D', revenue: 300, bookings: 2, tickets: 3 }]);
+});
+
+test('the seating report groups shows by screen, the fullest first', async () => {
+  const screen = await db.query.screens.findFirst({ where: eq(screens.id, night.screenId) });
+  const second = await make.screen({ id: screen.cinemaId }, { name: 'Screen 2' });
+  const [seat] = await make.seats(second, [{ row: 'A', number: 1 }]);
+  const show = await make.show(await make.movie(), second, new Date('2027-03-01T12:00:00+05:30'));
+  await make.show(await make.movie(), screen, new Date('2027-03-01T12:00:00+05:30'));
+  await db.insert(seatHolds).values({ showId: show.id, seatId: seat.id, bookingId: (await make.booking(customer, show)).id, heldUntil: null });
+  const { body } = await send('get', '/reports/occupancy?from=2027-03-01&to=2027-03-07').expect(200);
+  expect(body.screens).toEqual([
+    { id: second.id, name: 'Screen 2', cinema: 'Regal', shows: 1, seats: 1, sold: 1 },
+    { id: screen.id, name: 'Screen 1', cinema: 'Regal', shows: 1, seats: 2, sold: 0 },
+  ]);
 });
