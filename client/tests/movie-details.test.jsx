@@ -419,3 +419,17 @@ test('showtimes that are sold out can be left out', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Clear these choices' }));
   expect(links()).toEqual(['a', 'b', 'c']);
 });
+
+test('the lowest price of the day is marked at every cinema, but not when sold out or all the same', async () => {
+  const costs = (id, standard, values) => ({ ...show, id, prices: { ...show.prices, standard }, ...values });
+  const palace = { ...show.cinema, id: 'c9', name: 'Palace' };
+  mockMovie(movie, [costs('a', 20000), costs('b', 15000, { cinema: palace }), costs('c', 9000, { takenSeats: show.seatCount })]);
+  open('/movies/m1');
+  const mark = await screen.findByText('Lowest price');
+  expect(mark.closest('a')).toHaveAttribute('href', '/shows/b');
+  cleanup();
+  mockMovie(movie, [costs('a', 20000), costs('b', 20000, { cinema: palace })]);
+  open('/movies/m1');
+  expect((await screen.findAllByRole('link', { name: /from ₹200/ })).length).toBe(2);
+  expect(screen.queryByText('Lowest price')).not.toBeInTheDocument();
+});

@@ -374,7 +374,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T345** The watchlist by genre. *Check: only genres of saved films are offered, and it works with the other choices.*
 - [x] **T346** Download the own bookings as a spreadsheet. *Check: every booking, the latest show first, and a failure is explained.*
 - [x] **T347** Download the reviews as a spreadsheet, for staff. *Check: with the list, search and order that are chosen, and only for administrators.*
-- [ ] **T348** Mark the showtimes with the lowest price of a day. *Check: not when all cost the same, and never one that is sold out.*
+- [x] **T348** Mark the showtimes with the lowest price of a day. *Check: not when all cost the same, and never one that is sold out.*
 - [ ] **T349** Download the door list as a spreadsheet, for staff. *Check: only the seats that the search leaves, with those checked in here.*
 - [ ] **T350** Find films by what the cinema offers, such as wheelchair access. *Check: together with the city, day and format, and only shows that can be booked.*
 

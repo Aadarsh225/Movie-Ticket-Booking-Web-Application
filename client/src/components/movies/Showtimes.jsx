@@ -33,7 +33,7 @@ function CinemaShowtimes({ shows }) {
                 <p className="mt-1 text-haze">
                   {cinema.address}, {cinema.city}
                 </p>
-                <ShowtimeLinks shows={byCinema.get(cinema.id)} />
+                <ShowtimeLinks shows={byCinema.get(cinema.id)} among={dayShows} />
               </li>
             ))}
           </ul>
