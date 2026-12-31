@@ -328,3 +328,17 @@ test('the chosen seats stay when the page is loaded again, except those taken me
   await userEvent.click(screen.getByRole('button', { name: /^A2/ }));
   expect(router.state.location.search).toBe('');
 });
+
+test('the other times of the film at this cinema on the same day in India are one click away', async () => {
+  const at = (id, startsAt, extra) => ({ ...show, id, startsAt, ...extra });
+  const others = [show, at('late', '2027-01-10T18:00:00Z'), at('full', '2027-01-10T16:00:00Z', { takenSeats: 100 }), at('elsewhere', '2027-01-10T15:00:00Z', { cinema: { ...show.cinema, id: 'k9' } })];
+  const get = mockApi((url) => {
+    if (url.pathname === '/movies/m1/shows') return { items: others };
+    return url.pathname.endsWith('/seats') ? { items: [seat('A1')] } : show;
+  });
+  open('/shows/s1');
+  const links = within(await screen.findByRole('navigation', { name: 'Other times here on this day' })).getAllByRole('link');
+  expect(links.map((link) => link.getAttribute('href'))).toEqual(['/shows/late']);
+  expect(links[0]).toHaveTextContent('11:30 pm 3D');
+  expect(get.mock.calls.map(([url]) => url)).toContain('/movies/m1/shows?date=2027-01-10');
+});

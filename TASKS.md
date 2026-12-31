@@ -454,7 +454,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T425** Let go of unpaid seats from the home page. *Check: it asks first, and the seats are free again at once.*
 - [x] **T426** Clear all choices for the cinemas at once. *Check: the address too; the order stays, and the button is only there when something is chosen.*
 - [x] **T427** What the snacks cost together, and take them all off with one click. *Check: a failure keeps them.*
-- [ ] **T428** The other times of a film at the same cinema and day, on the seat page. *Check: sold-out ones are left out.*
+- [x] **T428** The other times of a film at the same cinema and day, on the seat page. *Check: sold-out ones are left out.*
 - [ ] **T429** The average revenue of a day, for staff. *Check: days without sales count and are named.*
 - [ ] **T430** The door list from the list of showtimes, for staff. *Check: not for cancelled ones.*
 

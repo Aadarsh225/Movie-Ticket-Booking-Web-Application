@@ -4,6 +4,7 @@ import { CANCEL_UNTIL_MS } from '../components/bookings/status.js';
 import ShareButton from '../components/movies/ShareButton.jsx';
 import BestSeats from '../components/seats/BestSeats.jsx';
 import { seatLabel } from '../components/seats/categories.js';
+import OtherTimes from '../components/seats/OtherTimes.jsx';
 import PriceSummary from '../components/seats/PriceSummary.jsx';
 import SeatMap, { SeatLegend } from '../components/seats/SeatMap.jsx';
 import SoldOut from '../components/seats/SoldOut.jsx';
@@ -147,6 +148,7 @@ function SeatSelectionForShow({ showId, path }) {
           {movie.certificate}, {certificates[movie.certificate]}
         </p>
       )}
+      {!isSoldOut && <OtherTimes show={show.data} />}
       <section aria-label="Seat map" className="mt-10">
         <h2 className="mb-6 text-center text-4xl">Choose your seats</h2>
         {isSoldOut && <SoldOut show={show.data} />}
