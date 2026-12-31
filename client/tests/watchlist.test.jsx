@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { cleanup, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { api } from '../src/lib/api.js';
 import { clerk } from './clerk-mock.jsx';
@@ -150,4 +150,27 @@ test('films already seen can be left out, together with those that cannot be boo
   expect(await screen.findByText('None of your saved films that you have not seen can be booked right now.')).toBeInTheDocument();
   expect(router.state.location.search).toBe('?bookable=true&unseen=true');
   expect(get.mock.calls.map(([url]) => url)).toContain('/watchlist?bookable=true&unseen=true&page=1');
+});
+
+test('the watchlist is narrowed to a genre that a saved film has', async () => {
+  clerk.state.signedIn = true;
+  let genres = ['Drama', 'Thriller'];
+  const get = mockApi((url) => {
+    if (url.pathname === '/me') return { id: 'u1', role: 'user' };
+    if (url.pathname === '/watchlist/genres') return { items: genres };
+    return page(url.searchParams.get('genre') === 'Thriller' ? [] : [movie]);
+  });
+  const router = open('/watchlist?page=2');
+  const field = await screen.findByLabelText('Genre');
+  expect([...field.options].map((option) => option.text)).toEqual(['Any genre', 'Drama', 'Thriller']);
+  await userEvent.selectOptions(field, 'Thriller');
+  expect(router.state.location.search).toBe('?genre=Thriller');
+  expect(await screen.findByText('None of your saved films fits these choices.')).toBeInTheDocument();
+  expect(screen.queryByText('Nothing saved yet')).not.toBeInTheDocument();
+  expect(get.mock.calls.map(([url]) => url)).toContain('/watchlist?genre=Thriller&page=1');
+  cleanup();
+  genres = ['Drama'];
+  open('/watchlist');
+  await screen.findByRole('link', { name: 'Night Train' });
+  expect(screen.queryByLabelText('Genre')).not.toBeInTheDocument();
 });

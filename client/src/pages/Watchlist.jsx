@@ -53,8 +53,11 @@ function SavedMovie({ movie, onRemoved }) {
 }
 
 export default function Watchlist() {
-  const { values, page, query, change, goTo } = useListParams(['bookable', 'unseen', 'sort', 'q']);
+  const { values, page, query, change, goTo } = useListParams(['bookable', 'unseen', 'genre', 'sort', 'q']);
   const { data, error, loading, reload } = useApi(`/watchlist?${query}`);
+  // An extra: without it the other choices still work. A genre from the address stays visible, also when no saved film has it any more.
+  const saved = useApi('/watchlist/genres').data?.items ?? [];
+  const genres = values.genre && !saved.includes(values.genre) ? [...saved, values.genre] : saved;
   const heading = useRef(null);
   const notify = useToast();
 
@@ -76,6 +79,7 @@ export default function Watchlist() {
       <p className="mt-3 max-w-prose text-haze">Save a film before its showtimes are out, and you get an email when booking opens, unless you turned that off in your profile.</p>
       <div className="mt-5 flex flex-wrap items-end gap-x-8 gap-y-3">
         <SearchForm className="" label="Title" value={values.q} onSearch={(q) => change({ q })} />
+        {(genres.length > 1 || values.genre) && <Select label="Genre" value={values.genre} onChange={(event) => change({ genre: event.target.value })} options={[['', 'Any genre'], ...genres.map((genre) => [genre, genre])]} />}
         <Select label="Sort by" value={values.sort} onChange={(event) => change({ sort: event.target.value })} options={sorts} />
         <Checkbox label="Only films I can book now" checked={values.bookable === 'true'} onChange={(event) => change({ bookable: event.target.checked ? 'true' : '' })} />
         <Checkbox label="Only films I have not seen" checked={values.unseen === 'true'} onChange={(event) => change({ unseen: event.target.checked ? 'true' : '' })} />
@@ -84,9 +88,10 @@ export default function Watchlist() {
         {loading && <MovieCardsLoading count={5} />}
         {error && <ErrorState message={error.message} onRetry={reload} />}
         {data?.items.length === 0 && values.q && <p className="text-haze">None of these films has this in its title.</p>}
-        {data?.items.length === 0 && !values.q && values.bookable && <p className="text-haze">None of your saved films {values.unseen ? 'that you have not seen ' : ''}can be booked right now.</p>}
-        {data?.items.length === 0 && !values.q && !values.bookable && values.unseen && <p className="text-haze">There is no saved film left that you have not seen.</p>}
-        {data?.items.length === 0 && !values.q && !values.bookable && !values.unseen && (
+        {data?.items.length === 0 && !values.q && values.genre && <p className="text-haze">None of your saved films fits these choices.</p>}
+        {data?.items.length === 0 && !values.q && !values.genre && values.bookable && <p className="text-haze">None of your saved films {values.unseen ? 'that you have not seen ' : ''}can be booked right now.</p>}
+        {data?.items.length === 0 && !values.q && !values.genre && !values.bookable && values.unseen && <p className="text-haze">There is no saved film left that you have not seen.</p>}
+        {data?.items.length === 0 && !values.q && !values.genre && !values.bookable && !values.unseen && (
           <EmptyState title="Nothing saved yet" message="Open a movie and choose “Add to watchlist” to find it here later.">
             <Button to="/movies">Browse movies</Button>
           </EmptyState>

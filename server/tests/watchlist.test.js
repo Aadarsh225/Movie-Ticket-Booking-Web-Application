@@ -165,3 +165,16 @@ test('films the customer has seen can be left out of the list', async () => {
   expect((await call('get', '?unseen=true&bookable=true').expect(200)).body.items.map((film) => film.title)).toEqual(['Tomorrow']);
   await call('get', '?unseen=no').expect(400);
 });
+
+test('the list is narrowed to a genre, and only genres of visible saved films are offered', async () => {
+  const save = async (title, genres, who, values) => call('put', `/${(await make.movie({ title, genres, ...values })).id}`, who).expect(200);
+  await save('Both', ['Thriller', 'Drama']);
+  await save('Funny', ['Comedy']);
+  await save('Of Ravi', ['Horror'], 'ravi');
+  const hidden = await make.movie({ genres: ['War'] });
+  await call('put', `/${hidden.id}`).expect(200);
+  await db.update(movies).set({ isActive: false }).where(eq(movies.id, hidden.id));
+  expect((await call('get', '/genres').expect(200)).body).toEqual({ items: ['Comedy', 'Drama', 'Thriller'] });
+  expect((await call('get', '?genre=Drama').expect(200)).body).toMatchObject({ total: 1, items: [{ title: 'Both' }] });
+  expect((await call('get', '?genre=Horror').expect(200)).body.total).toBe(0);
+});
