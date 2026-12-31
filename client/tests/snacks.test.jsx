@@ -12,9 +12,10 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 const popcorn = { id: 'n1', name: 'Popcorn', price: 15000, sold: 3, income: 42000 };
-const answer = (menu, stored) =>
+const answer = (menu, stored, last = []) =>
   mockApi((url) => {
     if (url.pathname === '/me') return { id: 'u1', role: 'user' };
+    if (url.pathname === '/bookings/last-snacks') return { items: last };
     return url.pathname === '/snacks' ? { items: menu } : stored;
   });
 
@@ -146,4 +147,24 @@ test('only vegetarian snacks are listed on request, with those already chosen', 
   open('/bookings/b1');
   await screen.findByRole('combobox', { name: /^Popcorn/ });
   expect(screen.queryByLabelText('Only vegetarian snacks')).not.toBeInTheDocument();
+});
+
+test('the snacks of last time replace the choice with one click', async () => {
+  const cola = { ...popcorn, id: 'n2', name: 'Cola', price: 9000 };
+  const samosa = { ...popcorn, id: 'n3', name: 'Samosa' };
+  answer([cola, popcorn, samosa], { ...booking, snacks: [{ snackId: 'n3', name: 'Samosa', price: 15000, quantity: 1 }] }, [{ snackId: 'n2', name: 'Cola', quantity: 1 }, { snackId: 'n1', name: 'Popcorn', quantity: 2 }]);
+  const put = vi.spyOn(api, 'put').mockResolvedValue({ data: { ...booking, total: 89050, snacks: [{ snackId: 'n2', name: 'Cola', price: 9000, quantity: 1 }, { snackId: 'n1', name: 'Popcorn', price: 15000, quantity: 2 }] } });
+  open('/bookings/b1');
+  const again = await screen.findByRole('button', { name: 'Same snacks as last time' });
+  expect(again).toHaveAccessibleDescription('1 × Cola, 2 × Popcorn');
+  await userEvent.click(again);
+  expect(put).toHaveBeenCalledOnce();
+  expect(put).toHaveBeenCalledWith('/bookings/b1/snacks', { items: [{ snackId: 'n2', quantity: 1 }, { snackId: 'n1', quantity: 2 }] });
+  expect(await screen.findByRole('button', { name: 'Pay ₹890.50' })).toBeInTheDocument();
+  expect(['Cola, ₹90', 'Popcorn, ₹150', 'Samosa, ₹150'].map((name) => screen.getByLabelText(name).value)).toEqual(['1', '2', '0']);
+  cleanup();
+  answer([popcorn], booking);
+  open('/bookings/b1');
+  await screen.findByLabelText('Popcorn, ₹150');
+  expect(screen.queryByRole('button', { name: 'Same snacks as last time' })).not.toBeInTheDocument();
 });

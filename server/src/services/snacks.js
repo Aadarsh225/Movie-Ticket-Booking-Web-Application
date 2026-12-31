@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { FOREIGN_KEY_VIOLATIONS, refuse, UNIQUE_VIOLATION } from '../db/errors.js';
 import { bookings, bookingSeats, bookingSnacks, promoCodes, snacks } from '../db/schema.js';
 import { HttpError } from '../errors.js';
@@ -8,6 +8,24 @@ import { lockUnpaid, setPrice, storeSnacks } from './pricing.js';
 const details = { id: snacks.id, name: snacks.name, price: snacks.price, vegetarian: snacks.vegetarian, allergens: snacks.allergens };
 
 export const listSnacks = (db) => db.select(details).from(snacks).where(eq(snacks.isActive, true)).orderBy(asc(snacks.name));
+
+// What the customer had with their latest paid booking with snacks, as far as it is still sold.
+export async function listLastSnacks(db, user) {
+  const [latest] = await db
+    .select({ id: bookings.id })
+    .from(bookings)
+    .innerJoin(bookingSnacks, eq(bookingSnacks.bookingId, bookings.id))
+    .where(and(eq(bookings.userId, user.id), eq(bookings.status, 'confirmed')))
+    .orderBy(desc(bookings.confirmedAt))
+    .limit(1);
+  if (!latest) return [];
+  return db
+    .select({ snackId: snacks.id, name: snacks.name, quantity: bookingSnacks.quantity })
+    .from(bookingSnacks)
+    .innerJoin(snacks, eq(snacks.id, bookingSnacks.snackId))
+    .where(and(eq(bookingSnacks.bookingId, latest.id), eq(snacks.isActive, true)))
+    .orderBy(asc(snacks.name));
+}
 
 // Replaces the snacks of an unpaid booking. Names and prices come only from the menu, never from the request.
 export async function chooseSnacks(db, user, bookingId, items) {

@@ -3,7 +3,7 @@
 One task = one tested commit. A box is ticked only when the work is implemented and its check has been run.
 Design details are in [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
-**Current task:** none, all tasks are done
+**Current task:** T301 to T305, more features
 **Known errors:** none
 **Next step:** Razorpay can replace the demo gateway once its keys are available. Payments use a demo gateway because Razorpay keys are not available.
 
@@ -327,6 +327,11 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T298** How many days an offer still lasts. *Check: days follow the calendar in India.*
 - [x] **T299** Emptiest films and cinemas first in the report of seats sold. *Check: the download has the same order, and the dates are kept.*
 - [x] **T300** Films the customer has not seen yet. *Check: only for customers who are signed in, and only paid shows that have begun count as seen.*
+- [x] **T301** The snacks of last time with one click. *Check: only snacks of the customer's own latest paid booking that are still on the menu, saved in one request.*
+- [ ] **T302** Check tickets in from the door list. *Check: every seat of the booking changes, the search stays, a refusal is explained, and the button is not printed.*
+- [ ] **T303** What viewers here think, at the top of a film's page. *Check: the average and number of reviews, nothing without any, and the link leads to the reviews.*
+- [ ] **T304** What each type of seat brings in. *Check: only money that was kept, at the price of each seat.*
+- [ ] **T305** Links from a ticket to its film and cinema. *Check: only while the film and the cinema have a page.*
 
 ## Phase 12: Testing and security
 - [x] **T52** Full customer and admin journeys in a browser. *Check: findings fixed and rerun.*

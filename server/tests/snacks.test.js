@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeEach, expect, test } from 'vitest';
-import { bookings, payments } from '../src/db/schema.js';
+import { bookings, bookingSnacks, payments } from '../src/db/schema.js';
 import { factories, inHours } from './factories.js';
 import { adminClient, as, demoGateway, testApp } from './test-app.js';
 import { connectTestDb } from './test-db.js';
@@ -172,4 +172,25 @@ test('only a snack that no booking refers to can be deleted', async () => {
   expect(codeOf(await send('delete', `/snacks/${popcorn.id}`).expect(409))).toBe('SNACK_IN_USE');
   expect((await send('get', '/snacks')).body.items.map((snack) => snack.name)).toEqual(['Popcorn']);
   await request(app).delete(`/api/admin/snacks/${popcorn.id}`).set(as('asha')).expect(403);
+});
+
+test('the snacks of the latest paid booking are offered again, without those no longer sold', async () => {
+  const last = async (customer = 'asha') => (await request(app).get('/api/bookings/last-snacks').set(as(customer)).expect(200)).body.items;
+  await choose([of(popcorn, 2), of(cola, 1)]).expect(200);
+  // Not paid yet.
+  expect(await last()).toEqual([]);
+  await db.update(bookings).set({ status: 'confirmed', confirmedAt: inHours(-1) }).where(eq(bookings.id, id));
+  const { userId, showId } = await db.query.bookings.findFirst();
+  const ordered = async (values, snack) => {
+    const booking = await make.booking({ id: userId }, { id: showId, startsAt: inHours(5) }, values);
+    if (snack) await db.insert(bookingSnacks).values({ bookingId: booking.id, snackId: snack.id, name: snack.name, price: snack.price, quantity: 5 });
+  };
+  await ordered({ status: 'confirmed', confirmedAt: inHours(-2) }, cola);
+  await ordered({ status: 'cancelled', confirmedAt: new Date() }, cola);
+  await ordered({ status: 'confirmed', confirmedAt: new Date() });
+  expect(await last()).toEqual([{ snackId: cola.id, name: 'Cola', quantity: 1 }, { snackId: popcorn.id, name: 'Popcorn', quantity: 2 }]);
+  await send('patch', `/snacks/${cola.id}`, { isActive: false }).expect(200);
+  expect(await last()).toEqual([{ snackId: popcorn.id, name: 'Popcorn', quantity: 2 }]);
+  expect(await last('ravi')).toEqual([]);
+  await request(app).get('/api/bookings/last-snacks').expect(401);
 });

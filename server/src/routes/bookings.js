@@ -7,7 +7,7 @@ import { validate } from '../middleware/validate.js';
 import { createBooking, getBooking, listBookings } from '../services/bookings.js';
 import { cancelOwnBooking, startPayment } from '../services/payments.js';
 import { applyPromo } from '../services/promos.js';
-import { chooseSnacks } from '../services/snacks.js';
+import { chooseSnacks, listLastSnacks } from '../services/snacks.js';
 import { idParams } from './movies.js';
 
 export const promoCode = z.string().trim().toUpperCase().regex(/^[A-Z0-9]{3,20}$/, 'Use 3 to 20 letters and numbers');
@@ -51,6 +51,10 @@ export function bookingsRouter({ db, gateway, emails }) {
 
   router.get('/', validate({ query: listQuery }), async (req, res) => {
     res.json(await listBookings(db, req.user, req.valid.query));
+  });
+
+  router.get('/last-snacks', async (req, res) => {
+    res.json({ items: await listLastSnacks(db, req.user) });
   });
 
   router.get('/:id', validate({ params: idParams }), async (req, res) => {
