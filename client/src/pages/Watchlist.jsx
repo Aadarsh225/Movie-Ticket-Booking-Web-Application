@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import MovieCard, { movieGrid, MovieCardsLoading } from '../components/movies/MovieCard.jsx';
 import ShareButton from '../components/movies/ShareButton.jsx';
 import Button from '../components/ui/Button.jsx';
@@ -82,6 +82,37 @@ function PutBack({ movie, onDone }) {
   );
 }
 
+// Any film that fits the choices, also from another page of the list.
+function ChooseFilm({ data: { items, page, pages, total }, query }) {
+  const navigate = useNavigate();
+  const { busy, error, submit } = useSubmit();
+
+  async function choose() {
+    // Every page but the last is full.
+    const perPage = page < pages ? items.length : (total - items.length) / (pages - 1) || total;
+    const place = Math.floor(Math.random() * total);
+    const params = new URLSearchParams(query);
+    params.set('page', Math.floor(place / perPage) + 1);
+    const found = await submit(() => api.get(`/watchlist?${params}`));
+    // A film may have left the list in another tab.
+    const film = found?.items[place % perPage] ?? found?.items[0];
+    if (film) navigate(`/movies/${film.id}`);
+  }
+
+  return (
+    <div>
+      <Button variant="secondary" loading={busy} onClick={choose}>
+        Choose a film for me
+      </Button>
+      {error && (
+        <p role="alert" className="mt-2 text-blush">
+          {error.message}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export default function Watchlist() {
   const { values, page, query, change, goTo } = useListParams(['bookable', 'unseen', 'genre', 'sort', 'q']);
   const { data, error, loading, reload } = useApi(`/watchlist?${query}`);
@@ -154,6 +185,11 @@ export default function Watchlist() {
         )}
         {data?.items.length > 0 && (
           <>
+            {data.total > 1 && (
+              <div className="mb-6">
+                <ChooseFilm data={data} query={query} />
+              </div>
+            )}
             <h2 className="sr-only">Saved movies</h2>
             <div className={movieGrid}>
               {data.items.map((movie) => (

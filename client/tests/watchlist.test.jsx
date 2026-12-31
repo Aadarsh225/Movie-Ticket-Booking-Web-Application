@@ -230,3 +230,37 @@ test('a film removed by mistake is put back, also after a failed try', async () 
   expect(screen.queryByRole('button', { name: 'Put Night Train back' })).not.toBeInTheDocument();
   expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
 });
+
+
+test('a film is chosen from all pages that fit, a failure is explained, and one film needs no choice', async () => {
+  clerk.state.signedIn = true;
+  const film = (number) => ({ ...movie, id: `f${number}`, title: `Film ${number}` });
+  let total = 5;
+  // Two films on a page.
+  const get = mockApi((url) => {
+    if (url.pathname === '/me') return { id: 'u1', role: 'user' };
+    if (url.pathname === '/watchlist/genres') return { items: [] };
+    if (url.pathname !== '/watchlist') return url.pathname.startsWith('/movies/f') && url.pathname.split('/').length === 3 ? film(url.pathname.slice(9)) : { items: [] };
+    const shown = Number(url.searchParams.get('page'));
+    return { items: Array.from({ length: Math.min(2, total - (shown - 1) * 2) }, (_, index) => film((shown - 1) * 2 + index)), page: shown, pages: Math.ceil(total / 2), total };
+  });
+  const random = vi.spyOn(Math, 'random');
+  for (const [page, chance, expected] of [[1, 0.999, 'f4'], [3, 0.7, 'f3'], [3, 0, 'f0'], [2, 0.5, 'f2']]) {
+    random.mockReturnValue(chance);
+    const router = open(`/watchlist?bookable=true&page=${page}`);
+    await userEvent.click(await screen.findByRole('button', { name: 'Choose a film for me' }));
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe(`/movies/${expected}`));
+    cleanup();
+  }
+  expect(get.mock.calls.map(([url]) => url)).toContain('/watchlist?bookable=true&page=3');
+  open('/watchlist');
+  const button = await screen.findByRole('button', { name: 'Choose a film for me' });
+  get.mockRejectedValueOnce(httpError(500, 'X', 'Broken'));
+  await userEvent.click(button);
+  expect(await screen.findByRole('alert')).toHaveTextContent('Broken');
+  cleanup();
+  total = 1;
+  open('/watchlist');
+  await screen.findByRole('link', { name: 'Film 0' });
+  expect(screen.queryByRole('button', { name: 'Choose a film for me' })).not.toBeInTheDocument();
+});
