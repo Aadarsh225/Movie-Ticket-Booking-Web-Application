@@ -3,7 +3,7 @@
 One task = one tested commit. A box is ticked only when the work is implemented and its check has been run.
 Design details are in [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
-**Current task:** T316 to T320, more features
+**Current task:** none, all tasks are done
 **Known errors:** none
 **Next step:** Razorpay can replace the demo gateway once its keys are available. Payments use a demo gateway because Razorpay keys are not available.
 
@@ -346,7 +346,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T317** Download the showtimes as a spreadsheet. *Check: the same filters as the list, every page of it, and only for administrators.*
 - [x] **T318** Find showtimes that are over by a chosen hour. *Check: Indian time, also for shows that end or begin after midnight.*
 - [x] **T319** How many customers are new and how many had booked before, in the revenue report. *Check: each customer counts once, and only money that was kept.*
-- [ ] **T320** Read only the reviews with a text. *Check: together with a number of stars, with the right number of pages, and the average stays that of all reviews.*
+- [x] **T320** Read only the reviews with a text. *Check: together with a number of stars, with the right number of pages, and the average stays that of all reviews.*
 
 ## Phase 12: Testing and security
 - [x] **T52** Full customer and admin journeys in a browser. *Check: findings fixed and rerun.*

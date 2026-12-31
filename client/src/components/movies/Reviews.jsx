@@ -115,9 +115,10 @@ export default function Reviews({ movieId }) {
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState('newest');
   const [rating, setRating] = useState('');
+  const [withText, setWithText] = useState(false);
   // The totals stay in place while another page or order is loading, so the field in use does not vanish.
   const [totals, setTotals] = useState(null);
-  const { data, error, reload } = useApi(`/movies/${movieId}/reviews?${new URLSearchParams({ sort, ...(rating && { rating }), page })}`, { onData: setTotals });
+  const { data, error, reload } = useApi(`/movies/${movieId}/reviews?${new URLSearchParams({ sort, ...(rating && { rating }), ...(withText && { text: true }), page })}`, { onData: setTotals });
   const { status, user } = useUser();
   const [own, setOwn] = useState(null);
   const notify = useToast();
@@ -194,10 +195,21 @@ export default function Reviews({ movieId }) {
           className="mt-4 max-w-xs"
         />
       )}
+      {/* Only when it would leave some reviews and not all of them. */}
+      {(withText || (totals?.written > 0 && totals.written < totals.total)) && (
+        <Checkbox
+          label="Only reviews with a text"
+          checked={withText}
+          onChange={(event) => {
+            setWithText(event.target.checked);
+            setPage(1);
+          }}
+        />
+      )}
       {error && <ErrorState message={error.message} onRetry={reload} />}
       {!data && !error && <Skeleton className="mt-6 h-32" />}
       {data?.total === 0 && <p className="mt-3 text-haze">Nobody has reviewed this film yet.</p>}
-      {data?.total > 0 && data.items.length === 0 && <p className="mt-6 text-haze">No review has this number of stars.</p>}
+      {data?.total > 0 && data.items.length === 0 && <p className="mt-6 text-haze">No review has this number of stars{withText && ' and a text'}.</p>}
       {data?.items.length > 0 && (
         <ul className="mt-6 max-w-2xl divide-y divide-velvet">
           {data.items.map((review) => (

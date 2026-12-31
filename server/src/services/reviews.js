@@ -29,26 +29,28 @@ export async function latestReviews(db) {
   return rows.map(({ name, ...review }) => ({ ...review, author: firstName(name) }));
 }
 
-// The totals are about every review, also when only those with a chosen rating are listed.
-export async function listReviews(db, movieId, { page, sort, rating: chosen }) {
+// The totals are about every review, also when only those with a chosen rating or with a text are listed.
+export async function listReviews(db, movieId, { page, sort, rating: chosen, text }) {
   const where = eq(reviews.movieId, movieId);
   const [rows, ratings] = await Promise.all([
     db
       .select({ id: reviews.id, rating: reviews.rating, text: reviews.text, spoiler: reviews.spoiler, reply: reviews.reply, createdAt: reviews.createdAt, helpful, name: users.name })
       .from(reviews)
       .innerJoin(users, eq(users.id, reviews.userId))
-      .where(and(where, chosen && eq(reviews.rating, chosen)))
+      .where(and(where, chosen && eq(reviews.rating, chosen), text && ne(reviews.text, '')))
       .orderBy(...orders[sort], desc(reviews.createdAt), reviews.id)
       .limit(PER_PAGE)
       .offset((page - 1) * PER_PAGE),
-    db.select({ rating: reviews.rating, count: count() }).from(reviews).where(where).groupBy(reviews.rating),
+    db.select({ rating: reviews.rating, count: count(), written: sql`count(*) filter (where ${reviews.text} <> '')`.mapWith(Number) }).from(reviews).where(where).groupBy(reviews.rating),
   ]);
   // How many reviews gave 1, 2, 3, 4 and 5 stars.
   const stars = [1, 2, 3, 4, 5].map((rating) => ratings.find((row) => row.rating === rating)?.count ?? 0);
   const total = stars.reduce((sum, number) => sum + number, 0);
   const average = total ? stars.reduce((sum, number, index) => sum + number * (index + 1), 0) / total : null;
   const items = rows.map(({ name, ...review }) => ({ ...review, author: firstName(name) }));
-  return { items, page, pages: Math.ceil((chosen ? stars[chosen - 1] : total) / PER_PAGE), total, average, stars };
+  const matching = ratings.filter((row) => !chosen || row.rating === chosen).reduce((sum, row) => sum + (text ? row.written : row.count), 0);
+  const written = ratings.reduce((sum, row) => sum + row.written, 0);
+  return { items, page, pages: Math.ceil(matching / PER_PAGE), total, average, stars, written };
 }
 
 // Someone has seen a film once a show they paid for has begun. The start of the latest such show, or null.

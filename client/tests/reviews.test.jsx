@@ -316,3 +316,23 @@ test('the share of good reviews is shown once there are enough of them', async (
   await screen.findByText('4.0 out of 5 from 4 reviews');
   expect(screen.queryByText(/gave 4 or 5 stars/)).not.toBeInTheDocument();
 });
+
+test('stars without a text can be left out, together with a number of stars', async () => {
+  const { get } = setUp({ items: [review, { ...review, id: 'r2', author: 'Ravi', text: '' }] });
+  await screen.findByText('Ravi');
+  // Nothing is offered when it is not known, or not true, that some have no text.
+  expect(screen.queryByLabelText('Only reviews with a text')).not.toBeInTheDocument();
+  cleanup();
+  const answer = { items: [review], page: 1, pages: 1, total: 2, average: 4, stars: [0, 0, 0, 2, 0], written: 1 };
+  const respond = get.getMockImplementation();
+  get.mockImplementation(async (url, options) => (url.includes('/reviews?') ? { data: url.includes('rating=1') ? { ...answer, items: [], pages: 0 } : answer } : respond(url, options)));
+  open('/movies/m1');
+  const field = await screen.findByLabelText('Only reviews with a text');
+  await userEvent.click(field);
+  expect(get.mock.lastCall[0]).toBe('/movies/m1/reviews?sort=newest&text=true&page=1');
+  await userEvent.selectOptions(screen.getByLabelText('Reviews with'), '1 star (0)');
+  expect(get.mock.lastCall[0]).toBe('/movies/m1/reviews?sort=newest&rating=1&text=true&page=1');
+  expect(await screen.findByText('No review has this number of stars and a text.')).toBeInTheDocument();
+  await userEvent.click(field);
+  expect(await screen.findByText('No review has this number of stars.')).toBeInTheDocument();
+});

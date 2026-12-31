@@ -368,3 +368,16 @@ test('the page of a film says what its viewers think', async () => {
   expect(await opinion(movie.id)).toEqual([4.5, 2]);
   expect(await opinion((await make.movie()).id)).toEqual([null, 0]);
 });
+
+test('reviews without a text can be left out, and the totals stay those of all', async () => {
+  for (let index = 0; index < 13; index++) {
+    await viewer(`person${index}`);
+    await review(`person${index}`, { rating: index < 2 ? 1 : 5, text: index % 6 ? `Text ${index}` : '' }).expect(200);
+  }
+  expect(await list('?text=true')).toMatchObject({ pages: 1, total: 13, written: 10, stars: [2, 0, 0, 0, 11] });
+  expect((await list('?text=true')).items.every((item) => item.text)).toBe(true);
+  expect(await list()).toMatchObject({ pages: 2, written: 10 });
+  const one = await list('?text=true&rating=1');
+  expect([one.pages, one.items.map((item) => item.text)]).toEqual([1, ['Text 1']]);
+  await request(app).get(`/api/movies/${movie.id}/reviews?text=false`).expect(400);
+});
