@@ -41,6 +41,9 @@ function PlanEnding({ lastShowAt }) {
   );
 }
 
+// Where its prices are changed and it is copied.
+const changePath = ({ startsAt, cinema, movie }) => `/admin/shows?${new URLSearchParams({ date: indianDate(startsAt), cinemaId: cinema.id, movieId: movie.id })}`;
+
 // An extra: nothing appears when there are none or when they cannot be loaded.
 function ShowList({ title, hint, path }) {
   const { data } = useApi(path);
@@ -55,7 +58,11 @@ function ShowList({ title, hint, path }) {
             <td className="whitespace-nowrap">
               {formatShowDay(show.startsAt)}, {formatShowTime(show.startsAt)}
             </td>
-            <td>{show.movie.title}</td>
+            <td>
+              <Link to={changePath(show)} className="inline-flex min-h-11 items-center font-semibold text-marquee underline underline-offset-4">
+                {show.movie.title}
+              </Link>
+            </td>
             <td>
               {show.cinema.name}, {show.screen.name}
             </td>
@@ -171,8 +178,8 @@ export default function Overview() {
           )
         }
       </Loaded>
-      <ShowList title="Nearly full showtimes" hint="They begin within 7 days and have sold at least 80% of their seats, so another showtime may sell too." path="/admin/shows/busy" />
-      <ShowList title="Quiet showtimes" hint="They begin within 48 hours and have sold less than a quarter of their seats." path="/admin/shows/quiet" />
+      <ShowList title="Nearly full showtimes" hint="They begin within 7 days and have sold at least 80% of their seats, so another showtime may sell too. Open one to copy it." path="/admin/shows/busy" />
+      <ShowList title="Quiet showtimes" hint="They begin within 48 hours and have sold less than a quarter of their seats. Open one to change its prices." path="/admin/shows/quiet" />
       <h2 className="mt-10 mb-4 text-3xl">Announcement</h2>
       <Loaded request={notice}>{({ text, lastDay }) => <NoticeForm text={text} lastDay={lastDay} />}</Loaded>
     </AdminPage>

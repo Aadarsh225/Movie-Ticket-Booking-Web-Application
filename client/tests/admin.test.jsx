@@ -104,6 +104,7 @@ test.each([['Quiet showtimes', '/admin/shows/quiet'], ['Nearly full showtimes', 
   open('/admin');
   const table = within(await screen.findByRole('region', { name }));
   expect(table.getByRole('row', { name: /^Sun, 10 Jan, 6:30\spm Night Train Regal, Screen 1 23 of 126$/ })).toBeInTheDocument();
+  expect(table.getByRole('link', { name: 'Night Train' })).toHaveAttribute('href', '/admin/shows?date=2027-01-10&cinemaId=k1&movieId=m1');
   cleanup();
   found = [];
   open('/admin');
