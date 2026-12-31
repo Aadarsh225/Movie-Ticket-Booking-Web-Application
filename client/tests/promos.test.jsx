@@ -252,3 +252,12 @@ test('a code that nobody can guess is made up, and can still be changed', async 
   await userEvent.click(screen.getByRole('button', { name: 'Save code' }));
   expect(post).toHaveBeenCalledWith('/admin/promos', expect.objectContaining({ code, percentOff: 10 }));
 });
+test('the codes that end first can be listed first, and those that are over last', async () => {
+  const promo = { percentOff: 20, isActive: true, isPublic: false, uses: 0, revenue: 0, discount: 0 };
+  const lastDays = { OVER: '2020-01-31', NEVER: null, LATE: '2099-05-01', SOON: '2099-01-01' };
+  mockAdminApi(() => ({ items: Object.entries(lastDays).map(([code, lastDay]) => ({ ...promo, id: code, code, lastDay })) }));
+  open('/admin/promos');
+  await userEvent.selectOptions(await screen.findByLabelText('Sort by'), 'Ending first');
+  const rows = within(screen.getByRole('region', { name: 'Promo codes' })).getAllByRole('row').slice(1);
+  expect(rows.map((row) => row.cells[0].textContent)).toEqual(['SOON', 'LATE', 'NEVER', 'OVER']);
+});

@@ -100,7 +100,17 @@ const sorts = [
   ['', 'Newest first'],
   ['revenue', 'Brought in most first'],
   ['uses', 'Most paid bookings first'],
+  ['ending', 'Ending first'],
 ];
+
+// Those without an end follow the others, and those that are over come last.
+const endOf = ({ lastDay }) => (!lastDay ? '9998' : lastDay < indianDate(new Date()) ? '9999' : lastDay);
+
+const compare = {
+  revenue: (a, b) => b.revenue - a.revenue,
+  uses: (a, b) => b.uses - a.uses,
+  ending: (a, b) => endOf(a).localeCompare(endOf(b)),
+};
 
 function stateOf({ isActive, firstDay, lastDay, maxUses, uses }) {
   if (!isActive) return 'Off';
@@ -169,7 +179,7 @@ export default function Promos() {
         {({ items }) => {
           if (items.length === 0) return <p className="text-haze">There are no promo codes yet.</p>;
           const wanted = items.filter((promo) => promo.code.includes(text.trim().toUpperCase()) && (!state || stateOf(promo) === state));
-          const shown = sort ? wanted.toSorted((a, b) => b[sort] - a[sort]) : wanted;
+          const shown = sort ? wanted.toSorted(compare[sort]) : wanted;
           return (
             <>
               <div className="mb-6 flex flex-wrap items-end gap-4">

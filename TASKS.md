@@ -429,7 +429,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T400** Copy the address of a cinema. *Check: on its page and on the ticket, but not on paper.*
 - [x] **T401** Films already seen that are still showing. *Check: only those with a showtime that can be booked.*
 - [x] **T402** The chosen seats stay when the page is loaded again. *Check: only those still free, and nothing jumps while choosing.*
-- [ ] **T403** The promo codes that end first, for staff. *Check: those without an end follow, and those that have ended come last.*
+- [x] **T403** The promo codes that end first, for staff. *Check: those without an end follow, and those that have ended come last.*
 - [ ] **T404** Copy the email address of a customer, for staff. *Check: it is on the clipboard.*
 - [ ] **T405** How many screens are free on a day, for staff. *Check: also for one cinema, and nothing when all are in use.*
 
