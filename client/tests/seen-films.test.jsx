@@ -132,3 +132,11 @@ test('a year without films from an old link is explained and can be left', async
   await userEvent.selectOptions(screen.getByLabelText('Seen in'), 'Any year');
   expect(router.state.location.search).toBe('');
 });
+
+test('films seen most often can come first', async () => {
+  const get = mockApi((url) => (url.pathname === '/me' ? { id: 'u1', role: 'user' } : { ...page([film]), minutes: 125 }));
+  open('/films-seen');
+  await userEvent.selectOptions(await screen.findByLabelText('Sort by'), 'Seen most often first');
+  await screen.findByRole('heading', { name: 'Night Train' });
+  expect(get.mock.lastCall[0]).toBe('/me/films?sort=visits&page=1');
+});

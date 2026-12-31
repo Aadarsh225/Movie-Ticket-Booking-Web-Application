@@ -149,3 +149,15 @@ test('films are listed by the year they were seen in, by the calendar of India',
   expect(await years('ravi')).toEqual(['2026']);
   for (const year of ['1999', '2024.5', 'last']) await request(app).get(`/api/me/films?year=${year}`).set(as('asha')).expect(400);
 });
+
+test('films seen most often come first, and two bookings for one show are one visit', async () => {
+  const asha = await make.user({ clerkId: 'asha' });
+  const screen = await make.screen(await make.cinema());
+  const [once, twice] = [await make.movie({ title: 'Once' }), await make.movie({ title: 'Twice' })];
+  const latest = await make.show(once, screen, inHours(-5));
+  for (let count = 0; count < 3; count++) await make.booking(asha, latest, paid);
+  for (const hours of [-20, -40]) await make.booking(asha, await make.show(twice, screen, inHours(hours)), paid);
+  const seen = async (query) => (await films('asha', query)).items.map(({ title, visits }) => [title, visits]);
+  expect(await seen('')).toEqual([['Once', 1], ['Twice', 2]]);
+  expect(await seen('?sort=visits')).toEqual([['Twice', 2], ['Once', 1]]);
+});

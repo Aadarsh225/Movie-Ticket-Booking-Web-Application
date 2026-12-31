@@ -15,6 +15,7 @@ import { useListParams } from '../lib/useListParams.js';
 const sorts = [
   ['', 'Seen last first'],
   ['rating', 'My best rated first'],
+  ['visits', 'Seen most often first'],
 ];
 
 // A film that is no longer on the site has no page to link to.

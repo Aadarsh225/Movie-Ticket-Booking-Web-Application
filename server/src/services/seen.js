@@ -21,6 +21,7 @@ export async function listSeenFilms(db, user, { page, show, sort, year, q }) {
     .where(seen)
     .as('visits');
   const lastSeen = max(shows.startsAt);
+  const orders = { rating: [sql`${reviews.rating} desc nulls last`], visits: [desc(countDistinct(shows.id))] };
   const [items, [{ total, minutes }]] = await Promise.all([
     db
       .select({ id: movies.id, title: movies.title, posterUrl: movies.posterUrl, isActive: movies.isActive, visits: countDistinct(shows.id), lastSeen, myRating: reviews.rating, myReview: reviews.text })
@@ -30,7 +31,7 @@ export async function listSeenFilms(db, user, { page, show, sort, year, q }) {
       .leftJoin(reviews, ownReview)
       .where(seen)
       .groupBy(movies.id, reviews.id)
-      .orderBy(...(sort === 'rating' ? [sql`${reviews.rating} desc nulls last`] : []), desc(lastSeen), movies.id)
+      .orderBy(...(orders[sort] ?? []), desc(lastSeen), movies.id)
       .limit(PER_PAGE)
       .offset((page - 1) * PER_PAGE),
     db.select({ total: countDistinct(visits.movieId), minutes: sum(visits.runtime).mapWith(Number) }).from(visits),
