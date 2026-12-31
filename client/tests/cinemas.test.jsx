@@ -318,3 +318,20 @@ test('the address of a cinema can be copied', async () => {
   expect(await screen.findByText('Regal, 1 Main Road, Cuttack was copied.')).toBeInTheDocument();
   delete navigator.clipboard;
 });
+
+test('every choice for the cinemas is cleared at once, but not their order', async () => {
+  mockApi(() => ({ items: [regal, palace] }));
+  const router = open('/cinemas?facility=parking&sort=films');
+  await screen.findByRole('link', { name: 'Regal' });
+  await userEvent.selectOptions(screen.getByLabelText('City'), 'Puri');
+  await userEvent.type(screen.getByLabelText('Name or address'), 'sea');
+  expect(screen.queryByRole('link', { name: 'Palace' })).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Clear these choices' }));
+  expect(screen.getByRole('link', { name: 'Regal' })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Palace' })).toBeInTheDocument();
+  expect(router.state.location.search).toBe('?sort=films');
+  expect(localStorage.getItem('city')).toBe('');
+  expect(screen.getByLabelText('Name or address')).toHaveValue('');
+  expect(screen.getByLabelText('Name or address')).toHaveFocus();
+  expect(screen.queryByRole('button', { name: 'Clear these choices' })).not.toBeInTheDocument();
+});

@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router';
+import Button from '../components/ui/Button.jsx';
 import Checkbox from '../components/ui/Checkbox.jsx';
 import Input from '../components/ui/Input.jsx';
 import Select from '../components/ui/Select.jsx';
@@ -37,6 +38,17 @@ function CinemaList({ cinemas }) {
   } = useListParams(['facility', 'format', 'sort']);
   const [text, setText] = useState('');
   const [onlyFavourites, setOnlyFavourites] = useState(false);
+  const area = useRef(null);
+
+  function clear() {
+    setText('');
+    setOnlyFavourites(false);
+    chooseCity('');
+    change({ facility: '', format: '' });
+    // The button goes, so the focus needs another place.
+    area.current.querySelector('select, input').focus();
+  }
+
   const isFavourite = (cinema) => favourites.includes(cinema.id);
   // Without a favourite, or with nothing else, the choice would change nothing.
   const canNarrow = cinemas.some(isFavourite) && !cinemas.every(isFavourite);
@@ -50,13 +62,18 @@ function CinemaList({ cinemas }) {
 
   return (
     <>
-      <div className="mb-8 grid max-w-2xl gap-4 sm:grid-cols-2">
+      <div ref={area} className="mb-8 grid max-w-2xl gap-4 sm:grid-cols-2">
         {cinemas.length > 1 && <Input label="Name or address" type="search" maxLength={100} autoComplete="off" value={text} onChange={(event) => setText(event.target.value)} className="sm:col-span-2" />}
         <Select label="City" value={city} onChange={(event) => chooseCity(event.target.value)} options={cityOptions(cinemas.map((cinema) => cinema.city), city)} />
         {offered.length > 0 && <Select label="Facility" value={facility} onChange={(event) => change({ facility: event.target.value })} options={[['', 'Any facility'], ...offered]} />}
         {(shownFormats.length > 1 || format) && <Select label="Format" value={format} onChange={(event) => change({ format: event.target.value })} options={[['', 'Any format'], ...shownFormats.map((name) => [name, name])]} />}
         {cinemas.length > 1 && <Select label="Sort by" value={sort} onChange={(event) => change({ sort: event.target.value })} options={sorts} />}
         {canNarrow && <Checkbox label="Only my favourite cinemas" checked={onlyFavourites} onChange={(event) => setOnlyFavourites(event.target.checked)} />}
+        {(text || city || facility || format || onlyFavourites) && (
+          <Button variant="quiet" className="justify-self-start sm:col-span-2" onClick={clear}>
+            Clear these choices
+          </Button>
+        )}
       </div>
       <div aria-live="polite">{nearby.length === 0 && <p className="text-haze">{onlyFavourites ? 'None of your favourite cinemas matches. Change your choices, or look at all cinemas.' : text.trim() ? 'No cinema matches. Try fewer words, or another city or facility.' : format ? 'No cinema matches. Choose another city, facility or format.' : facility ? 'No cinema matches. Choose another city or facility.' : `There is no cinema in ${city}. Choose another city.`}</p>}</div>
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
