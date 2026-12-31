@@ -22,13 +22,16 @@ export async function listSeenFilms(db, user, { page, show, sort, year, q }) {
     .where(seen)
     .as('visits');
   const lastSeen = max(shows.startsAt);
+  const lastCinema = sql`(array_agg(${cinemas.name} || ', ' || ${cinemas.city} order by ${shows.startsAt} desc))[1]`;
   const orders = { rating: [sql`${reviews.rating} desc nulls last`], visits: [desc(countDistinct(shows.id))] };
   const [items, [{ total, minutes }], [{ spent, saved }]] = await Promise.all([
     db
-      .select({ id: movies.id, title: movies.title, posterUrl: movies.posterUrl, isActive: movies.isActive, visits: countDistinct(shows.id), lastSeen, myRating: reviews.rating, myReview: reviews.text, reply: reviews.reply, helpful })
+      .select({ id: movies.id, title: movies.title, posterUrl: movies.posterUrl, isActive: movies.isActive, visits: countDistinct(shows.id), lastSeen, lastCinema, myRating: reviews.rating, myReview: reviews.text, reply: reviews.reply, helpful })
       .from(bookings)
       .innerJoin(shows, eq(shows.id, bookings.showId))
       .innerJoin(movies, eq(movies.id, shows.movieId))
+      .innerJoin(screens, eq(screens.id, shows.screenId))
+      .innerJoin(cinemas, eq(cinemas.id, screens.cinemaId))
       .leftJoin(reviews, ownReview)
       .where(seen)
       .groupBy(movies.id, reviews.id)

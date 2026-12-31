@@ -218,3 +218,8 @@ test('the stars given on average are shown once there are several ratings', asyn
   await screen.findByText('Regal, Cuttack');
   expect(screen.queryByText('Stars you give on average')).not.toBeInTheDocument();
 });
+test('a film says at which cinema it was seen last', async () => {
+  mockFilms(() => ({ ...page([{ ...film, lastCinema: 'Palace, Puri' }]), minutes: 125 }));
+  open('/films-seen');
+  expect(await screen.findByText('Seen 2 times, last on 11 January 2027 at Palace, Puri')).toBeInTheDocument();
+});

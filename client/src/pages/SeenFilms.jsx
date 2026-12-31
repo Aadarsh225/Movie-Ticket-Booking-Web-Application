@@ -95,6 +95,7 @@ function SeenFilm({ film }) {
         <p className="mt-1 text-haze">
           {film.visits > 1 ? `Seen ${film.visits} times, last on ` : 'Seen on '}
           {formatReleaseDate(indianDate(film.lastSeen))}
+          {film.lastCinema && ` at ${film.lastCinema}`}
         </p>
         {review.rating && (
           <p className="mt-2 flex flex-wrap items-center gap-x-2">

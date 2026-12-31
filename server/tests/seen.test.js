@@ -34,8 +34,8 @@ test('only paid shows that have begun count, and one show counts once', async ()
 
   const { items, total, minutes } = await films('asha');
   expect(items).toEqual([
-    { id: train.id, title: 'Night Train', posterUrl: null, isActive: true, visits: 2, lastSeen: late.startsAt.toISOString(), myRating: 4, myReview: 'So quiet', reply: null, helpful: 0 },
-    { id: reel.id, title: 'Last Reel', posterUrl: null, isActive: false, visits: 1, lastSeen: other.startsAt.toISOString(), myRating: null, myReview: null, reply: null, helpful: 0 },
+    { id: train.id, title: 'Night Train', posterUrl: null, isActive: true, visits: 2, lastSeen: late.startsAt.toISOString(), lastCinema: 'Regal, Bhubaneswar', myRating: 4, myReview: 'So quiet', reply: null, helpful: 0 },
+    { id: reel.id, title: 'Last Reel', posterUrl: null, isActive: false, visits: 1, lastSeen: other.startsAt.toISOString(), lastCinema: 'Regal, Bhubaneswar', myRating: null, myReview: null, reply: null, helpful: 0 },
   ]);
   expect([total, minutes]).toEqual([2, 290]);
   expect(await films('ravi')).toEqual({ items: [], page: 1, pages: 0, total: 0, minutes: 0, spent: 0, saved: 0 });
@@ -260,4 +260,14 @@ test('the average of the own stars counts from two ratings on', async () => {
   expect(await average()).toBeNull();
   await rate(asha, 2);
   expect(await average()).toBe(3.5);
+});
+test('a film names the cinema of the latest visit', async () => {
+  const asha = await make.user({ clerkId: 'asha' });
+  const film = await make.movie();
+  const see = async (name, city, hours) => make.booking(asha, await make.show(film, await make.screen(await make.cinema({ name, city })), inHours(hours)), paid);
+  await see('Regal', 'Cuttack', -50);
+  await see('Palace', 'Puri', -10);
+  await see('Galaxy', 'Cuttack', -30);
+  await see('Tomorrow', 'Puri', 5);
+  expect((await films('asha')).items).toMatchObject([{ visits: 3, lastCinema: 'Palace, Puri' }]);
 });
