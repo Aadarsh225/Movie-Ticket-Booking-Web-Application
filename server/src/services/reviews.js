@@ -1,4 +1,4 @@
-import { and, asc, count, countDistinct, desc, eq, gt, ilike, isNull, lte, max, ne, or, sql } from 'drizzle-orm';
+import { and, asc, count, countDistinct, desc, eq, gt, gte, ilike, isNull, lte, max, ne, notExists, or, sql } from 'drizzle-orm';
 import { FOREIGN_KEY_VIOLATIONS, refuse } from '../db/errors.js';
 import { bookings, movies, reviewReports, reviews, reviewVotes, shows, users } from '../db/schema.js';
 import { HttpError } from '../errors.js';
@@ -11,6 +11,23 @@ const notFound = () => new HttpError(404, 'REVIEW_NOT_FOUND', 'This review does 
 const helpful = sql`(select count(*) from ${reviewVotes} where ${reviewVotes.reviewId} = ${reviews.id})`.mapWith(Number);
 
 const orders = { newest: [], helpful: [desc(helpful)], highest: [desc(reviews.rating)], lowest: [asc(reviews.rating)] };
+
+// Strangers see a first name only.
+const firstName = (name) => name.trim().split(/\s+/)[0];
+
+// A few good ones for the home page. One that customers reported waits until staff keep it.
+export async function latestReviews(db) {
+  const reported = db.select({ id: reviewReports.reviewId }).from(reviewReports).where(eq(reviewReports.reviewId, reviews.id));
+  const rows = await db
+    .select({ id: reviews.id, rating: reviews.rating, text: reviews.text, name: users.name, movie: { id: movies.id, title: movies.title } })
+    .from(reviews)
+    .innerJoin(users, eq(users.id, reviews.userId))
+    .innerJoin(movies, eq(movies.id, reviews.movieId))
+    .where(and(eq(movies.isActive, true), gte(reviews.rating, 4), ne(reviews.text, ''), eq(reviews.spoiler, false), notExists(reported)))
+    .orderBy(desc(reviews.createdAt), reviews.id)
+    .limit(3);
+  return rows.map(({ name, ...review }) => ({ ...review, author: firstName(name) }));
+}
 
 // The totals are about every review, also when only those with a chosen rating are listed.
 export async function listReviews(db, movieId, { page, sort, rating: chosen }) {
@@ -30,8 +47,7 @@ export async function listReviews(db, movieId, { page, sort, rating: chosen }) {
   const stars = [1, 2, 3, 4, 5].map((rating) => ratings.find((row) => row.rating === rating)?.count ?? 0);
   const total = stars.reduce((sum, number) => sum + number, 0);
   const average = total ? stars.reduce((sum, number, index) => sum + number * (index + 1), 0) / total : null;
-  // Strangers see a first name only.
-  const items = rows.map(({ name, ...review }) => ({ ...review, author: name.trim().split(/\s+/)[0] }));
+  const items = rows.map(({ name, ...review }) => ({ ...review, author: firstName(name) }));
   return { items, page, pages: Math.ceil((chosen ? stars[chosen - 1] : total) / PER_PAGE), total, average, stars };
 }
 

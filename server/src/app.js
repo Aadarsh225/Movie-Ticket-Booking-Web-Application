@@ -23,6 +23,7 @@ import { createEmails } from './services/emails.js';
 import { getNotice } from './services/notice.js';
 import { listOffers } from './services/promos.js';
 import { listQuestions } from './services/questions.js';
+import { latestReviews } from './services/reviews.js';
 import { listSnacks } from './services/snacks.js';
 
 export function createApp({ env, db, gateway, tmdb, mailer, loadProfile }) {
@@ -61,6 +62,9 @@ export function createApp({ env, db, gateway, tmdb, mailer, loadProfile }) {
   });
   app.get('/api/questions', async (req, res) => {
     res.json({ items: await listQuestions(db) });
+  });
+  app.get('/api/reviews/latest', async (req, res) => {
+    res.json({ items: await latestReviews(db) });
   });
   app.get('/api/snacks', async (req, res) => {
     res.json({ items: await listSnacks(db) });

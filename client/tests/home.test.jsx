@@ -163,3 +163,13 @@ test('the next film says how many days away it is, by the calendar in India', as
     vi.useRealTimers();
   }
 });
+
+test('the latest good reviews lead to their films', async () => {
+  mockApi(() => list([]), '', [], [], [{ id: 'r1', rating: 4, text: 'Tense until the end.', author: 'Asha', movie: { id: 'm1', title: 'Night Train' } }]);
+  open('/');
+  const says = within(await screen.findByRole('region', { name: 'What viewers say' }));
+  expect(says.getByRole('link', { name: 'Night Train' })).toHaveAttribute('href', '/movies/m1');
+  expect(says.getByRole('img', { name: '4 out of 5 stars' })).toBeInTheDocument();
+  expect(says.getByText('Tense until the end.')).toBeInTheDocument();
+  expect(says.getByText('Asha')).toBeInTheDocument();
+});

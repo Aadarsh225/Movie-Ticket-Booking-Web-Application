@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router';
 import HomeBookings from '../components/bookings/HomeBookings.jsx';
 import Offers from '../components/bookings/Offers.jsx';
 import CopyButton from '../components/ui/CopyButton.jsx';
+import LatestReviews from '../components/movies/LatestReviews.jsx';
 import MovieCard, { movieGrid, MovieCardsLoading } from '../components/movies/MovieCard.jsx';
 import MovieSearchField from '../components/movies/MovieSearchField.jsx';
 import PickedForYou from '../components/movies/PickedForYou.jsx';
@@ -158,6 +159,7 @@ export default function Home() {
       <MovieSection title="Best sellers this week" query="section=best-sellers" />
       <MovieSection title="Upcoming" query="section=upcoming&sort=soonest" empty="No upcoming releases have been announced." />
       <MovieSection title="Popular" query="sort=popular" empty="No movies have been added yet." />
+      <LatestReviews />
     </>
   );
 }

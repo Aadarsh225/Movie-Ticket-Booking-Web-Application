@@ -1,5 +1,6 @@
 import request from 'supertest';
 import { afterAll, beforeEach, expect, test } from 'vitest';
+import { reviewReports, reviews } from '../src/db/schema.js';
 import { factories, inHours } from './factories.js';
 import { adminClient, as, testApp } from './test-app.js';
 import { connectTestDb } from './test-db.js';
@@ -324,4 +325,32 @@ test('a customer sees when they last saw a film, from paid shows that have begun
   await visit(-50, 'confirmed');
   const latest = await visit(-20, 'confirmed');
   expect(await last()).toMatchObject({ canReview: true, lastSeen: latest });
+});
+
+test('the home page shows the latest good reviews, without spoilers, reported ones and hidden films', async () => {
+  const other = await make.movie({ title: 'Hidden', isActive: false });
+  const at = (minutes) => new Date(Date.now() - minutes * 60_000);
+  const write = async (text, values = {}, name = 'Asha Rao') => {
+    const { id: userId } = await make.user({ name });
+    const [row] = await db.insert(reviews).values({ movieId: movie.id, userId, rating: 5, text, ...values }).returning();
+    return row;
+  };
+  const latest = async () => (await request(app).get('/api/reviews/latest').expect(200)).body.items;
+  expect(await latest()).toEqual([]);
+  await write('Fourth', { createdAt: at(9) });
+  await write('Third', { createdAt: at(8), rating: 4 });
+  await write('Second', { createdAt: at(7) });
+  await write('First', { createdAt: at(6) }, 'Ravi Das');
+  await write('', { createdAt: at(1) });
+  await write('Weak', { createdAt: at(1), rating: 3 });
+  await write('Everyone dies', { createdAt: at(1), spoiler: true });
+  await write('Of a hidden film', { createdAt: at(1), movieId: other.id });
+  const rude = await write('Rude', { createdAt: at(1) });
+  await db.insert(reviewReports).values({ reviewId: rude.id, userId: (await make.user()).id, reason: 'offensive' });
+  const items = await latest();
+  expect(items.map(({ text }) => text)).toEqual(['First', 'Second', 'Third']);
+  // No surname or account id is published.
+  expect(items[0]).toEqual({ id: expect.any(String), rating: 5, text: 'First', author: 'Ravi', movie: { id: movie.id, title: movie.title } });
+  await send('post', `/reviews/${rude.id}/keep`).expect(200);
+  expect((await latest())[0].text).toBe('Rude');
 });
