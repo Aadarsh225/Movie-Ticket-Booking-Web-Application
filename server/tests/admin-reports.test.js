@@ -47,6 +47,7 @@ test('statistics count only money that was kept', async () => {
     weekBefore: { revenue: 0, bookings: 0, tickets: 0, customers: 0 },
     customers: 1,
     activeMovies: 2,
+    unplannedMovies: 1,
     upcomingShows: 1,
     lastShowAt: night.startsAt.toISOString(),
     refundsDue: 0,

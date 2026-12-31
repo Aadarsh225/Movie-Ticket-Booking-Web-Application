@@ -130,3 +130,15 @@ test('refunds that have not gone through are pointed out', async () => {
   open('/admin');
   expect(await screen.findByRole('link', { name: '2 refunds have not gone through' })).toHaveAttribute('href', '/admin/bookings?refund=due');
 });
+
+test('films without showtimes are counted, unless there are no showtimes at all', async () => {
+  let current = { ...stats, unplannedMovies: 3 };
+  mockAdminApi((url) => (url.pathname === '/admin/reports/stats' ? current : page([adminShow])));
+  open('/admin');
+  expect(await screen.findByRole('link', { name: '3 films have no showtimes' })).toHaveAttribute('href', '/admin/movies?state=unplanned');
+  cleanup();
+  current = { ...current, lastShowAt: null };
+  open('/admin');
+  expect(await screen.findByRole('link', { name: 'There are no upcoming showtimes. Plan some' })).toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: /have no showtimes/ })).not.toBeInTheDocument();
+});

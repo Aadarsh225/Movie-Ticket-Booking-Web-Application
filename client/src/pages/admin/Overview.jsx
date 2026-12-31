@@ -95,6 +95,14 @@ export default function Overview() {
         {(data) => (
           <>
             <PlanEnding lastShowAt={data.lastShowAt} />
+            {/* Without any showtimes the line above says enough. */}
+            {data.lastShowAt && data.unplannedMovies > 0 && (
+              <p className="mb-6">
+                <Link to="/admin/movies?state=unplanned" className="inline-flex min-h-11 items-center font-semibold text-marquee underline underline-offset-4">
+                  {data.unplannedMovies === 1 ? '1 film has no showtimes' : `${data.unplannedMovies} films have no showtimes`}
+                </Link>
+              </p>
+            )}
             {data.refundsDue > 0 && (
               <p className="mb-6">
                 <Link to="/admin/bookings?refund=due" className="inline-flex min-h-11 items-center font-semibold text-marquee underline underline-offset-4">

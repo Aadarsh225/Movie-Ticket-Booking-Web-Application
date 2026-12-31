@@ -1,6 +1,7 @@
 import { and, asc, count, desc, eq, gt, gte, isNotNull, isNull, lt, max, sql } from 'drizzle-orm';
 import { bookings, bookingSeats, bookingSnacks, cinemas, movies, payments, screens, seatHolds, seats, shows, users } from '../../db/schema.js';
 import { indianDate, indianDayRange } from '../../time.js';
+import { states } from './movies.js';
 
 // Money that must go back but has not yet, because the gateway refused or could not be reached.
 export const refundDue = and(eq(payments.status, 'paid'), isNotNull(payments.refundRequestedAt));
@@ -23,7 +24,7 @@ export async function getStats(db) {
   const now = Date.now();
   const [weekStart, weekBeforeStart] = [new Date(now - WEEK), new Date(now - 2 * WEEK)];
   const today = indianDayRange(indianDate());
-  const [[all], [day], [week], [weekBefore], joined, joinedBefore, customers, activeMovies, [upcoming], refundsDue] = await Promise.all([
+  const [[all], [day], [week], [weekBefore], joined, joinedBefore, customers, activeMovies, unplannedMovies, [upcoming], refundsDue] = await Promise.all([
     sales(db).where(earned),
     sales(db).where(and(earned, gte(bookings.confirmedAt, today.start), lt(bookings.confirmedAt, today.end))),
     sales(db).where(and(earned, gte(bookings.confirmedAt, weekStart))),
@@ -32,10 +33,11 @@ export async function getStats(db) {
     db.$count(users, and(eq(users.role, 'user'), gte(users.createdAt, weekBeforeStart), lt(users.createdAt, weekStart))),
     db.$count(users, eq(users.role, 'user')),
     db.$count(movies, eq(movies.isActive, true)),
+    db.$count(movies, states.unplanned(db)),
     db.select({ shows: count(), last: max(shows.startsAt) }).from(shows).where(and(gt(shows.startsAt, new Date()), isNull(shows.cancelledAt))),
     db.$count(payments, refundDue),
   ]);
-  return { total: all, today: day, week: { ...week, customers: joined }, weekBefore: { ...weekBefore, customers: joinedBefore }, customers, activeMovies, upcomingShows: upcoming.shows, lastShowAt: upcoming.last, refundsDue };
+  return { total: all, today: day, week: { ...week, customers: joined }, weekBefore: { ...weekBefore, customers: joinedBefore }, customers, activeMovies, unplannedMovies, upcomingShows: upcoming.shows, lastShowAt: upcoming.last, refundsDue };
 }
 
 // Both dates are included. Days are Indian days, counted from when the booking was confirmed.
