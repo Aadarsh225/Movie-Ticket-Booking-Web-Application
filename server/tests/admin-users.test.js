@@ -237,3 +237,20 @@ test('customers without a paid booking can be listed', async () => {
   expect(body.items.every(({ role }) => role === 'user')).toBe(true);
   expect(body.total).toBe(names.length);
 });
+
+test('the same users can be downloaded, by administrators only', async () => {
+  const show = await make.show(await make.movie(), await make.screen(await make.cinema()));
+  const joined = new Date('2027-01-10T13:00:00Z');
+  const ravi = await make.user({ clerkId: 'ravi', name: '=1+1', email: 'ravi@example.com', createdAt: joined });
+  await make.user({ name: 'Meera', email: 'meera@example.com', createdAt: joined, blockedAt: new Date() });
+  await make.booking(ravi, show, { status: 'confirmed', confirmedAt: new Date(), total: 40050 });
+  const download = async (query = '') => (await send('get', `/users/export${query}`).expect(200)).text.trimEnd().split('\r\n');
+  const [header, first, ...rest] = await download();
+  expect(header).toBe('Name,Email,Role,Paid (INR),Joined');
+  expect(first).toMatch(/^Boss,boss@example.com,Administrator,0.00,/);
+  expect(rest).toHaveLength(2);
+  expect((await download('?sort=spent'))[1]).toBe("'=1+1,ravi@example.com,Customer,400.50,2027-01-10 18:30");
+  expect(await download('?group=blocked&q=meera')).toEqual([header, 'Meera,meera@example.com,Blocked customer,0.00,2027-01-10 18:30']);
+  await send('get', '/users/export?page=2').expect(400);
+  await request(app).get('/api/admin/users/export').set(as('ravi')).expect(403);
+});

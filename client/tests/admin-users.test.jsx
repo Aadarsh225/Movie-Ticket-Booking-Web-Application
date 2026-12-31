@@ -1,10 +1,12 @@
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { api } from '../src/lib/api.js';
+import { saveFile } from '../src/lib/download.js';
 import { clerk } from './clerk-mock.jsx';
 import { booking, httpError, mockAdminApi, open, page } from './helpers.jsx';
 
 vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
+vi.mock('../src/lib/download.js', () => ({ saveFile: vi.fn() }));
 beforeEach(() => {
   clerk.reset();
   clerk.state.signedIn = true;
@@ -159,4 +161,12 @@ test('customers without a paid booking are listed, and an empty list says so', a
   expect(router.state.location.search).toBe('?group=unpaid');
   expect(await screen.findByText('Every customer has a paid booking.')).toBeInTheDocument();
   expect(get.mock.calls.map(([url]) => url)).toContain('/admin/users?group=unpaid&page=1');
+});
+
+test('the download has the same search, group and order, not only this page', async () => {
+  const get = mockAdminApi((url) => (url.pathname.endsWith('/export') ? 'Name\r\n' : page([ravi])));
+  open('/admin/users?q=ravi&group=unpaid&sort=spent&page=2');
+  await userEvent.click(await screen.findByRole('button', { name: 'Download as spreadsheet' }));
+  expect(get.mock.calls.at(-1)[0]).toBe('/admin/users/export?q=ravi&group=unpaid&sort=spent');
+  expect(saveFile).toHaveBeenCalledWith(expect.stringMatching(/^users-\d{4}-\d\d-\d\d\.csv$/), 'text/csv', '\uFEFFName\r\n');
 });

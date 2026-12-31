@@ -4,11 +4,13 @@ import { HttpError } from '../../errors.js';
 import { bookingView, present } from '../bookings.js';
 import { listOwnMessages } from '../messages.js';
 import { containsPattern } from '../search.js';
+import { MAX_ROWS, usersCsv } from './export.js';
 
 const userNotFound = () => new HttpError(404, 'USER_NOT_FOUND', 'This user does not exist.');
 const view = { id: users.id, name: users.name, email: users.email, imageUrl: users.imageUrl, role: users.role, blockedAt: users.blockedAt, createdAt: users.createdAt };
 
-export async function listUsers(db, { q, group, sort, page, limit }) {
+// The users that match a search and a group, in the chosen order.
+function found(db, { q, group, sort }) {
   // Refunded bookings are not confirmed, so they do not count.
   const paid = db.select({ userId: bookings.userId, amount: sum(bookings.total).as('amount') }).from(bookings).where(eq(bookings.status, 'confirmed')).groupBy(bookings.userId).as('paid');
   const spent = sql`coalesce(${paid.amount}, 0)`.mapWith(Number);
@@ -20,17 +22,21 @@ export async function listUsers(db, { q, group, sort, page, limit }) {
     group === 'blocked' ? isNotNull(users.blockedAt) : undefined,
     group === 'unpaid' ? and(eq(users.role, 'user'), notExists(db.select({ one: sql`1` }).from(bookings).where(and(eq(bookings.userId, users.id), eq(bookings.status, 'confirmed'))))) : undefined,
   );
-  const [items, [{ total }]] = await Promise.all([
-    db
-      .select({ ...view, spent })
-      .from(users)
-      .leftJoin(paid, eq(paid.userId, users.id))
-      .where(where)
-      .orderBy(...(orders[sort] ?? [desc(users.role)]), desc(users.createdAt), users.id)
-      .limit(limit)
-      .offset((page - 1) * limit),
-    db.select({ total: count() }).from(users).where(where),
-  ]);
+  const items = db
+    .select({ ...view, spent })
+    .from(users)
+    .leftJoin(paid, eq(paid.userId, users.id))
+    .where(where)
+    .orderBy(...(orders[sort] ?? [desc(users.role)]), desc(users.createdAt), users.id)
+    .$dynamic();
+  return { items, count: db.select({ total: count() }).from(users).where(where) };
+}
+
+export const exportUsers = async (db, filters) => usersCsv(await found(db, filters).items.limit(MAX_ROWS + 1));
+
+export async function listUsers(db, { page, limit, ...filters }) {
+  const matching = found(db, filters);
+  const [items, [{ total }]] = await Promise.all([matching.items.limit(limit).offset((page - 1) * limit), matching.count]);
   return { items, page, pages: Math.ceil(total / limit), total };
 }
 

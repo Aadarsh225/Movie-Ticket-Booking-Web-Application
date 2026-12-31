@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import AdminPage from '../../components/admin/AdminPage.jsx';
+import DownloadButton from '../../components/admin/DownloadButton.jsx';
 import Loaded from '../../components/admin/Loaded.jsx';
 import Table from '../../components/admin/Table.jsx';
 import Button from '../../components/ui/Button.jsx';
@@ -44,7 +45,7 @@ export default function Users() {
   }
 
   return (
-    <AdminPage title="Users">
+    <AdminPage title="Users" actions={<DownloadButton path="/admin/users/export" name="users" filters={values} />}>
       <div className="flex flex-wrap items-start gap-x-4">
         <SearchForm label="Name or email" value={values.q} onSearch={(q) => change({ q })} />
         <Select label="Show" value={values.group} onChange={(event) => change({ group: event.target.value })} options={groups} className="mb-6" />

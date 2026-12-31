@@ -2,17 +2,21 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { userRole } from '../../db/schema.js';
 import { validate } from '../../middleware/validate.js';
-import { getUser, listUsers, setBlocked, setNote, setRole } from '../../services/admin/users.js';
+import { exportUsers, getUser, listUsers, setBlocked, setNote, setRole } from '../../services/admin/users.js';
 import { idParams } from '../movies.js';
 import { optionalText, pageQuery } from './schemas.js';
 
-const listQuery = z.strictObject({ q: z.string().trim().max(100).optional(), group: z.enum(['admins', 'blocked', 'unpaid']).optional(), sort: z.enum(['spent', 'newest']).optional(), ...pageQuery });
+const filters = { q: z.string().trim().max(100).optional(), group: z.enum(['admins', 'blocked', 'unpaid']).optional(), sort: z.enum(['spent', 'newest']).optional() };
 
 export function adminUsersRouter({ db }) {
   const router = Router();
 
-  router.get('/', validate({ query: listQuery }), async (req, res) => {
+  router.get('/', validate({ query: z.strictObject({ ...filters, ...pageQuery }) }), async (req, res) => {
     res.json(await listUsers(db, req.valid.query));
+  });
+
+  router.get('/export', validate({ query: z.strictObject(filters) }), async (req, res) => {
+    res.type('text/csv').send(await exportUsers(db, req.valid.query));
   });
 
   router.get('/:id', validate({ params: idParams }), async (req, res) => {
