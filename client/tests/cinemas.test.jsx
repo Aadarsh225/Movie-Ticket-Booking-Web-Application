@@ -307,3 +307,14 @@ test('a cinema names its screens with their seats and wheelchair spaces', async 
   await screen.findByRole('heading', { level: 1, name: 'Regal' });
   expect(screen.queryByRole('region', { name: 'Screens' })).not.toBeInTheDocument();
 });
+test('the address of a cinema can be copied', async () => {
+  const user = userEvent.setup();
+  const writeText = vi.fn().mockResolvedValue();
+  Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+  mockApi(() => ({ ...regal, shows: [] }));
+  open('/cinemas/k1');
+  await user.click(await screen.findByRole('button', { name: 'Copy address' }));
+  expect(writeText).toHaveBeenCalledWith('Regal, 1 Main Road, Cuttack');
+  expect(await screen.findByText('Regal, 1 Main Road, Cuttack was copied.')).toBeInTheDocument();
+  delete navigator.clipboard;
+});

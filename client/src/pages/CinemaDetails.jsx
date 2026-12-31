@@ -9,6 +9,7 @@ import ShowtimeSummary from '../components/movies/ShowtimeSummary.jsx';
 import Button from '../components/ui/Button.jsx';
 import CallLink from '../components/ui/CallLink.jsx';
 import Input from '../components/ui/Input.jsx';
+import CopyButton from '../components/ui/CopyButton.jsx';
 import MapLink from '../components/ui/MapLink.jsx';
 import Skeleton from '../components/ui/Skeleton.jsx';
 import { EmptyState, ErrorState } from '../components/ui/StateMessage.jsx';
@@ -120,7 +121,8 @@ export default function CinemaDetails() {
         {cinema.address}, {cinema.city}
       </p>
       {cinema.notice && <p className="mt-3 max-w-prose text-lg font-semibold break-words text-marquee">{cinema.notice}</p>}
-      <div className="flex flex-wrap gap-x-6">
+      <div className="mt-2 flex flex-wrap gap-x-6 gap-y-2">
+        <CopyButton text={`${cinema.name}, ${cinema.address}, ${cinema.city}`} label="Copy address" />
         <MapLink place={`${cinema.name}, ${cinema.address}, ${cinema.city}`} />
         <CallLink phone={cinema.phone} />
       </div>

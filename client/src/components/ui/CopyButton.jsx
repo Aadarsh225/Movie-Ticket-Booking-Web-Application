@@ -1,7 +1,8 @@
 import { useToast } from '../../context/toast-context.js';
 import Button from './Button.jsx';
 
-export default function CopyButton({ text, className }) {
+// With a label, the button says what is copied instead of the text itself.
+export default function CopyButton({ text, label, className }) {
   const notify = useToast();
 
   async function copy() {
@@ -14,8 +15,8 @@ export default function CopyButton({ text, className }) {
   }
 
   return (
-    <Button variant="secondary" className={className} aria-label={`Copy ${text}`} onClick={copy}>
-      Copy
+    <Button variant="secondary" className={className} aria-label={label ? undefined : `Copy ${text}`} onClick={copy}>
+      {label ?? 'Copy'}
     </Button>
   );
 }

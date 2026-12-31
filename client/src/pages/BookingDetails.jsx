@@ -187,7 +187,8 @@ export default function BookingDetails() {
               {booking.status === 'confirmed' && (
                 <>
                   {booking.cinemaNotice && new Date(booking.startsAt) > new Date() && <span className="mt-1 block text-marquee">{booking.cinemaNotice}</span>}
-                  <span className="flex flex-wrap gap-x-5">
+                  <span className="mt-1 flex flex-wrap gap-x-5 gap-y-1">
+                    <CopyButton text={`${booking.cinemaName}, ${booking.cinemaAddress}`} label="Copy address" className="print:hidden" />
                     <MapLink place={`${booking.cinemaName}, ${booking.cinemaAddress}`} />
                     <CallLink phone={booking.cinemaPhone} />
                   </span>
