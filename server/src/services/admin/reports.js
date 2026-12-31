@@ -40,6 +40,11 @@ export async function getStats(db) {
   return { total: all, today: day, week: { ...week, customers: joined }, weekBefore: { ...weekBefore, customers: joinedBefore }, customers, activeMovies, unplannedMovies, upcomingShows: upcoming.shows, lastShowAt: upcoming.last, refundsDue };
 }
 
+// How many Indian days before the show the booking was confirmed, in five steps from the same day to more than a week.
+const indianDay = (column) => sql`(${column} at time zone 'Asia/Kolkata')::date`;
+const daysBefore = sql`${indianDay(bookings.startsAt)} - ${indianDay(bookings.confirmedAt)}`;
+const howEarly = sql`case when ${daysBefore} < 1 then 0 when ${daysBefore} < 2 then 1 when ${daysBefore} < 4 then 2 when ${daysBefore} < 8 then 3 else 4 end`.mapWith(Number);
+
 // Both dates are included. Days are Indian days, counted from when the booking was confirmed.
 export async function getRevenue(db, { from, to }) {
   const [{ start }, { end }] = [indianDayRange(from), indianDayRange(to)];
@@ -48,7 +53,7 @@ export async function getRevenue(db, { from, to }) {
   // As many days just before. Dates that are not over yet are compared with the same part of the ones before.
   const earlier = (instant) => new Date(instant - (end - start));
   const revenueFirst = desc(sql`sum(${payments.amount})`);
-  const [[total], [before], [{ snacks }], seatTypes, [returned], days, byMovie, byCinema] = await Promise.all([
+  const [[total], [before], [{ snacks }], seatTypes, leadTimes, [returned], days, byMovie, byCinema] = await Promise.all([
     sales(db).where(where),
     sales(db).where(within(earlier(start), earlier(Math.min(end, Date.now())))),
     // At the prices of the menu, before any promo code, which is for the whole booking.
@@ -67,6 +72,7 @@ export async function getRevenue(db, { from, to }) {
       .where(where)
       .groupBy(bookingSeats.category)
       .orderBy(asc(bookingSeats.category)),
+    sales(db, { id: howEarly }).where(where).groupBy(sql`1`).orderBy(sql`1`),
     // Money that went back in these dates, also for bookings of earlier ones.
     db
       .select({ count: count(), amount: sql`coalesce(sum(${payments.amount}), 0)`.mapWith(Number) })
@@ -90,7 +96,7 @@ export async function getRevenue(db, { from, to }) {
       .groupBy(cinemas.id)
       .orderBy(revenueFirst, asc(cinemas.id)),
   ]);
-  return { total, before, snacks, seatTypes, refunds: returned.count, refundedAmount: returned.amount, days, movies: byMovie, cinemas: byCinema };
+  return { total, before, snacks, seatTypes, leadTimes, refunds: returned.count, refundedAmount: returned.amount, days, movies: byMovie, cinemas: byCinema };
 }
 
 const seating = {

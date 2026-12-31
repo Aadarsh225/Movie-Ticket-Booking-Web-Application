@@ -93,6 +93,8 @@ function weekdaysOf(days) {
     .map(([id, group]) => ({ id, name: weekday.format(new Date(group[0].date)), bookings: sum(group, 'bookings'), tickets: sum(group, 'tickets'), revenue: sum(group, 'revenue') }));
 }
 
+const leadTimeNames = ['On the day of the show', 'The day before', '2 or 3 days before', '4 to 7 days before', 'More than a week before'];
+
 const DAY = 24 * 60 * 60 * 1000;
 
 function daysBefore(from, to) {
@@ -119,7 +121,7 @@ export default function Revenue() {
       <QuickDates choices={quick} from={from} to={to} onChoose={(dates) => setParams(dates, { replace: true })} />
       <div className="mt-8">
         <Loaded request={report}>
-          {({ total, before, snacks, seatTypes, refunds, refundedAmount, days, movies, cinemas }) => (
+          {({ total, before, snacks, seatTypes, leadTimes, refunds, refundedAmount, days, movies, cinemas }) => (
             <>
               {refunds > 0 && (
                 <p className="mb-4 text-haze">
@@ -145,6 +147,7 @@ export default function Revenue() {
                   <SalesTable title="By cinema" column="Cinema" rows={cinemas} total={total.revenue} nameOf={(row) => `${row.name}, ${row.city}`} />
                   <DownloadButton what="cinemas" column="Cinema" rows={cinemas} dates={dates} nameOf={(row) => `${row.name}, ${row.city}`} />
                   {seatTypes.length > 1 && <SeatTypes rows={seatTypes} />}
+                  {leadTimes.length > 1 && <SalesTable title="How early customers book" column="Paid" rows={leadTimes} total={total.revenue} nameOf={(row) => leadTimeNames[row.id]} />}
                   {days.length > 1 && <SalesTable title="By weekday" column="Weekday" rows={weekdaysOf(days)} total={total.revenue} nameOf={(row) => row.name} />}
                   <SalesTable title="By day" column="Day" rows={days} total={total.revenue} nameOf={(row) => formatReleaseDate(row.date)} />
                   <DownloadButton what="days" column="Day" rows={days} dates={dates} nameOf={(row) => row.date} />

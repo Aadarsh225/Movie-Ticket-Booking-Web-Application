@@ -18,6 +18,7 @@ const sales = { revenue: 80000, bookings: 3, tickets: 4 };
 const report = {
   total: sales,
   seatTypes: [],
+  leadTimes: [],
   before: { revenue: 64000, bookings: 2, tickets: 3 },
   days: [{ date: '2026-03-10', ...sales }],
   movies: [{ id: 'm1', name: 'Night Train', ...sales }],
@@ -173,4 +174,18 @@ test('the seat types are compared when there are several', async () => {
   open('/admin/revenue');
   await screen.findByRole('region', { name: 'By day' });
   expect(screen.queryByRole('region', { name: 'By seat type' })).not.toBeInTheDocument();
+});
+
+test('the report says how early customers book, when that differs', async () => {
+  let leadTimes = [{ id: 0, revenue: 20000, bookings: 1, tickets: 1 }, { id: 4, revenue: 60000, bookings: 2, tickets: 3 }];
+  mockAdminApi(() => ({ ...report, leadTimes }));
+  open('/admin/revenue');
+  const table = within(await screen.findByRole('region', { name: 'How early customers book' }));
+  expect(table.getByRole('row', { name: 'On the day of the show 1 1 ₹200 25%' })).toBeInTheDocument();
+  expect(table.getByRole('row', { name: 'More than a week before 2 3 ₹600 75%' })).toBeInTheDocument();
+  cleanup();
+  leadTimes = leadTimes.slice(0, 1);
+  open('/admin/revenue');
+  await screen.findByRole('region', { name: 'By day' });
+  expect(screen.queryByRole('region', { name: 'How early customers book' })).not.toBeInTheDocument();
 });

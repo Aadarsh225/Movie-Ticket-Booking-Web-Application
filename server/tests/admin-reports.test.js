@@ -234,3 +234,21 @@ test('the seating report groups shows by format', async () => {
     { id: 'IMAX 3D', shows: 1, seats: 2, sold: 2 },
   ]);
 });
+
+test('the revenue report counts the Indian days between paying and the show', async () => {
+  const starts = new Date('2026-03-10T00:30:00+05:30');
+  const show = await make.show(await make.movie(), await db.query.screens.findFirst({ where: eq(screens.id, night.screenId) }), starts);
+  const paidAt = {
+    '2026-03-10T00:01:00+05:30': 1, // the same day
+    '2026-03-09T23:59:00+05:30': 2, // half an hour earlier, but the day before
+    '2026-03-08T12:00:00+05:30': 4,
+    '2026-03-07T12:00:00+05:30': 8,
+    '2026-03-06T12:00:00+05:30': 16,
+    '2026-03-03T00:01:00+05:30': 32,
+    '2026-03-02T23:59:00+05:30': 64,
+  };
+  for (const [at, total] of Object.entries(paidAt)) await sale(show, total, new Date(at));
+  await sale(show, 128, new Date('2026-03-02T12:00:00+05:30'), { payment: 'refunded', status: 'cancelled' });
+  const { body } = await send('get', '/reports/revenue?from=2026-03-01&to=2026-03-10').expect(200);
+  expect(body.leadTimes.map(({ id, revenue, bookings }) => [id, revenue, bookings])).toEqual([[0, 1, 1], [1, 2, 1], [2, 12, 2], [3, 48, 2], [4, 64, 1]]);
+});
