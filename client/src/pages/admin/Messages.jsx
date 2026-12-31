@@ -94,8 +94,11 @@ export default function Messages() {
                     {message.answer ? (
                       <>
                         <p className="mt-4 border-l-4 border-marquee pl-4 break-words whitespace-pre-line">{message.answer}</p>
-                        <Button variant="quiet" className="mt-2" aria-label={`Correct the answer to ${message.user.name}: ${message.text.slice(0, 60)}`} onClick={() => setChosen(message)}>
+                        <Button variant="quiet" className="mt-2" aria-label={`Correct answer to ${message.user.name}: ${message.text.slice(0, 60)}`} onClick={() => setChosen(message)}>
                           Correct answer
+                        </Button>
+                        <Button variant="quiet" className="mt-2" to="/admin/questions" state={{ question: message.text.replace(/\s+/g, ' ').slice(0, 200), answer: message.answer }} aria-label={`Make a common question of: ${message.text.slice(0, 60)}`}>
+                          Make a common question
                         </Button>
                       </>
                     ) : (

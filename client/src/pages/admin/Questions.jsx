@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useLocation, useNavigate } from 'react-router';
 import AdminPage from '../../components/admin/AdminPage.jsx';
 import Loaded from '../../components/admin/Loaded.jsx';
 import Button from '../../components/ui/Button.jsx';
@@ -22,6 +23,7 @@ function QuestionForm({ item, onSaved }) {
 
   return (
     <form onSubmit={save} className="space-y-4">
+      {!item.id && item.answer && <p className="text-marquee">A customer wrote this. Take out names, booking references and anything else about them, because everyone can read it.</p>}
       <Input label="Question" name="question" required maxLength={200} autoComplete="off" defaultValue={item.question} error={fieldError(error, 'question')} />
       <Input label="Answer" name="answer" multiline rows={6} required maxLength={2000} defaultValue={item.answer} error={fieldError(error, 'answer')} />
       {error && (
@@ -103,12 +105,20 @@ function QuestionList({ loaded, onEdit, onDelete }) {
 export default function Questions() {
   const questions = useApi('/questions');
   const notify = useToast();
-  // The question in the form; an empty one is new.
-  const [chosen, setChosen] = useState(null);
+  const { state } = useLocation();
+  const navigate = useNavigate();
+  // The question in the form; one without an id is new, and may begin with an answered message.
+  const [chosen, setChosen] = useState(state);
   const [deleting, setDeleting] = useState(null);
 
-  function finish(message) {
+  function close() {
     setChosen(null);
+    // Otherwise the message would be back after loading the page again.
+    if (state) navigate('.', { replace: true });
+  }
+
+  function finish(message) {
+    close();
     notify(message);
     questions.reload();
   }
@@ -125,7 +135,7 @@ export default function Questions() {
           )
         }
       </Loaded>
-      <Modal open={Boolean(chosen)} title={chosen?.id ? 'Edit question' : 'Add question'} onClose={() => setChosen(null)}>
+      <Modal open={Boolean(chosen)} title={chosen?.id ? 'Edit question' : 'Add question'} onClose={close}>
         {chosen && <QuestionForm item={chosen} onSaved={() => finish('The question was saved.')} />}
       </Modal>
       <ConfirmDialog

@@ -180,7 +180,7 @@ test('staff correct an answer that was sent', async () => {
   const put = vi.spyOn(api, 'put');
   const patch = vi.spyOn(api, 'patch').mockRejectedValueOnce(httpError(500, 'X', 'Broken')).mockImplementation(async (path, { text }) => ({ data: { ...item, answer: (item.answer = text) } }));
   open('/admin/messages');
-  await userEvent.click(await screen.findByRole('button', { name: /^Correct the answer to Asha Rao/ }));
+  await userEvent.click(await screen.findByRole('button', { name: /^Correct answer to Asha Rao/ }));
   const dialog = within(screen.getByRole('dialog', { name: 'Correct the answer to Asha Rao' }));
   const field = dialog.getByLabelText('Answer');
   expect(field).toHaveValue('Yes, behind the cinma.');
@@ -200,4 +200,27 @@ test('the name on a message leads staff to the customer', async () => {
   open('/admin/messages');
   const links = await screen.findAllByRole('link', { name: 'Asha Rao' });
   expect(links.map((link) => link.getAttribute('href'))).toEqual(['/admin/users/u7', '/admin/users/u7']);
+});
+
+test('an answered message becomes a common question once staff save it, and leaving the form forgets it', async () => {
+  const answered = { ...message, id: 'q2', text: `Is there\n${'very '.repeat(50)}`, answer: 'Yes, behind the cinema.', user: { id: 'u1', name: 'Asha Rao', email: 'asha@example.com' } };
+  mockAdminApi((url) => (url.pathname === '/questions' ? { items: [] } : { ...page([answered, { ...answered, id: 'q3', answer: null }]), waiting: 1 }));
+  const post = vi.spyOn(api, 'post').mockResolvedValue({ data: {} });
+  const router = open('/admin/messages');
+  const link = await screen.findByRole('link', { name: /^Make a common question of/ });
+  await userEvent.click(link);
+  const dialog = within(await screen.findByRole('dialog', { name: 'Add question' }));
+  expect(dialog.getByText(/Take out names/)).toBeInTheDocument();
+  expect(dialog.getByLabelText('Question').value).toMatch(/^Is there very very/);
+  expect(dialog.getByLabelText('Question').value.length).toBeLessThanOrEqual(200);
+  expect(post).not.toHaveBeenCalled();
+  await userEvent.clear(dialog.getByLabelText('Question'));
+  await userEvent.type(dialog.getByLabelText('Question'), 'Is there parking?');
+  await userEvent.click(dialog.getByRole('button', { name: 'Save question' }));
+  expect(post).toHaveBeenCalledWith('/admin/questions', { question: 'Is there parking?', answer: 'Yes, behind the cinema.' });
+  expect(await screen.findByText('The question was saved.')).toBeInTheDocument();
+  expect(router.state.location.state).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: 'Add question' }));
+  expect(screen.getByLabelText('Answer')).toHaveValue('');
+  expect(screen.queryByText(/Take out names/)).not.toBeInTheDocument();
 });
