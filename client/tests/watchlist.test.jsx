@@ -121,3 +121,11 @@ test('the listed films are shared with a link to each', async () => {
   const { origin } = window.location;
   expect(share).toHaveBeenCalledWith({ title: 'Films I want to see', text: `Films I want to see:\nNight Train: ${origin}/movies/m1\nSalt Road: ${origin}/movies/m2\nAll films:`, url: `${origin}/movies` });
 });
+
+test('saved films the customer has already seen are marked', async () => {
+  clerk.state.signedIn = true;
+  answers({}, [{ ...movie, seen: true }, { ...movie, id: 'm2', title: 'Last Reel', seen: false }]);
+  open('/watchlist');
+  await screen.findByRole('link', { name: 'Last Reel' });
+  expect(screen.getAllByText('You have seen it')).toHaveLength(1);
+});

@@ -43,6 +43,7 @@ function SavedMovie({ movie, onRemoved }) {
     <div>
       <MovieCard movie={movie} />
       <p className="mt-1 text-sm">{movie.nextShowAt ? `Next show ${formatShowDay(movie.nextShowAt)}, ${formatShowTime(movie.nextShowAt)}` : 'No showtimes now'}</p>
+      {movie.seen && <p className="text-sm font-semibold text-marquee">You have seen it</p>}
       <Button variant="quiet" loading={busy} onClick={remove}>
         Remove <span className="sr-only">{movie.title}</span>
       </Button>

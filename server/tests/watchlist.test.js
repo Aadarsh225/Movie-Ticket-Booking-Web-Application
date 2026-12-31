@@ -119,3 +119,20 @@ test('the page of a film says how many people saved it', async () => {
   }
   expect([await saved(wanted), await saved(other)]).toEqual([2, 0]);
 });
+
+test('saved films say whether this customer has seen them', async () => {
+  const [asha, ravi] = [await make.user({ clerkId: 'asha' }), await make.user({ clerkId: 'ravi' })];
+  const screen = await make.screen(await make.cinema());
+  const paid = { status: 'confirmed', confirmedAt: new Date() };
+  const book = async (title, user, startsAt, values) => {
+    const film = await make.movie({ title });
+    await make.booking(user, await make.show(film, screen, startsAt), values);
+    await call('put', `/${film.id}`).expect(200);
+  };
+  await book('Seen', asha, inHours(-10), paid);
+  await book('Seen by Ravi', ravi, inHours(-20), paid);
+  await book('Cancelled', asha, inHours(-30), { status: 'cancelled' });
+  await book('Tomorrow', asha, inHours(20), paid);
+  const { body } = await call('get').expect(200);
+  expect(body.items.map((film) => [film.title, film.seen])).toEqual([['Tomorrow', false], ['Cancelled', false], ['Seen by Ravi', false], ['Seen', true]]);
+});

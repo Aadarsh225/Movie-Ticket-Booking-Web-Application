@@ -74,7 +74,7 @@ const soldThisWeek = sql`(select count(*) from ${bookingSeats} inner join ${book
 const hasActorLike = (q) => sql`exists (select from jsonb_array_elements(${movies.cast}) as person where person ->> 'name' ilike ${containsPattern(q)})`;
 
 // Someone has seen a film once a show they paid for has begun.
-const seenBy = (db, user) =>
+export const seenBy = (db, user) =>
   db
     .select({ one: sql`1` })
     .from(bookings)
