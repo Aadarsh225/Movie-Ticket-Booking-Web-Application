@@ -238,3 +238,11 @@ test('the listed cinemas are downloaded as a spreadsheet', async () => {
   await userEvent.type(field, 'xyz');
   expect(screen.queryByRole('button', { name: 'Download as spreadsheet' })).not.toBeInTheDocument();
 });
+
+test('an open cinema leads to the page visitors see, and a closed one does not', async () => {
+  const cinema = { id: 'k1', name: 'Regal', city: 'Puri', address: '1 Main Road', facilities: [], isActive: true, screens: [], lastShowAt: null };
+  mockAdminApi(() => ({ items: [cinema, { ...cinema, id: 'k2', name: 'Palace', isActive: false }] }));
+  open('/admin/cinemas');
+  expect(await screen.findByRole('link', { name: 'See its page: Regal' })).toHaveAttribute('href', '/cinemas/k1');
+  expect(screen.queryByRole('link', { name: 'See its page: Palace' })).not.toBeInTheDocument();
+});

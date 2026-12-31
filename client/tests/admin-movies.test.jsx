@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { api } from '../src/lib/api.js';
 import { saveFile } from '../src/lib/download.js';
@@ -168,4 +168,16 @@ test('films can be listed from A to Z', async () => {
   open('/admin/movies');
   await userEvent.selectOptions(await screen.findByLabelText('Sort by'), 'Title A to Z');
   await vi.waitFor(() => expect(get.mock.calls.map(([url]) => url)).toContain('/admin/movies?sort=title&page=1'));
+});
+
+test('the page visitors see is one click away, unless the film is hidden', async () => {
+  let film = saved;
+  mockAdminApi(() => film);
+  open('/admin/movies/m1');
+  expect(await screen.findByRole('link', { name: 'See its page' })).toHaveAttribute('href', '/movies/m1');
+  cleanup();
+  film = { ...saved, isActive: false };
+  open('/admin/movies/m1');
+  await screen.findByLabelText('Title');
+  expect(screen.queryByRole('link', { name: 'See its page' })).not.toBeInTheDocument();
 });

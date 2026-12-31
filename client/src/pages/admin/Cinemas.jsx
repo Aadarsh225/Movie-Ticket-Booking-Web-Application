@@ -101,7 +101,12 @@ function CinemaCard({ cinema, onEdit, onDelete }) {
           {cinema.notice && <p className="mt-1 max-w-prose break-words">Message: {cinema.notice}</p>}
           {!cinema.isActive && <p className="mt-1 text-marquee">Closed for booking</p>}
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          {cinema.isActive && (
+            <Button variant="quiet" to={`/cinemas/${cinema.id}`} aria-label={`See its page: ${cinema.name}`}>
+              See its page
+            </Button>
+          )}
           <Button variant="secondary" aria-label={`Edit ${cinema.name}`} onClick={onEdit}>
             Edit
           </Button>
