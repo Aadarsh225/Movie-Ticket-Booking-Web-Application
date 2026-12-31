@@ -3,7 +3,7 @@
 One task = one tested commit. A box is ticked only when the work is implemented and its check has been run.
 Design details are in [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
-**Current task:** none, all tasks are done
+**Current task:** T311 to T315, more features
 **Known errors:** none
 **Next step:** Razorpay can replace the demo gateway once its keys are available. Payments use a demo gateway because Razorpay keys are not available.
 
@@ -337,6 +337,11 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T308** What people who saw a film also saw, on its page. *Check: only paid shows that have begun, only films that at least two of these people saw, the most seen first.*
 - [x] **T309** How full the shows of each format are, in the report of seats sold. *Check: 2D, 3D and IMAX apart, and nothing with a single format.*
 - [x] **T310** What the customer paid for the films they have seen. *Check: tickets and snacks after promo codes, without refunded bookings, and in line with the filters.*
+- [x] **T311** Where the customer sits in the hall, from the ticket. *Check: only their own seats are marked, the row is also said in words, and it fits a phone.*
+- [ ] **T312** How early customers book, in the revenue report. *Check: whole Indian days between paying and the show, only money that was kept.*
+- [ ] **T313** Add the day a film comes out to the calendar. *Check: a whole day in any time zone, and only for films that are not out yet.*
+- [ ] **T314** Which snacks sold in the chosen dates, in the revenue report. *Check: the same money as the sum of the snacks, the highest first.*
+- [ ] **T315** Turn off the emails about films on the watchlist. *Check: nobody who turned them off gets one, everybody else still does, and the email says how.*
 
 ## Phase 12: Testing and security
 - [x] **T52** Full customer and admin journeys in a browser. *Check: findings fixed and rerun.*

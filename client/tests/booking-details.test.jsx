@@ -2,7 +2,7 @@ import { act, cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { api } from '../src/lib/api.js';
 import { clerk } from './clerk-mock.jsx';
-import { booking, httpError, mockApi, open } from './helpers.jsx';
+import { booking, httpError, mockApi, open, seat } from './helpers.jsx';
 
 vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
 beforeEach(() => {
@@ -314,4 +314,29 @@ test('a ticket leads to its film and cinema while they have a page', async () =>
   expect(await screen.findByRole('heading', { name: 'Night Train' })).toBeInTheDocument();
   expect(screen.queryByRole('link', { name: 'Night Train' })).not.toBeInTheDocument();
   expect(screen.queryByRole('link', { name: 'Regal' })).not.toBeInTheDocument();
+});
+
+test('a coming ticket shows where the seats are in the hall, also in words', async () => {
+  const hall = ['A1', 'A2', 'A10', 'B1', 'B2', 'C2'].map((label) => seat(label));
+  let answer = () => ({ items: hall });
+  let ticket = { ...booking, status: 'confirmed', isFilmListed: true, seats: [{ label: 'B2', category: 'standard', price: 20000 }, { label: 'B1', category: 'standard', price: 20000 }, { label: 'C2', category: 'standard', price: 20000 }] };
+  mockApi((url) => ({ '/me': { id: 'u1', role: 'user' } })[url.pathname] ?? (url.pathname === '/shows/s1/seats' ? answer() : ticket));
+  open('/bookings/b1');
+  await userEvent.click(await screen.findByRole('button', { name: 'See where you sit' }));
+  const dialog = within(screen.getByRole('dialog', { name: 'Screen 1' }));
+  const plan = await dialog.findByRole('img', { name: 'Plan of the hall with your seats marked' });
+  // The screen, and one shape for each seat.
+  expect(plan.querySelectorAll('rect')).toHaveLength(7);
+  expect(plan.querySelectorAll('rect.fill-curtain')).toHaveLength(3);
+  expect(dialog.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['B1, B2: row 2 of 3 from the screen', 'C2: row 3 of 3 from the screen']);
+  cleanup();
+  answer = () => Promise.reject(httpError(500, 'X', 'Broken'));
+  open('/bookings/b1');
+  await userEvent.click(await screen.findByRole('button', { name: 'See where you sit' }));
+  expect(await screen.findByText('Broken')).toBeInTheDocument();
+  cleanup();
+  ticket = { ...ticket, startsAt: '2020-01-10T13:00:00.000Z' };
+  open('/bookings/b1');
+  await screen.findByRole('button', { name: 'Print ticket' });
+  expect(screen.queryByRole('button', { name: 'See where you sit' })).not.toBeInTheDocument();
 });

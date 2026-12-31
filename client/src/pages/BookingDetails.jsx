@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import Countdown from '../components/bookings/Countdown.jsx';
 import EmailTicket from '../components/bookings/EmailTicket.jsx';
+import HallPlan from '../components/bookings/HallPlan.jsx';
 import PaymentDialog from '../components/bookings/PaymentDialog.jsx';
 import PromoForm from '../components/bookings/PromoForm.jsx';
 import SnackPicker from '../components/bookings/SnackPicker.jsx';
@@ -260,9 +261,12 @@ export default function BookingDetails() {
         {booking.status === 'confirmed' && new Date(booking.startsAt) > new Date() && <EmailTicket booking={booking} />}
         {booking.status === 'confirmed' && new Date(booking.startsAt) > new Date() && <ShareButton label="Tell friends" title={booking.movieTitle} text={describePlan(booking)} url={`${window.location.origin}${showPath}`} />}
         {booking.status === 'confirmed' && booking.isFilmListed && new Date(booking.startsAt) > new Date() && (
-          <Button variant="secondary" to={showPath}>
-            Book more seats
-          </Button>
+          <>
+            <HallPlan booking={booking} />
+            <Button variant="secondary" to={showPath}>
+              Book more seats
+            </Button>
+          </>
         )}
         {booking.status === 'confirmed' && booking.isFilmListed && new Date(booking.endsAt) < new Date() && <Button to={`/movies/${booking.movieId}#reviews`}>Rate this film</Button>}
         {booking.status === 'pending' && (
