@@ -30,7 +30,7 @@ const listQuery = z.strictObject({
 });
 
 export const idParams = z.object({ id: z.uuid() });
-const reviewsQuery = z.strictObject({ page: z.coerce.number().int().min(1).max(1000).default(1), sort: z.enum(['newest', 'helpful', 'highest', 'lowest']).default('newest'), rating: z.coerce.number().int().min(1).max(5).optional(), text: z.enum(['true']).optional() });
+const reviewsQuery = z.strictObject({ page: z.coerce.number().int().min(1).max(1000).default(1), sort: z.enum(['newest', 'helpful', 'highest', 'lowest']).default('newest'), rating: z.coerce.number().int().min(1).max(5).optional(), text: z.enum(['true']).optional(), q: z.string().trim().max(100).optional() });
 const reviewBody = z.strictObject({ rating: z.number().int().min(1).max(5), text: z.string().trim().max(1000), spoiler: z.boolean().default(false) });
 const showsQuery = z.strictObject({ date: z.iso.date().optional() });
 

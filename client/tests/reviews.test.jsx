@@ -347,3 +347,22 @@ test('staff download the reviews that match the choices', async () => {
   await vi.waitFor(() => expect(saveFile).toHaveBeenCalledWith(expect.stringMatching(/^reviews-\d{4}-\d\d-\d\d\.csv$/), 'text/csv', '\uFEFFWritten at\r\n'));
   expect(get.mock.calls.map(([url]) => url)).toContain('/admin/reviews/export?show=all&rating=2');
 });
+
+test('reviews are searched, also with a number of stars, and none found is explained', async () => {
+  const totals = { page: 1, total: 2, average: 4, stars: [0, 0, 0, 2, 0], written: 2 };
+  const get = mockApi((url) => {
+    if (/\/(shows|similar)$/.test(url.pathname)) return { items: [] };
+    if (!url.pathname.endsWith('/reviews')) return movie;
+    return url.searchParams.get('q') === 'nothing' ? { ...totals, items: [], pages: 0 } : { ...totals, items: [review], pages: 1 };
+  });
+  open('/movies/m1');
+  const field = await screen.findByLabelText('Word in a review');
+  await userEvent.type(field, 'lovely{Enter}');
+  await screen.findByText('Lovely <b>film</b>');
+  expect(get.mock.lastCall[0]).toBe('/movies/m1/reviews?sort=newest&q=lovely&page=1');
+  await userEvent.clear(screen.getByLabelText('Word in a review'));
+  await userEvent.type(screen.getByLabelText('Word in a review'), 'nothing{Enter}');
+  expect(await screen.findByText('No review has this in its text.')).toBeInTheDocument();
+  await userEvent.selectOptions(screen.getByLabelText('Reviews with'), '4');
+  expect(await screen.findByText('No review with this number of stars has this in its text.')).toBeInTheDocument();
+});

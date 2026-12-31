@@ -397,3 +397,16 @@ test('staff download the reviews of a list, with its search and order', async ()
   await send('get', '/reviews/export?page=2').expect(400);
   await request(app).get('/api/admin/reviews/export').set(as('ravi')).expect(403);
 });
+
+test('reviews are searched by their text, and the pages follow what was found', async () => {
+  const write = async (index, rating, text) => db.insert(reviews).values({ movieId: movie.id, userId: (await make.user({ clerkId: `s${index}` })).id, rating, text });
+  for (let index = 0; index < 11; index += 1) await write(index, 5, `Quiet film ${index}`);
+  await write(11, 2, 'Too LOUD, 100% noise');
+  await write(12, 3, '');
+  expect(await list('?q=quiet')).toMatchObject({ pages: 2, total: 13, written: 12 });
+  const loud = await list('?q=loud');
+  expect([loud.pages, loud.total, loud.items.map((item) => item.rating)]).toEqual([1, 13, [2]]);
+  expect((await list('?q=0%25')).items).toHaveLength(1);
+  expect(await list('?q=quiet&rating=2')).toMatchObject({ pages: 0, items: [], total: 13 });
+  expect((await list('?q=')).pages).toBe(2);
+});

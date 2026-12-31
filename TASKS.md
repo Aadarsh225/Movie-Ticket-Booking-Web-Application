@@ -380,7 +380,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T351** Download the customer messages as a spreadsheet, for staff. *Check: with the topic, search and state that are chosen, and only for administrators.*
 - [x] **T352** How many films of each genre the customer has seen. *Check: a film seen twice counts once, and one genre alone is not listed.*
 - [x] **T353** At what time of day customers pay, for staff. *Check: by the clock in India, without refunds, in the order of the day.*
-- [ ] **T354** Search the reviews of a film. *Check: the pages match what was found, and the totals stay about every review.*
+- [x] **T354** Search the reviews of a film. *Check: the pages match what was found, and the totals stay about every review.*
 - [ ] **T355** Only the favourite cinemas in the list of cinemas. *Check: offered only when it changes something, and no match is explained.*
 
 ## Phase 12: Testing and security
