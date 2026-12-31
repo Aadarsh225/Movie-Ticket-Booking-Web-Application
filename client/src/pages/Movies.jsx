@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import MovieCard, { movieGrid, MovieCardsLoading } from '../components/movies/MovieCard.jsx';
 import MovieSearchField from '../components/movies/MovieSearchField.jsx';
+import ShareButton from '../components/movies/ShareButton.jsx';
 import Button from '../components/ui/Button.jsx';
 import Checkbox from '../components/ui/Checkbox.jsx';
 import Input from '../components/ui/Input.jsx';
@@ -109,6 +110,11 @@ export default function Movies() {
   const query = new URLSearchParams({ page });
   for (const name of filterNames) if (filters[name]) query.set(name, filters[name]);
 
+  const isFiltered = filterNames.some((name) => name !== 'sort' && filters[name]);
+  // Friends begin at the first page.
+  const shared = new URLSearchParams(query);
+  shared.delete('page');
+
   const { data, error, loading, reload } = useApi(`/movies?${query}`);
   const { data: choices } = useApi('/movies/filters');
   const heading = useRef(null);
@@ -180,7 +186,7 @@ export default function Movies() {
         <Checkbox label="Only films with a trailer" checked={filters.trailer === 'true'} onChange={(event) => change('trailer', event.target.checked ? 'true' : '')} />
         {status === 'ready' && <Checkbox label="Only films I have not seen" checked={filters.unseen === 'true'} onChange={(event) => change('unseen', event.target.checked ? 'true' : '')} />}
         <Select label="Sort by" options={sorts} {...field('sort')} value={filters.sort || 'popular'} />
-        {filterNames.some((name) => name !== 'sort' && filters[name]) && (
+        {isFiltered && (
           <Button variant="secondary" className="justify-self-start" onClick={clear}>
             Clear all filters
           </Button>
@@ -200,7 +206,10 @@ export default function Movies() {
               <p role="status" className="text-haze">
                 {data.total === 1 ? '1 movie' : `${data.total} movies`}
               </p>
-              {data.total > 1 && <Surprise query={query} total={data.total} />}
+              <div className="flex flex-wrap items-start gap-3">
+                {isFiltered && <ShareButton label="Share this list" title="Movies" url={`${window.location.origin}/movies?${shared}`} />}
+                {data.total > 1 && <Surprise query={query} total={data.total} />}
+              </div>
             </div>
             <h2 className="sr-only">Results</h2>
             <div className={movieGrid}>

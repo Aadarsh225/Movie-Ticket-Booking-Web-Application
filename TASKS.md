@@ -3,7 +3,7 @@
 One task = one tested commit. A box is ticked only when the work is implemented and its check has been run.
 Design details are in [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
-**Current task:** T406 to T410, more features
+**Current task:** none, all tasks are done
 **Known errors:** none
 **Next step:** Razorpay can replace the demo gateway once its keys are available. Payments use a demo gateway because Razorpay keys are not available.
 
@@ -436,7 +436,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T407** The changes of today or yesterday with one click, for staff. *Check: the search stays.*
 - [x] **T408** The bookings for the shows of today or tomorrow with one click, for staff. *Check: the other choices stay.*
 - [x] **T409** Make this device forget what it remembers. *Check: everything the site keeps in the browser, and nobody is signed out.*
-- [ ] **T410** Share a list of films. *Check: the link opens the same choices, on the first page.*
+- [x] **T410** Share a list of films. *Check: the link opens the same choices, on the first page.*
 
 ## Phase 12: Testing and security
 - [x] **T52** Full customer and admin journeys in a browser. *Check: findings fixed and rerun.*

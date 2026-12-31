@@ -366,3 +366,16 @@ test('the list of films can begin with the longest', async () => {
   await screen.findByRole('link', { name: 'Night Train' });
   expect(get.mock.calls.map(([url]) => url)).toContain('/movies?page=1&sort=longest');
 });
+test('a list with choices is shared from its first page', async () => {
+  const share = vi.fn().mockResolvedValue();
+  Object.defineProperty(navigator, 'share', { value: share, configurable: true });
+  mockList(() => list([movie], { pages: 3, total: 50 }));
+  open('/movies?genre=Drama&city=Puri&sort=rating&page=2');
+  await userEvent.click(await screen.findByRole('button', { name: 'Share this list' }));
+  expect(share).toHaveBeenCalledWith({ title: 'Movies', url: `${window.location.origin}/movies?city=Puri&genre=Drama&sort=rating` });
+  delete navigator.share;
+  cleanup();
+  open('/movies');
+  await screen.findByRole('link', { name: 'Night Train' });
+  expect(screen.queryByRole('button', { name: 'Share this list' })).not.toBeInTheDocument();
+});
