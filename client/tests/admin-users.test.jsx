@@ -49,7 +49,7 @@ test('searching returns to the first page, and paging keeps the search', async (
 
 test('the page of one customer shows payments, bookings and messages, and leads to the rest', async () => {
   const message = { id: 'q1', text: 'Is there parking?', answer: null, createdAt: '2027-01-10T20:00:00Z' };
-  const details = { ...ravi, spent: 50050, paidBookings: 1, cancelledBookings: 3, missedBookings: 2, bookings: { items: [{ ...booking, status: 'confirmed' }], total: 12 }, messages: { items: [message], total: 1 } };
+  const details = { ...ravi, spent: 50050, paidBookings: 1, cancelledBookings: 3, missedBookings: 2, bookings: { items: [{ ...booking, status: 'confirmed' }], total: 12 }, messages: { items: [message], total: 14 } };
   const get = mockAdminApi((url) => (url.pathname === '/admin/users/u2' ? details : page([ravi])));
   open('/admin/users');
   await userEvent.click(await screen.findByRole('link', { name: 'Ravi' }));
@@ -61,7 +61,8 @@ test('the page of one customer shows payments, bookings and messages, and leads 
   expect(screen.getByRole('link', { name: 'ABCD2345' })).toHaveAttribute('href', '/admin/bookings?q=ABCD2345');
   expect(screen.getByRole('link', { name: 'See all 12 bookings' })).toHaveAttribute('href', '/admin/bookings?q=ravi%40example.com');
   expect(screen.getByText('Is there parking?')).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: 'Answer waiting messages' })).toHaveAttribute('href', '/admin/messages');
+  expect(screen.getByRole('link', { name: 'Answer waiting messages' })).toHaveAttribute('href', '/admin/messages?q=ravi%40example.com&state=waiting');
+  expect(screen.getByRole('link', { name: 'See all 14 messages' })).toHaveAttribute('href', '/admin/messages?q=ravi%40example.com');
 });
 
 test('a customer without bookings, and one who does not exist, are explained', async () => {

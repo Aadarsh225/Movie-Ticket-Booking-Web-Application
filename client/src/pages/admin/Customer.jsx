@@ -53,13 +53,13 @@ function CustomerBookings({ items, total, email }) {
   );
 }
 
-function CustomerMessages({ items, total }) {
+function CustomerMessages({ items, total, email }) {
   if (total === 0) return <p className="text-haze">No messages yet.</p>;
   return (
     <>
       {items.some((message) => !message.answer) && (
         <p className="mb-4">
-          <Link to="/admin/messages" className={linkClass}>
+          <Link to={`/admin/messages?${new URLSearchParams({ q: email, state: 'waiting' })}`} className={linkClass}>
             Answer waiting messages
           </Link>
         </p>
@@ -74,8 +74,10 @@ function CustomerMessages({ items, total }) {
         ))}
       </ul>
       {total > items.length && (
-        <p className="mt-4 text-haze">
-          The latest {items.length} of {total} messages.
+        <p className="mt-4">
+          <Link to={`/admin/messages?${new URLSearchParams({ q: email })}`} className={linkClass}>
+            See all {total} messages
+          </Link>
         </p>
       )}
     </>
@@ -208,7 +210,7 @@ export default function Customer() {
             <h2 className="mt-10 mb-4 text-3xl">Reviews</h2>
             <CustomerReviews {...user.reviews} />
             <h2 className="mt-10 mb-4 text-3xl">Messages</h2>
-            <CustomerMessages {...user.messages} />
+            <CustomerMessages {...user.messages} email={user.email} />
           </>
         )}
       </Loaded>
