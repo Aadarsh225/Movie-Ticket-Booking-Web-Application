@@ -129,3 +129,12 @@ test('saved films the customer has already seen are marked', async () => {
   await screen.findByRole('link', { name: 'Last Reel' });
   expect(screen.getAllByText('You have seen it')).toHaveLength(1);
 });
+
+test('the watchlist can begin with the film that is shown next', async () => {
+  clerk.state.signedIn = true;
+  const get = answers({}, [movie]);
+  open('/watchlist');
+  await userEvent.selectOptions(await screen.findByLabelText('Sort by'), 'Next show first');
+  await screen.findByRole('link', { name: 'Night Train' });
+  expect(get.mock.calls.map(([url]) => url)).toContain('/watchlist?sort=next&page=1');
+});

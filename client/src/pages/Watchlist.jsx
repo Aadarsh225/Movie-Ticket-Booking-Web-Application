@@ -21,6 +21,7 @@ const sorts = [
   ['', 'Saved last first'],
   ['rating', 'Best rated first'],
   ['title', 'Title A to Z'],
+  ['next', 'Next show first'],
 ];
 
 function SavedMovie({ movie, onRemoved }) {

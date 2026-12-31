@@ -1,4 +1,4 @@
-import { and, count, desc, eq, exists, ilike } from 'drizzle-orm';
+import { and, count, desc, eq, exists, ilike, sql } from 'drizzle-orm';
 import { movies, watchlist } from '../db/schema.js';
 import { getMovie, hasUpcomingShow, movieSummary, nextShowAt, orders, seenBy } from './movies.js';
 import { containsPattern } from './search.js';
@@ -16,7 +16,7 @@ export async function listWatchlist(db, user, { page, bookable, sort, q }) {
       .from(watchlist)
       .innerJoin(movies, eq(movies.id, watchlist.movieId))
       .where(where)
-      .orderBy(...(orders[sort] ?? []), desc(watchlist.createdAt), movies.id)
+      .orderBy(...(sort === 'next' ? [sql`${nextShowAt(db)} asc nulls last`] : (orders[sort] ?? [])), desc(watchlist.createdAt), movies.id)
       .limit(PER_PAGE)
       .offset((page - 1) * PER_PAGE),
     db.select({ total: count() }).from(watchlist).innerJoin(movies, eq(movies.id, watchlist.movieId)).where(where),

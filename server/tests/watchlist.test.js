@@ -136,3 +136,18 @@ test('saved films say whether this customer has seen them', async () => {
   const { body } = await call('get').expect(200);
   expect(body.items.map((film) => [film.title, film.seen])).toEqual([['Tomorrow', false], ['Cancelled', false], ['Seen by Ravi', false], ['Seen', true]]);
 });
+
+test('the list can begin with the film that can be booked next, and those without a show come last', async () => {
+  const screen = await make.screen(await make.cinema());
+  const add = async (title, ...shows) => {
+    const film = await make.movie({ title });
+    for (const [hours, values] of shows) await make.show(film, screen, inHours(hours), values);
+    await call('put', `/${film.id}`).expect(200);
+  };
+  await add('Later', [30]);
+  await add('Nothing planned');
+  await add('Next', [50], [10]);
+  await add('Cancelled', [5, { cancelledAt: new Date() }], [40]);
+  await add('Over', [-5]);
+  expect((await call('get', '?sort=next').expect(200)).body.items.map((film) => film.title)).toEqual(['Next', 'Later', 'Cancelled', 'Over', 'Nothing planned']);
+});
