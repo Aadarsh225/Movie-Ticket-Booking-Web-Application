@@ -1,4 +1,4 @@
-import { act, screen, within } from '@testing-library/react';
+import { act, cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { api } from '../src/lib/api.js';
 import { saveFile } from '../src/lib/download.js';
@@ -186,4 +186,16 @@ test('customers who did not come are listed, and none is explained', async () =>
   await userEvent.selectOptions(await screen.findByLabelText('Show'), 'Did not come at least twice');
   expect(await screen.findByText(/^No customer has missed two paid showtimes/)).toBeInTheDocument();
   expect(get.mock.calls.map(([url]) => url)).toContain('/admin/users?group=missed&page=1');
+});
+test('the page of a customer says when their last and next shows are, if any', async () => {
+  let shows = { lastShowAt: '2026-12-10T20:00:00Z', nextShowAt: '2027-01-10T13:00:00Z' };
+  mockAdminApi(() => ({ ...ravi, spent: 0, paidBookings: 0, bookings: { items: [], total: 0 }, messages: { items: [], total: 0 }, ...shows }));
+  open('/admin/users/u2');
+  expect(await screen.findByText('Last show with a paid ticket: 11 December 2026')).toBeInTheDocument();
+  expect(screen.getByText('Next show with a paid ticket: 10 January 2027')).toBeInTheDocument();
+  cleanup();
+  shows = { lastShowAt: null, nextShowAt: null };
+  open('/admin/users/u2');
+  await screen.findByText('No bookings yet.');
+  expect(screen.queryByText(/show with a paid ticket/)).not.toBeInTheDocument();
 });

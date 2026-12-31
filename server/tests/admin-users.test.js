@@ -307,3 +307,18 @@ test('staff list customers who paid at least twice without coming', async () => 
   const { text } = await send('get', '/users/export?group=missed').expect(200);
   expect(text.trimEnd().split('\r\n')).toHaveLength(2);
 });
+test('staff see the last and the next show of a customer', async () => {
+  const asha = await make.user({ clerkId: 'asha' });
+  const film = await make.movie();
+  const screen = await make.screen(await make.cinema());
+  const at = (hours) => make.show(film, screen, inHours(hours));
+  const times = async () => {
+    const { lastShowAt, nextShowAt } = (await send('get', `/users/${asha.id}`).expect(200)).body;
+    return [lastShowAt, nextShowAt];
+  };
+  await make.booking(asha, await at(-5), { status: 'cancelled' });
+  expect(await times()).toEqual([null, null]);
+  const [last, next] = [await at(-20), await at(20)];
+  for (const show of [await at(-50), last, next, await at(40)]) await make.booking(asha, show, { status: 'confirmed', confirmedAt: new Date() });
+  expect(await times()).toEqual([last.startsAt.toISOString(), next.startsAt.toISOString()]);
+});

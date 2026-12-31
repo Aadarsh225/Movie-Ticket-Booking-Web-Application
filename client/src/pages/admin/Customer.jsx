@@ -181,6 +181,8 @@ export default function Customer() {
             <p className="text-haze">
               {user.role === 'admin' ? 'Administrator' : 'Customer'} since {formatReleaseDate(indianDate(user.createdAt))}
             </p>
+            {user.lastShowAt && <p className="text-haze">Last show with a paid ticket: {formatReleaseDate(indianDate(user.lastShowAt))}</p>}
+            {user.nextShowAt && <p className="text-haze">Next show with a paid ticket: {formatReleaseDate(indianDate(user.nextShowAt))}</p>}
             {user.role === 'user' && <BlockCustomer user={user} onChanged={request.reload} />}
             <StaffNote user={user} />
             <dl className="mt-6 grid grid-cols-2 gap-4 rounded-xl bg-midnight p-6 sm:max-w-3xl sm:grid-cols-4">

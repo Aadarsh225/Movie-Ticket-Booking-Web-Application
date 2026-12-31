@@ -62,7 +62,15 @@ export async function getUser(db, id) {
   const byUser = eq(reviews.userId, id);
   const [[user], [paid], total, latest, written, rated, reviewCount, [cancelled], [missed]] = await Promise.all([
     db.select({ ...view, staffNote: users.staffNote }).from(users).where(eq(users.id, id)),
-    db.select({ count: count(), amount: sum(bookings.total).mapWith(Number) }).from(bookings).where(and(own, eq(bookings.status, 'confirmed'))),
+    db
+      .select({
+        count: count(),
+        amount: sum(bookings.total).mapWith(Number),
+        lastShowAt: sql`max(${bookings.startsAt}) filter (where ${bookings.startsAt} <= now())`.mapWith(bookings.startsAt),
+        nextShowAt: sql`min(${bookings.startsAt}) filter (where ${bookings.startsAt} > now())`.mapWith(bookings.startsAt),
+      })
+      .from(bookings)
+      .where(and(own, eq(bookings.status, 'confirmed'))),
     db.$count(bookings, own),
     db.query.bookings.findMany({ where: own, ...bookingView, orderBy: [desc(bookings.createdAt), bookings.id], limit: LATEST_BOOKINGS }),
     listOwnMessages(db, { id }, 1),
@@ -83,7 +91,7 @@ export async function getUser(db, id) {
     countMissed(db, id),
   ]);
   if (!user) throw userNotFound();
-  return { ...user, spent: paid.amount ?? 0, paidBookings: paid.count, cancelledBookings: cancelled.count, missedBookings: missed.count, bookings: { items: latest.map(present), total }, reviews: { items: rated, total: reviewCount }, messages: { items: written.items, total: written.total } };
+  return { ...user, spent: paid.amount ?? 0, lastShowAt: paid.lastShowAt, nextShowAt: paid.nextShowAt, paidBookings: paid.count, cancelledBookings: cancelled.count, missedBookings: missed.count, bookings: { items: latest.map(present), total }, reviews: { items: rated, total: reviewCount }, messages: { items: written.items, total: written.total } };
 }
 
 export async function setRole(db, id, role) {
