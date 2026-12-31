@@ -1,4 +1,4 @@
-import { and, count, desc, eq, ilike, isNotNull, isNull, notExists, or, sql, sum } from 'drizzle-orm';
+import { and, count, desc, eq, exists, gte, ilike, isNotNull, isNull, notExists, or, sql, sum } from 'drizzle-orm';
 import { bookings, movies, reviews, shows, users } from '../../db/schema.js';
 import { HttpError } from '../../errors.js';
 import { bookingView, present } from '../bookings.js';
@@ -16,11 +16,14 @@ function found(db, { q, group, sort }) {
   const spent = sql`coalesce(${paid.amount}, 0)`.mapWith(Number);
   // Otherwise administrators come first.
   const orders = { spent: [desc(spent)], newest: [] };
+  const paidBookings = (condition) => db.select({ one: sql`1` }).from(bookings).where(and(eq(bookings.userId, users.id), eq(bookings.status, 'confirmed'), condition));
   const where = and(
     q ? or(ilike(users.name, containsPattern(q)), ilike(users.email, containsPattern(q))) : undefined,
     group === 'admins' ? eq(users.role, 'admin') : undefined,
     group === 'blocked' ? isNotNull(users.blockedAt) : undefined,
-    group === 'unpaid' ? and(eq(users.role, 'user'), notExists(db.select({ one: sql`1` }).from(bookings).where(and(eq(bookings.userId, users.id), eq(bookings.status, 'confirmed'))))) : undefined,
+    group === 'unpaid' ? and(eq(users.role, 'user'), notExists(paidBookings())) : undefined,
+    // They came before, but their last show was more than 90 days ago. A ticket for a coming show counts as coming back.
+    group === 'lapsed' ? and(eq(users.role, 'user'), exists(paidBookings()), notExists(paidBookings(gte(bookings.startsAt, sql`now() - interval '90 days'`)))) : undefined,
   );
   const items = db
     .select({ ...view, spent })

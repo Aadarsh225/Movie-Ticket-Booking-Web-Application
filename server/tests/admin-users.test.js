@@ -254,3 +254,26 @@ test('the same users can be downloaded, by administrators only', async () => {
   await send('get', '/users/export?page=2').expect(400);
   await request(app).get('/api/admin/users/export').set(as('ravi')).expect(403);
 });
+
+test('staff find customers whose last show was more than 90 days ago', async () => {
+  const film = await make.movie();
+  const screen = await make.screen(await make.cinema());
+  const day = 24;
+  const shows = {};
+  for (const days of [-200, -91, -89, 5]) shows[days] = await make.show(film, screen, inHours(days * day));
+  const customer = async (name, days, values) => {
+    const user = await make.user({ name, ...values });
+    for (const at of days) await make.booking(user, shows[at], { status: 'confirmed', confirmedAt: new Date() });
+    return user;
+  };
+  await customer('Gone', [-200, -91]);
+  await customer('Back', [-200, -89]);
+  await customer('Coming', [-200, 5]);
+  await customer('Never came', []);
+  await customer('Staff', [-200], { role: 'admin' });
+  // A booking that was cancelled since is no visit.
+  await make.booking(await customer('Changed plans', [-91]), shows[5], { status: 'cancelled' });
+  const { body } = await send('get', '/users?group=lapsed').expect(200);
+  expect(body.items.map(({ name }) => name).sort()).toEqual(['Changed plans', 'Gone']);
+  expect(body.total).toBe(2);
+});

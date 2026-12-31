@@ -170,3 +170,12 @@ test('the download has the same search, group and order, not only this page', as
   expect(get.mock.calls.at(-1)[0]).toBe('/admin/users/export?q=ravi&group=unpaid&sort=spent');
   expect(saveFile).toHaveBeenCalledWith(expect.stringMatching(/^users-\d{4}-\d\d-\d\d\.csv$/), 'text/csv', '\uFEFFName\r\n');
 });
+
+test('customers who have not been back are listed, and none is explained', async () => {
+  const get = mockAdminApi((url) => (url.pathname === '/admin/users' && url.searchParams.get('group') ? page([]) : page([boss, ravi])));
+  const router = open('/admin/users');
+  await userEvent.selectOptions(await screen.findByLabelText('Show'), 'Not back for 90 days');
+  expect(router.state.location.search).toBe('?group=lapsed');
+  expect(await screen.findByText('Everyone who has seen a film here came in the last 90 days, or will come again.')).toBeInTheDocument();
+  expect(get.mock.calls.map(([url]) => url)).toContain('/admin/users?group=lapsed&page=1');
+});
