@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import AdminPage from '../../components/admin/AdminPage.jsx';
 import Loaded from '../../components/admin/Loaded.jsx';
 import Table from '../../components/admin/Table.jsx';
@@ -95,6 +96,8 @@ function stateOf({ isActive, firstDay, lastDay, maxUses, uses }) {
   return maxUses && uses >= maxUses ? 'Used up' : 'Active';
 }
 
+const usesOf = ({ uses, maxUses }) => (maxUses ? `${uses} of ${maxUses}` : uses);
+
 const rupees = (paise) => (paise / 100).toFixed(2);
 
 function download(promos) {
@@ -181,7 +184,15 @@ export default function Promos() {
                         {promo.lastDay ? formatReleaseDate(promo.lastDay) : 'No end'}
                         {promo.firstDay && <span className="block text-sm text-haze">from {formatReleaseDate(promo.firstDay)}</span>}
                       </td>
-                      <td>{promo.maxUses ? `${promo.uses} of ${promo.maxUses}` : promo.uses}</td>
+                      <td>
+                        {promo.uses > 0 ? (
+                          <Link to={`/admin/bookings?${new URLSearchParams({ promo: promo.code, status: 'confirmed' })}`} aria-label={`${usesOf(promo)} paid bookings with ${promo.code}`} className="inline-flex min-h-11 items-center text-marquee underline underline-offset-4">
+                            {usesOf(promo)}
+                          </Link>
+                        ) : (
+                          usesOf(promo)
+                        )}
+                      </td>
                       <td className="whitespace-nowrap">
                         {formatPrice(promo.revenue)}
                         {promo.discount > 0 && <span className="block text-sm text-haze">after {formatPrice(promo.discount)} off</span>}

@@ -54,7 +54,7 @@ function ShowFilter({ id, onClear }) {
 }
 
 export default function Bookings() {
-  const { values, page, query, change, goTo } = useListParams(['q', 'status', 'showId', 'refund', 'date', 'snacks', 'reason', 'cinemaId']);
+  const { values, page, query, change, goTo } = useListParams(['q', 'status', 'showId', 'refund', 'date', 'snacks', 'reason', 'cinemaId', 'promo']);
   const cinemas = useApi('/admin/cinemas');
   const bookings = useApi(`/admin/bookings?${query}`);
   const notify = useToast();
@@ -84,6 +84,16 @@ export default function Bookings() {
   return (
     <AdminPage title="Bookings" actions={<DownloadButton path="/admin/bookings/export" name="bookings" filters={values} />}>
       {values.showId && <ShowFilter key={values.showId} id={values.showId} onClear={() => change({ showId: '' })} />}
+      {values.promo && (
+        <div className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl bg-midnight p-4">
+          <p>
+            Only bookings with the promo code <strong className="tracking-wider">{values.promo}</strong>
+          </p>
+          <Button variant="secondary" onClick={() => change({ promo: '' })}>
+            Show bookings with any code or none
+          </Button>
+        </div>
+      )}
       <div className="flex flex-wrap items-start gap-x-4">
         <SearchForm label="Reference, name or email" value={values.q} onSearch={(q) => change({ q })} />
         <Select label="Status" value={values.status} onChange={(event) => change({ status: event.target.value })} options={statusOptions} className="mb-6" />

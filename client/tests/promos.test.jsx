@@ -204,3 +204,17 @@ test('the promo codes of the list are downloaded with their state, in the order 
   await userEvent.selectOptions(screen.getByLabelText('State'), 'Off');
   expect(screen.queryByRole('button', { name: 'Download as spreadsheet' })).not.toBeInTheDocument();
 });
+
+test('a used code leads to its paid bookings, and the filter can be taken off', async () => {
+  const promo = { id: 'p1', code: 'SAVE20', percentOff: 20, isActive: true, isPublic: false, uses: 3, maxUses: 10, revenue: 90000, discount: 20000 };
+  const get = mockAdminApi((url) => (url.pathname === '/admin/promos' ? { items: [promo, { ...promo, id: 'p2', code: 'FRESH', uses: 0, maxUses: null }] } : { items: [], pages: 0, total: 0, paid: 0 }));
+  const router = open('/admin/promos');
+  const link = await screen.findByRole('link', { name: '3 of 10 paid bookings with SAVE20' });
+  expect(screen.queryByRole('link', { name: /FRESH/ })).not.toBeInTheDocument();
+  await userEvent.click(link);
+  expect(await screen.findByText('Only bookings with the promo code')).toHaveTextContent('Only bookings with the promo code SAVE20');
+  await screen.findByText('No booking matches these filters.');
+  expect(get.mock.calls.map(([url]) => url)).toContain('/admin/bookings?status=confirmed&promo=SAVE20&page=1');
+  await userEvent.click(screen.getByRole('button', { name: 'Show bookings with any code or none' }));
+  expect(router.state.location.search).toBe('?status=confirmed');
+});

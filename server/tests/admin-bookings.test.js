@@ -1,6 +1,6 @@
 import request from 'supertest';
 import { afterAll, beforeEach, expect, test, vi } from 'vitest';
-import { bookingSnacks, payments, seatHolds, seats, shows, snacks } from '../src/db/schema.js';
+import { bookingSnacks, payments, promoCodes, seatHolds, seats, shows, snacks } from '../src/db/schema.js';
 import { bookingsCsv, MAX_ROWS } from '../src/services/admin/export.js';
 import { factories, inHours } from './factories.js';
 import { adminClient, as, demoGateway, testApp } from './test-app.js';
@@ -273,4 +273,21 @@ test('bookings are narrowed to one cinema, also in the download', async () => {
   const { text } = await send('get', `/bookings/export?cinemaId=${other.id}`).expect(200);
   expect([text.includes('GALAXY22'), text.includes('ATREGAL2')]).toEqual([true, false]);
   await send('get', '/bookings?cinemaId=regal').expect(400);
+});
+
+test('bookings are narrowed to a promo code, also in the spreadsheet', async () => {
+  const user = await make.user({ clerkId: 'meera' });
+  const [first, second] = await db.insert(promoCodes).values([{ code: 'SAVE20', percentOff: 20 }, { code: 'OTHER', percentOff: 10 }]).returning();
+  const book = async (reference, promo, status) => make.booking(user, show, { reference, promoCodeId: promo?.id, discount: promo ? 100 : 0, status, ...(status === 'confirmed' && { confirmedAt: new Date() }) });
+  await book('PAIDCODE', first, 'confirmed');
+  await book('GONECODE', first, 'cancelled');
+  await book('OTHERONE', second, 'confirmed');
+  await book('WITHNONE', undefined, 'confirmed');
+  const found = async (query) => (await send('get', `/bookings${query}`).expect(200)).body.items.map((item) => item.reference).sort();
+  expect(await found('?promo=SAVE20')).toEqual(['GONECODE', 'PAIDCODE']);
+  expect(await found('?promo=SAVE20&status=confirmed')).toEqual(['PAIDCODE']);
+  expect(await found('?promo=NOBODY')).toEqual([]);
+  expect((await found('?promo=')).length).toBe(4);
+  const text = (await send('get', '/bookings/export?promo=OTHER').expect(200)).text;
+  expect(text.trimEnd().split('\r\n').slice(1).map((line) => line.split(',')[0])).toEqual(['OTHERONE']);
 });
