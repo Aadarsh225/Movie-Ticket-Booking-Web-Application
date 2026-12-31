@@ -7,6 +7,7 @@ import { booking, httpError, mockAdminApi, mockApi, open, page } from './helpers
 vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
 beforeEach(() => {
   clerk.reset();
+  localStorage.clear();
   clerk.state.signedIn = true;
 });
 afterEach(() => vi.restoreAllMocks());
@@ -174,4 +175,25 @@ test('the most popular snack is marked in the menu', async () => {
   open('/bookings/b1');
   expect(await screen.findByLabelText('Popcorn, ₹150 Most popular')).toBeInTheDocument();
   expect(screen.getByLabelText('Cola, ₹150')).toBeInTheDocument();
+});
+
+test('the wish for only vegetarian snacks is remembered, but never empties the menu', async () => {
+  const roll = { ...popcorn, id: 'n3', name: 'Chicken roll', vegetarian: false };
+  const menu = [{ ...popcorn, id: 'n2', name: 'Samosa', vegetarian: true }, roll];
+  answer(menu, booking);
+  open('/bookings/b1');
+  await userEvent.click(await screen.findByLabelText('Only vegetarian snacks'));
+  cleanup();
+  open('/bookings/b1');
+  expect(await screen.findByLabelText('Only vegetarian snacks')).toBeChecked();
+  expect(screen.queryByRole('combobox', { name: /^Chicken roll/ })).not.toBeInTheDocument();
+  cleanup();
+  answer([roll], booking);
+  open('/bookings/b1');
+  expect(await screen.findByRole('combobox', { name: /^Chicken roll/ })).toBeInTheDocument();
+  cleanup();
+  answer(menu, booking);
+  open('/bookings/b1');
+  await userEvent.click(await screen.findByLabelText('Only vegetarian snacks'));
+  expect(localStorage.getItem('only-vegetarian')).toBe('false');
 });

@@ -8,6 +8,25 @@ import Checkbox from '../ui/Checkbox.jsx';
 import Select from '../ui/Select.jsx';
 import Diet from './Diet.jsx';
 
+const KEY = 'only-vegetarian';
+
+// Remembered on this device. Browsers that block storage throw here.
+function readOnlyVegetarian() {
+  try {
+    return localStorage.getItem(KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+function rememberOnlyVegetarian(value) {
+  try {
+    localStorage.setItem(KEY, value);
+  } catch {
+    // Not remembered.
+  }
+}
+
 const quantities = Array.from({ length: 11 }, (_, number) => [number, number === 0 ? 'None' : String(number)]);
 const amountsOf = (snacks) => Object.fromEntries(snacks.map((snack) => [snack.snackId, snack.quantity]));
 
@@ -33,13 +52,18 @@ export default function SnackPicker({ booking, onChanged }) {
   const { data } = useApi('/snacks');
   const { error, submit } = useSubmit();
   const [amounts, setAmounts] = useState(() => amountsOf(booking.snacks));
-  const [onlyVegetarian, setOnlyVegetarian] = useState(false);
+  const [onlyVegetarian, setOnlyVegetarian] = useState(readOnlyVegetarian);
   const latest = useRef(0);
   if (!data?.items.length) return null;
 
   const hasBoth = data.items.some((snack) => snack.vegetarian) && data.items.some((snack) => !snack.vegetarian);
-  // What is already chosen stays, because it is part of the price.
-  const listed = data.items.filter((snack) => !onlyVegetarian || snack.vegetarian || amounts[snack.id]);
+  // Without a choice between both, the remembered one would only empty the menu. What is already chosen stays, because it is part of the price.
+  const listed = data.items.filter((snack) => !hasBoth || !onlyVegetarian || snack.vegetarian || amounts[snack.id]);
+
+  function chooseVegetarian(value) {
+    setOnlyVegetarian(value);
+    rememberOnlyVegetarian(value);
+  }
 
   async function choose(next) {
     setAmounts(next);
@@ -60,7 +84,7 @@ export default function SnackPicker({ booking, onChanged }) {
       </h2>
       <p className="mt-1 text-haze">Pay now and collect them at the snack counter with your ticket. If you have an allergy, ask there first: a snack without allergens listed may still contain some.</p>
       <LastSnacks onChoose={choose} />
-      {hasBoth && <Checkbox label="Only vegetarian snacks" checked={onlyVegetarian} onChange={(event) => setOnlyVegetarian(event.target.checked)} />}
+      {hasBoth && <Checkbox label="Only vegetarian snacks" checked={onlyVegetarian} onChange={(event) => chooseVegetarian(event.target.checked)} />}
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         {listed.map((snack) => (
           <Select
