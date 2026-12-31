@@ -4,14 +4,19 @@ import Loaded from '../../components/admin/Loaded.jsx';
 import Table from '../../components/admin/Table.jsx';
 import Input from '../../components/ui/Input.jsx';
 import Pagination from '../../components/ui/Pagination.jsx';
+import QuickDates from '../../components/ui/QuickDates.jsx';
 import SearchForm from '../../components/ui/SearchForm.jsx';
-import { formatShowDay, formatShowTime } from '../../lib/format.js';
+import { formatShowDay, formatShowTime, indianDate } from '../../lib/format.js';
 import { useApi } from '../../lib/useApi.js';
 import { useListParams } from '../../lib/useListParams.js';
+
+const DAY = 24 * 60 * 60 * 1000;
 
 export default function Activity() {
   const { values, page, query, change, goTo } = useListParams(['q', 'date']);
   const activity = useApi(`/admin/activity?${query}`);
+  const now = new Date();
+  const [today, yesterday] = [indianDate(now), indianDate(new Date(now.getTime() - DAY))];
 
   return (
     <AdminPage title="Activity" actions={<DownloadButton path="/admin/activity/export" name="activity" filters={values} />}>
@@ -19,6 +24,9 @@ export default function Activity() {
       <div className="flex flex-wrap items-start gap-x-4">
         <SearchForm label="Change, name or administrator" value={values.q} onSearch={(q) => change({ q })} />
         <Input label="Day" type="date" value={values.date} onChange={(event) => change({ date: event.target.value })} className="mb-6" />
+      </div>
+      <div className="-mt-6 mb-6">
+        <QuickDates choices={[['Today', today, today], ['Yesterday', yesterday, yesterday]]} from={values.date} to={values.date} onChoose={({ from }) => change({ date: from })} />
       </div>
       <Loaded request={activity}>
         {({ items, pages }) =>

@@ -433,7 +433,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T404** Copy the email address of a customer, for staff. *Check: it is on the clipboard.*
 - [x] **T405** How many screens are free on a day, for staff. *Check: also for one cinema, and nothing when all are in use.*
 - [x] **T406** The next showtime at the top of a film's page. *Check: it leads to its seats and names the cinema, and is left out without any.*
-- [ ] **T407** The changes of today or yesterday with one click, for staff. *Check: the search stays.*
+- [x] **T407** The changes of today or yesterday with one click, for staff. *Check: the search stays.*
 - [ ] **T408** The bookings for the shows of today or tomorrow with one click, for staff. *Check: the other choices stay.*
 - [ ] **T409** Make this device forget what it remembers. *Check: everything the site keeps in the browser, and nobody is signed out.*
 - [ ] **T410** Share a list of films. *Check: the link opens the same choices, on the first page.*

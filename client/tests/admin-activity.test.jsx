@@ -53,3 +53,14 @@ test('the download has the same search and day, not only this page', async () =>
   expect(get.mock.calls.at(-1)[0]).toBe('/admin/activity/export?q=regal&date=2027-01-10');
   expect(saveFile).toHaveBeenCalledWith(expect.stringMatching(/^activity-\d{4}-\d\d-\d\d\.csv$/), 'text/csv', '\uFEFFTime\r\n');
 });
+test('the changes of today and yesterday in India are one click away, and keep the search', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date('2027-01-10T20:00:00Z') });
+  mockAdminApi(() => page([], 0));
+  const router = open('/admin/activity?q=regal&page=3');
+  await userEvent.click(await screen.findByRole('button', { name: 'Yesterday' }));
+  expect(router.state.location.search).toBe('?q=regal&date=2027-01-10');
+  await userEvent.click(screen.getByRole('button', { name: 'Today' }));
+  expect(router.state.location.search).toBe('?q=regal&date=2027-01-11');
+  expect(screen.getByRole('button', { name: 'Today' })).toHaveAttribute('aria-pressed', 'true');
+  vi.useRealTimers();
+});
