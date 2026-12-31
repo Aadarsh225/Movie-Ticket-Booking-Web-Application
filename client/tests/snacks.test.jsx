@@ -214,3 +214,18 @@ test('the snacks are downloaded with their sales, in the order shown', async () 
   await screen.findByText(/There are no snacks yet/);
   expect(screen.queryByRole('button', { name: 'Download as spreadsheet' })).not.toBeInTheDocument();
 });
+test('a snack is taken off the menu and put back with one click', async () => {
+  let snack = { ...popcorn, isActive: true };
+  mockAdminApi(() => ({ items: [snack] }));
+  const patch = vi.spyOn(api, 'patch').mockRejectedValueOnce(httpError(500, 'X', 'Broken'));
+  open('/admin/snacks');
+  await userEvent.click(await screen.findByRole('button', { name: 'Take off menu: Popcorn' }));
+  expect(await screen.findByText('Broken')).toBeInTheDocument();
+  patch.mockImplementation(async (path, values) => ({ data: (snack = { ...snack, ...values }) }));
+  await userEvent.click(screen.getByRole('button', { name: 'Take off menu: Popcorn' }));
+  expect(patch).toHaveBeenLastCalledWith('/admin/snacks/n1', { isActive: false });
+  expect(await screen.findByText('Popcorn is off the menu.')).toBeInTheDocument();
+  await userEvent.click(await screen.findByRole('button', { name: 'Put on menu: Popcorn' }));
+  expect(patch).toHaveBeenLastCalledWith('/admin/snacks/n1', { isActive: true });
+  expect(await screen.findByText('Popcorn is on the menu again.')).toBeInTheDocument();
+});

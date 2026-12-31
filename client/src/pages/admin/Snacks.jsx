@@ -67,6 +67,30 @@ function SnackForm({ snack, onSaved }) {
   );
 }
 
+// When something runs out, and when it is back.
+function MenuButton({ snack, onChanged }) {
+  const { busy, error, submit } = useSubmit();
+  const label = snack.isActive ? 'Take off menu' : 'Put on menu';
+
+  async function change() {
+    const saved = await submit(() => api.patch(`/admin/snacks/${snack.id}`, { isActive: !snack.isActive }));
+    if (saved) onChanged(saved);
+  }
+
+  return (
+    <>
+      <Button variant="secondary" loading={busy} className="whitespace-nowrap" aria-label={`${label}: ${snack.name}`} onClick={change}>
+        {label}
+      </Button>
+      {error && (
+        <p role="alert" className="max-w-48 text-sm text-blush">
+          {error.message}
+        </p>
+      )}
+    </>
+  );
+}
+
 export default function Snacks() {
   const snacks = useApi('/admin/snacks');
   const notify = useToast();
@@ -112,7 +136,8 @@ export default function Snacks() {
                   <td>{snack.sold}</td>
                   <td>{formatPrice(snack.income)}</td>
                   <td>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
+                      <MenuButton snack={snack} onChanged={({ name, isActive }) => finish(isActive ? `${name} is on the menu again.` : `${name} is off the menu.`)} />
                       <Button variant="secondary" aria-label={`Edit ${snack.name}`} onClick={() => setChosen(snack)}>
                         Edit
                       </Button>
