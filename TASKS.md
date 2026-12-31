@@ -303,7 +303,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T274** The share of reviews with 4 or 5 stars. *Check: only shown from 5 reviews on.*
 - [x] **T275** Warning before booking a show that is too close to be cancelled. *Check: only within 2 hours of the start.*
 - [x] **T276** Remember how many seats together a customer chose last. *Check: kept on the device, and a wrong value is ignored.*
-- [ ] **T277** How much of the revenue is snacks, for staff. *Check: only bookings whose money was kept.*
+- [x] **T277** How much of the revenue is snacks, for staff. *Check: only bookings whose money was kept.*
 - [ ] **T278** Sort cinemas by the number of films or the next show. *Check: favourites stay first, and cinemas without shows come last.*
 - [ ] **T279** Customers without a paid booking, for staff. *Check: refunded and unpaid bookings do not count, and administrators are left out.*
 - [ ] **T280** Share the chosen seats with a friend. *Check: the link opens the showtime with the same seats, as far as they are free.*

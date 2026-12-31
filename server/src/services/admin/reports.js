@@ -1,5 +1,5 @@
 import { and, asc, count, desc, eq, gt, gte, isNotNull, isNull, lt, max, sql } from 'drizzle-orm';
-import { bookings, bookingSeats, cinemas, movies, payments, screens, seatHolds, seats, shows, users } from '../../db/schema.js';
+import { bookings, bookingSeats, bookingSnacks, cinemas, movies, payments, screens, seatHolds, seats, shows, users } from '../../db/schema.js';
 import { indianDate, indianDayRange } from '../../time.js';
 
 // Money that must go back but has not yet, because the gateway refused or could not be reached.
@@ -46,9 +46,16 @@ export async function getRevenue(db, { from, to }) {
   // As many days just before. Dates that are not over yet are compared with the same part of the ones before.
   const earlier = (instant) => new Date(instant - (end - start));
   const revenueFirst = desc(sql`sum(${payments.amount})`);
-  const [[total], [before], days, byMovie, byCinema] = await Promise.all([
+  const [[total], [before], [{ snacks }], days, byMovie, byCinema] = await Promise.all([
     sales(db).where(where),
     sales(db).where(within(earlier(start), earlier(Math.min(end, Date.now())))),
+    // At the prices of the menu, before any promo code, which is for the whole booking.
+    db
+      .select({ snacks: sql`coalesce(sum(${bookingSnacks.price} * ${bookingSnacks.quantity}), 0)`.mapWith(Number) })
+      .from(payments)
+      .innerJoin(bookings, eq(bookings.id, payments.bookingId))
+      .innerJoin(bookingSnacks, eq(bookingSnacks.bookingId, bookings.id))
+      .where(where),
     sales(db, { date: sql`to_char(${bookings.confirmedAt} at time zone 'Asia/Kolkata', 'YYYY-MM-DD')` })
       .where(where)
       .groupBy(sql`1`)
@@ -67,7 +74,7 @@ export async function getRevenue(db, { from, to }) {
       .groupBy(cinemas.id)
       .orderBy(revenueFirst, asc(cinemas.id)),
   ]);
-  return { total, before, days, movies: byMovie, cinemas: byCinema };
+  return { total, before, snacks, days, movies: byMovie, cinemas: byCinema };
 }
 
 const seating = {

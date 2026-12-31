@@ -135,3 +135,15 @@ test('the days of each weekday are added up, from Monday to Sunday', async () =>
   await screen.findByRole('region', { name: 'By day' });
   expect(screen.queryByRole('region', { name: 'By weekday' })).not.toBeInTheDocument();
 });
+
+test('the report says what the snacks were worth, if there were any', async () => {
+  let snacks = 42050;
+  mockAdminApi(() => ({ ...report, snacks }));
+  open('/admin/revenue');
+  expect(await screen.findByText('Snacks worth ₹420.50 are part of it, before promo codes')).toBeInTheDocument();
+  cleanup();
+  snacks = 0;
+  open('/admin/revenue');
+  await screen.findByText('4 tickets in 3 bookings, without refunds');
+  expect(screen.queryByText(/^Snacks worth/)).not.toBeInTheDocument();
+});

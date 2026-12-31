@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeEach, expect, test } from 'vitest';
-import { bookingSeats, movies, screens, seatHolds, shows } from '../src/db/schema.js';
+import { bookingSeats, bookingSnacks, movies, screens, seatHolds, shows, snacks } from '../src/db/schema.js';
 import { indianDate } from '../src/time.js';
 import { factories, inHours } from './factories.js';
 import { adminClient, as, testApp } from './test-app.js';
@@ -175,4 +175,17 @@ test('the revenue report has the sales of as many days before, and only the same
   await sale(night, 2000, inHours(-47.9));
   const running = (await send('get', `/reports/revenue?from=${day(inHours(-24))}&to=${day(new Date())}`).expect(200)).body;
   expect(running.before.revenue).toBe(1000);
+});
+
+test('the revenue report says what the snacks were worth, only where the money was kept', async () => {
+  const [cola] = await db.insert(snacks).values({ name: 'Cola', price: 9000 }).returning();
+  await sale(night, 50000, new Date());
+  await sale(night, 60000, new Date());
+  await sale(night, 70000, new Date(), { payment: 'refunded', status: 'cancelled' });
+  await sale(night, 80000, inHours(-72));
+  for (const { id, total } of await db.query.bookings.findMany()) if (total !== 60000) await db.insert(bookingSnacks).values({ bookingId: id, snackId: cola.id, name: 'Cola', price: 9000, quantity: 2 });
+  const today = indianDate(new Date());
+  const worth = async (from) => (await send('get', `/reports/revenue?from=${from}&to=${today}`).expect(200)).body.snacks;
+  expect(await worth(today)).toBe(18000);
+  expect(await worth(indianDate(inHours(-72)))).toBe(36000);
 });
