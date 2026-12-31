@@ -151,3 +151,17 @@ test('the list can begin with the film that can be booked next, and those withou
   await add('Over', [-5]);
   expect((await call('get', '?sort=next').expect(200)).body.items.map((film) => film.title)).toEqual(['Next', 'Later', 'Cancelled', 'Over', 'Nothing planned']);
 });
+
+test('films the customer has seen can be left out of the list', async () => {
+  const [asha, ravi] = [await make.user({ clerkId: 'asha' }), await make.user({ clerkId: 'ravi' })];
+  const screen = await make.screen(await make.cinema());
+  for (const [title, user, hours] of [['Seen', asha, -10], ['Seen by Ravi', ravi, -20], ['Tomorrow', asha, 20]]) {
+    const film = await make.movie({ title });
+    await make.booking(user, await make.show(film, screen, inHours(hours)), { status: 'confirmed', confirmedAt: new Date() });
+    await call('put', `/${film.id}`).expect(200);
+  }
+  const { body } = await call('get', '?unseen=true&sort=title').expect(200);
+  expect([body.total, ...body.items.map((film) => film.title)]).toEqual([2, 'Seen by Ravi', 'Tomorrow']);
+  expect((await call('get', '?unseen=true&bookable=true').expect(200)).body.items.map((film) => film.title)).toEqual(['Tomorrow']);
+  await call('get', '?unseen=no').expect(400);
+});

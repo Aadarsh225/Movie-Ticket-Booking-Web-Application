@@ -1,4 +1,4 @@
-import { and, count, desc, eq, exists, ilike, sql } from 'drizzle-orm';
+import { and, count, desc, eq, exists, ilike, notExists, sql } from 'drizzle-orm';
 import { movies, watchlist } from '../db/schema.js';
 import { getMovie, hasUpcomingShow, movieSummary, nextShowAt, orders, seenBy } from './movies.js';
 import { containsPattern } from './search.js';
@@ -8,8 +8,8 @@ const PER_PAGE = 20;
 const entry = (user, movieId) => and(eq(watchlist.userId, user.id), eq(watchlist.movieId, movieId));
 
 // Hidden films stay saved, and return if the film does.
-export async function listWatchlist(db, user, { page, bookable, sort, q }) {
-  const where = and(eq(watchlist.userId, user.id), eq(movies.isActive, true), bookable ? hasUpcomingShow(db) : undefined, q ? ilike(movies.title, containsPattern(q)) : undefined);
+export async function listWatchlist(db, user, { page, bookable, unseen, sort, q }) {
+  const where = and(eq(watchlist.userId, user.id), eq(movies.isActive, true), bookable ? hasUpcomingShow(db) : undefined, unseen ? notExists(seenBy(db, user)) : undefined, q ? ilike(movies.title, containsPattern(q)) : undefined);
   const [items, [{ total }]] = await Promise.all([
     db
       .select({ ...movieSummary, nextShowAt: nextShowAt(db), seen: exists(seenBy(db, user)) })

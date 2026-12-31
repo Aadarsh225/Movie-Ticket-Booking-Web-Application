@@ -53,7 +53,7 @@ function SavedMovie({ movie, onRemoved }) {
 }
 
 export default function Watchlist() {
-  const { values, page, query, change, goTo } = useListParams(['bookable', 'sort', 'q']);
+  const { values, page, query, change, goTo } = useListParams(['bookable', 'unseen', 'sort', 'q']);
   const { data, error, loading, reload } = useApi(`/watchlist?${query}`);
   const heading = useRef(null);
   const notify = useToast();
@@ -78,13 +78,15 @@ export default function Watchlist() {
         <SearchForm className="" label="Title" value={values.q} onSearch={(q) => change({ q })} />
         <Select label="Sort by" value={values.sort} onChange={(event) => change({ sort: event.target.value })} options={sorts} />
         <Checkbox label="Only films I can book now" checked={values.bookable === 'true'} onChange={(event) => change({ bookable: event.target.checked ? 'true' : '' })} />
+        <Checkbox label="Only films I have not seen" checked={values.unseen === 'true'} onChange={(event) => change({ unseen: event.target.checked ? 'true' : '' })} />
       </div>
       <div className="mt-6">
         {loading && <MovieCardsLoading count={5} />}
         {error && <ErrorState message={error.message} onRetry={reload} />}
         {data?.items.length === 0 && values.q && <p className="text-haze">None of these films has this in its title.</p>}
-        {data?.items.length === 0 && !values.q && values.bookable && <p className="text-haze">None of your saved films can be booked right now.</p>}
-        {data?.items.length === 0 && !values.q && !values.bookable && (
+        {data?.items.length === 0 && !values.q && values.bookable && <p className="text-haze">None of your saved films {values.unseen ? 'that you have not seen ' : ''}can be booked right now.</p>}
+        {data?.items.length === 0 && !values.q && !values.bookable && values.unseen && <p className="text-haze">There is no saved film left that you have not seen.</p>}
+        {data?.items.length === 0 && !values.q && !values.bookable && !values.unseen && (
           <EmptyState title="Nothing saved yet" message="Open a movie and choose “Add to watchlist” to find it here later.">
             <Button to="/movies">Browse movies</Button>
           </EmptyState>

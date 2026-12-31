@@ -138,3 +138,16 @@ test('the watchlist can begin with the film that is shown next', async () => {
   await screen.findByRole('link', { name: 'Night Train' });
   expect(get.mock.calls.map(([url]) => url)).toContain('/watchlist?sort=next&page=1');
 });
+
+test('films already seen can be left out, together with those that cannot be booked', async () => {
+  clerk.state.signedIn = true;
+  const get = answers({}, []);
+  const router = open('/watchlist');
+  await userEvent.click(await screen.findByLabelText('Only films I have not seen'));
+  expect(await screen.findByText('There is no saved film left that you have not seen.')).toBeInTheDocument();
+  expect(screen.queryByText('Nothing saved yet')).not.toBeInTheDocument();
+  await userEvent.click(screen.getByLabelText('Only films I can book now'));
+  expect(await screen.findByText('None of your saved films that you have not seen can be booked right now.')).toBeInTheDocument();
+  expect(router.state.location.search).toBe('?bookable=true&unseen=true');
+  expect(get.mock.calls.map(([url]) => url)).toContain('/watchlist?bookable=true&unseen=true&page=1');
+});
