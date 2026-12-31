@@ -1,10 +1,12 @@
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { api } from '../src/lib/api.js';
+import { saveFile } from '../src/lib/download.js';
 import { clerk } from './clerk-mock.jsx';
 import { httpError, mockAdminApi, mockApi, open, page } from './helpers.jsx';
 
 vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
+vi.mock('../src/lib/download.js', () => ({ saveFile: vi.fn() }));
 beforeEach(() => {
   clerk.reset();
   clerk.state.signedIn = true;
@@ -143,4 +145,12 @@ test('staff see how many messages wait on each topic', async () => {
   open('/admin/messages');
   await screen.findByRole('option', { name: 'A payment or refund (2 waiting)' });
   expect([...screen.getByLabelText('About').options].map((option) => option.text)).toEqual(['Anything', 'A booking', 'A payment or refund (2 waiting)', 'A cinema or showtime', 'Something else (1 waiting)']);
+});
+
+test('staff download the messages that match the choices', async () => {
+  const get = mockAdminApi((url) => (url.pathname.endsWith('/export') ? 'Written at\r\n' : { ...page([]), waiting: 0 }));
+  open('/admin/messages?topic=payment&state=waiting');
+  await userEvent.click(await screen.findByRole('button', { name: 'Download as spreadsheet' }));
+  await vi.waitFor(() => expect(saveFile).toHaveBeenCalledWith(expect.stringMatching(/^messages-\d{4}-\d\d-\d\d\.csv$/), 'text/csv', '\uFEFFWritten at\r\n'));
+  expect(get.mock.calls.map(([url]) => url)).toContain('/admin/messages/export?topic=payment&state=waiting');
 });

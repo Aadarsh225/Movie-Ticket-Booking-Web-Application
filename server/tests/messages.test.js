@@ -151,3 +151,18 @@ test('staff see how many messages wait on each topic, also in a narrowed list', 
   expect(await counts()).toEqual([3, { payment: 2, cinema: 1 }]);
   expect(await counts('?topic=booking')).toEqual([3, { payment: 2, cinema: 1 }]);
 });
+
+test('staff download the messages of a topic, search or state', async () => {
+  const { id: userId } = await make.user({ clerkId: 'meera', name: 'Meera', email: 'meera@example.com' });
+  await db.insert(messages).values([
+    { userId, topic: 'payment', text: '=Where, is it', createdAt: new Date('2026-01-10T20:00:00Z') },
+    { userId, topic: 'cinema', text: 'Parking', answer: 'Yes', createdAt: new Date('2026-01-10T10:00:00Z'), answeredAt: new Date('2026-01-10T11:00:00Z') },
+  ]);
+  const download = async (query = '') => (await admin('get', `/messages/export${query}`).expect(200)).text.trimEnd().split('\r\n');
+  const rows = [`2026-01-11 01:30,payment,Meera,meera@example.com,"'=Where, is it",,`, '2026-01-10 15:30,cinema,Meera,meera@example.com,Parking,Yes,2026-01-10 16:30'];
+  expect(await download()).toEqual(['Written at,About,Customer,Email,Message,Answer,Answered at', ...rows]);
+  expect((await download('?state=waiting')).slice(1)).toEqual([rows[0]]);
+  expect((await download('?topic=cinema&q=park')).slice(1)).toEqual([rows[1]]);
+  await admin('get', '/messages/export?page=2').expect(400);
+  await request(app).get('/api/admin/messages/export').set(as('meera')).expect(403);
+});

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import AdminPage from '../../components/admin/AdminPage.jsx';
+import DownloadButton from '../../components/admin/DownloadButton.jsx';
 import Loaded from '../../components/admin/Loaded.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Checkbox from '../../components/ui/Checkbox.jsx';
@@ -62,7 +63,7 @@ export default function Messages() {
   }
 
   return (
-    <AdminPage title="Messages">
+    <AdminPage title="Messages" actions={<DownloadButton path="/admin/messages/export" name="messages" filters={values} />}>
       <SearchForm label="Message, answer, name or email" value={values.q} onSearch={(q) => change({ q })} />
       <Select label="About" options={[['', 'Anything'], ...topicChoices]} value={values.topic} onChange={(event) => change({ topic: event.target.value })} className="mb-3 max-w-xs" />
       <div className="mb-4">
