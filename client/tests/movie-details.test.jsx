@@ -433,3 +433,21 @@ test('the lowest price of the day is marked at every cinema, but not when sold o
   expect((await screen.findAllByRole('link', { name: /from ₹200/ })).length).toBe(2);
   expect(screen.queryByText('Lowest price')).not.toBeInTheDocument();
 });
+test('showtimes are narrowed to the weekend in India, offered only when it leaves some out', async () => {
+  // Friday evening, half past midnight on Saturday, Sunday evening and half past midnight on Monday.
+  const starts = ['2027-01-08T13:00:00.000Z', '2027-01-08T19:00:00.000Z', '2027-01-10T13:00:00.000Z', '2027-01-10T19:00:00.000Z'];
+  mockMovie(movie, starts.map((startsAt, index) => ({ ...show, id: `s${index}`, startsAt })));
+  open('/movies/m1');
+  const days = () => within(screen.getByRole('group', { name: 'Choose a date' })).getAllByRole('button').map((button) => button.textContent.slice(0, 3));
+  await userEvent.click(await screen.findByLabelText('Only at the weekend'));
+  expect(days()).toEqual(['Sat', 'Sun']);
+  await userEvent.click(screen.getByRole('button', { name: 'Clear these choices' }));
+  expect(days()).toEqual(['Fri', 'Sat', 'Sun', 'Mon']);
+  for (const startsAt of [starts[0], starts[2]]) {
+    cleanup();
+    mockMovie(movie, [{ ...show, startsAt }]);
+    open('/movies/m1');
+    await screen.findByRole('group', { name: 'Choose a date' });
+    expect(screen.queryByLabelText('Only at the weekend')).not.toBeInTheDocument();
+  }
+});

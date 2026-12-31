@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { formatLanguage, formatPrice, timeOfDay, toTimeField } from '../../lib/format.js';
+import { formatLanguage, formatPrice, formatShowDay, timeOfDay, toTimeField } from '../../lib/format.js';
 import Button from '../ui/Button.jsx';
 import Checkbox from '../ui/Checkbox.jsx';
 import Select from '../ui/Select.jsx';
@@ -31,7 +31,10 @@ function endHour(show) {
   return (hour < 5 ? hour + 24 : hour) + minute / 60 + (new Date(show.endsAt) - new Date(show.startsAt)) / 3_600_000;
 }
 
-// Narrows the showtimes to a time of day, language, subtitles, format, number of free seats, price, end and a free wheelchair space. A field appears only when there is something to choose.
+// By the same day as the buttons for the dates.
+const isAtWeekend = (show) => /^(Sat|Sun)/.test(formatShowDay(show.startsAt));
+
+// Narrows the showtimes to a time of day, language, subtitles, format, number of free seats, price, end, the weekend and a free wheelchair space. A field appears only when there is something to choose.
 // `children` renders those that are left.
 export default function ShowtimeFilters({ shows, children }) {
   const [chosen, setChosen] = useState({});
@@ -53,7 +56,9 @@ export default function ShowtimeFilters({ shows, children }) {
   const hasSpace = (show) => show.freeWheelchairSpaces > 0;
   const isSpaceScarce = shows.some(hasSpace) && !shows.every(hasSpace);
   const needsSpace = isSpaceScarce && Boolean(chosen.space);
-  const matching = shows.filter((show) => freeSeats(show) >= needed && (!latest || endHour(show) <= latest) && (!needsSpace || hasSpace(show)) && (!limit || cheapest(show) <= limit) && choices.every(({ read, value }) => !value || read(show) === value));
+  const hasOtherDays = shows.some(isAtWeekend) && !shows.every(isAtWeekend);
+  const onlyWeekend = hasOtherDays && Boolean(chosen.weekend);
+  const matching = shows.filter((show) => (!onlyWeekend || isAtWeekend(show)) && freeSeats(show) >= needed && (!latest || endHour(show) <= latest) && (!needsSpace || hasSpace(show)) && (!limit || cheapest(show) <= limit) && choices.every(({ read, value }) => !value || read(show) === value));
 
   function clear() {
     setChosen({});
@@ -88,12 +93,17 @@ export default function ShowtimeFilters({ shows, children }) {
             className="mb-6 w-full max-w-xs sm:w-56"
           />
         )}
+        {hasOtherDays && (
+          <div className="mb-6">
+            <Checkbox label="Only at the weekend" checked={onlyWeekend} onChange={(event) => setChosen({ ...chosen, weekend: event.target.checked })} />
+          </div>
+        )}
         {isSpaceScarce && (
           <div className="mb-6">
             <Checkbox label="With a free wheelchair space" checked={needsSpace} onChange={(event) => setChosen({ ...chosen, space: event.target.checked })} />
           </div>
         )}
-        {(needed > 0 || limit || latest || needsSpace || choices.some(({ value }) => value)) && (
+        {(needed > 0 || limit || latest || onlyWeekend || needsSpace || choices.some(({ value }) => value)) && (
           <Button variant="secondary" className="mb-6" onClick={clear}>
             Clear these choices
           </Button>
