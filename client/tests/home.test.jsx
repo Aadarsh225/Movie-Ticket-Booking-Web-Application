@@ -1,5 +1,6 @@
 import { cleanup, screen, waitForElementToBeRemoved, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { api } from '../src/lib/api.js';
 import { clerk } from './clerk-mock.jsx';
 import { booking, httpError, mockApi, movie, open, show } from './helpers.jsx';
 
@@ -195,4 +196,27 @@ test('the film seen last can be rated, for two weeks after the show', async () =
     await vi.waitFor(() => expect(get.mock.calls.map(([url]) => url)).toContain('/me/films?show=unrated'));
     expect(screen.queryByRole('region', { name: 'Rate a film' })).not.toBeInTheDocument();
   }
+});
+
+test('unpaid seats are let go from the home page after a question, and a failure can be tried again', async () => {
+  clerk.state.signedIn = true;
+  let bookings = [booking];
+  mockApi((url) => ({ '/me': { id: 'u1', role: 'user' }, '/bookings': list(bookings) })[url.pathname] ?? list([]));
+  const post = vi.spyOn(api, 'post').mockRejectedValueOnce(httpError(500, 'X', 'Broken'));
+  open('/');
+  const section = await screen.findByRole('region', { name: 'Unfinished booking' });
+  await userEvent.click(within(section).getByRole('button', { name: 'Let the seats go' }));
+  const dialog = within(screen.getByRole('dialog', { name: 'Let the seats go?' }));
+  expect(post).not.toHaveBeenCalled();
+  await userEvent.click(dialog.getByRole('button', { name: 'Let them go' }));
+  expect(await dialog.findByRole('alert')).toHaveTextContent('Broken');
+  post.mockImplementation(async () => {
+    bookings = [];
+    return { data: { ...booking, status: 'cancelled' } };
+  });
+  await userEvent.click(dialog.getByRole('button', { name: 'Let them go' }));
+  expect(post).toHaveBeenLastCalledWith('/bookings/b1/cancel');
+  expect(await screen.findByText('Your seats are free for others again.')).toBeInTheDocument();
+  await vi.waitFor(() => expect(screen.queryByRole('region', { name: 'Unfinished booking' })).not.toBeInTheDocument());
+  expect(screen.getByRole('main')).toHaveFocus();
 });
