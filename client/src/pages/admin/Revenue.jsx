@@ -10,7 +10,7 @@ import { EmptyState } from '../../components/ui/StateMessage.jsx';
 import { describeChange } from '../../lib/compare.js';
 import { toCsv } from '../../lib/csv.js';
 import { saveFile } from '../../lib/download.js';
-import { formatPrice, formatReleaseDate, indianDate } from '../../lib/format.js';
+import { formatLanguage, formatPrice, formatReleaseDate, indianDate } from '../../lib/format.js';
 import { groupBy } from '../../lib/groupBy.js';
 import { quickDates } from '../../lib/quick-dates.js';
 import { useApi } from '../../lib/useApi.js';
@@ -125,7 +125,7 @@ export default function Revenue() {
       <QuickDates choices={quick} from={from} to={to} onChoose={(dates) => setParams(dates, { replace: true })} />
       <div className="mt-8">
         <Loaded request={report}>
-          {({ total, before, snacks, snackItems, seatTypes, leadTimes, customers, refunds, refundedAmount, days, formats, movies, cinemas }) => (
+          {({ total, before, snacks, snackItems, seatTypes, leadTimes, customers, refunds, refundedAmount, days, formats, languages, movies, cinemas }) => (
             <>
               {refunds > 0 && (
                 <p className="mb-4 text-haze">
@@ -155,6 +155,7 @@ export default function Revenue() {
                   <DownloadButton what="cinemas" column="Cinema" rows={cinemas} dates={dates} nameOf={(row) => `${row.name}, ${row.city}`} />
                   {cinemas.some(({ city }) => city !== cinemas[0].city) && <SalesTable title="By city" column="City" rows={citiesOf(cinemas)} total={total.revenue} nameOf={(row) => row.id} />}
                   {formats.length > 1 && <SalesTable title="By format" column="Format" rows={formats} total={total.revenue} nameOf={(row) => row.id} />}
+                  {languages.length > 1 && <SalesTable title="By language" column="Language" rows={languages} total={total.revenue} nameOf={(row) => formatLanguage(row.id)} />}
                   {seatTypes.length > 1 && (
                     <WorthTable
                       title="By seat type"

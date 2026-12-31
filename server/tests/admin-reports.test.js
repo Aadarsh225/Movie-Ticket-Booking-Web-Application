@@ -349,3 +349,16 @@ test('the seating report groups shows by screen, the fullest first', async () =>
     { id: screen.id, name: 'Screen 1', cinema: 'Regal', shows: 1, seats: 2, sold: 0 },
   ]);
 });
+
+test('the revenue report groups the money that was kept by language, the best first', async () => {
+  await db.update(shows).set({ language: 'en' }).where(eq(shows.id, night.id));
+  await db.update(shows).set({ language: 'or' }).where(eq(shows.id, paper.id));
+  await sale(night, 100, new Date(), { tickets: 2 });
+  await sale(night, 200, new Date());
+  await sale(paper, 400, new Date());
+  await sale(night, 800, new Date(), { payment: 'refunded', status: 'cancelled' });
+  await sale(night, 1600, inHours(-72));
+  const today = indianDate(new Date());
+  const { body } = await send('get', `/reports/revenue?from=${today}&to=${today}`).expect(200);
+  expect(body.languages).toEqual([{ id: 'or', revenue: 400, bookings: 1, tickets: 1 }, { id: 'en', revenue: 300, bookings: 2, tickets: 3 }]);
+});

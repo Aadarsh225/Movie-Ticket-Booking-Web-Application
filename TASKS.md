@@ -368,7 +368,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T339** How full each screen is, in the report of seats sold. *Check: only when a cinema has several screens, in the chosen order.*
 - [x] **T340** Only films the customer has not seen, on the watchlist. *Check: together with the other choices, and none left is explained.*
 - [x] **T341** The lowest price at each cinema, and the cheapest first. *Check: sold-out showtimes do not count, and a cinema without a price comes last.*
-- [ ] **T342** Revenue by language, for staff. *Check: the best first, without refunds, and only with several languages.*
+- [x] **T342** Revenue by language, for staff. *Check: the best first, without refunds, and only with several languages.*
 - [ ] **T343** Films showing today or tomorrow with one click, on the page of films. *Check: by the day in India, and the chosen day is marked.*
 - [ ] **T344** How many messages wait for an answer on each topic, for staff. *Check: also while the list is narrowed, and answered ones do not count.*
 - [ ] **T345** The watchlist by genre. *Check: only genres of saved films are offered, and it works with the other choices.*

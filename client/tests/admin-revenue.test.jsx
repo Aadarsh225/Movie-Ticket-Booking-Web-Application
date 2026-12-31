@@ -21,6 +21,7 @@ const report = {
   seatTypes: [],
   leadTimes: [],
   formats: [],
+  languages: [],
   customers: { all: 3, known: 1 },
   before: { revenue: 64000, bookings: 2, tickets: 3 },
   days: [{ date: '2026-03-10', ...sales }],
@@ -231,4 +232,17 @@ test('the cinemas of each city are added up when there are several cities', asyn
   open('/admin/revenue');
   await screen.findByRole('region', { name: 'By cinema' });
   expect(screen.queryByRole('region', { name: 'By city' })).not.toBeInTheDocument();
+});
+
+test('languages are compared by revenue when there are several', async () => {
+  let languages = [{ id: 'hi', revenue: 60000, bookings: 2, tickets: 3 }, { id: 'or', revenue: 20000, bookings: 1, tickets: 1 }];
+  mockAdminApi(() => ({ ...report, languages }));
+  open('/admin/revenue');
+  const table = within(await screen.findByRole('region', { name: 'By language' }));
+  expect(table.getAllByRole('row').slice(1).map((row) => row.textContent)).toEqual(['Hindi23₹60075%', 'Odia11₹20025%']);
+  cleanup();
+  languages = languages.slice(1);
+  open('/admin/revenue');
+  await screen.findByRole('region', { name: 'By day' });
+  expect(screen.queryByRole('region', { name: 'By language' })).not.toBeInTheDocument();
 });
