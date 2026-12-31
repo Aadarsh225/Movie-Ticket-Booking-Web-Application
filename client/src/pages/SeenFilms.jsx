@@ -157,7 +157,11 @@ export default function SeenFilms() {
           {data.total} {data.total === 1 ? 'film' : 'films'}, {formatRuntime(data.minutes)} in the cinema{year && ` in ${year}`}
         </p>
       )}
-      {data?.spent > 0 && !unrated && !q && <p className="text-haze">You paid {formatPrice(data.spent)} for tickets and snacks</p>}
+      {data?.spent > 0 && !unrated && !q && (
+        <p className="text-haze">
+          You paid {formatPrice(data.spent)} for tickets and snacks{data.saved > 0 && `, and promo codes saved you ${formatPrice(data.saved)}`}
+        </p>
+      )}
       <Habits data={habits} />
       {/* Stays while loading, so that the field keeps the focus. */}
       {(unrated || q || year || data?.total !== 0) && (

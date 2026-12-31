@@ -189,3 +189,9 @@ test('the own review comes with the reply of the cinema and its helpful votes', 
   expect(screen.getAllByText('Reply from the cinema')).toHaveLength(1);
   expect(screen.getAllByText(/found your review helpful/).map((line) => line.textContent)).toEqual(['2 people found your review helpful', '1 person found your review helpful']);
 });
+
+test('what promo codes saved is said beside what was paid', async () => {
+  mockFilms(() => ({ ...page([film]), minutes: 125, spent: 80050, saved: 20000 }));
+  open('/films-seen');
+  expect(await screen.findByText('You paid ₹800.50 for tickets and snacks, and promo codes saved you ₹200')).toBeInTheDocument();
+});

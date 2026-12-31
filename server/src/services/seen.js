@@ -23,7 +23,7 @@ export async function listSeenFilms(db, user, { page, show, sort, year, q }) {
     .as('visits');
   const lastSeen = max(shows.startsAt);
   const orders = { rating: [sql`${reviews.rating} desc nulls last`], visits: [desc(countDistinct(shows.id))] };
-  const [items, [{ total, minutes }], [{ spent }]] = await Promise.all([
+  const [items, [{ total, minutes }], [{ spent, saved }]] = await Promise.all([
     db
       .select({ id: movies.id, title: movies.title, posterUrl: movies.posterUrl, isActive: movies.isActive, visits: countDistinct(shows.id), lastSeen, myRating: reviews.rating, myReview: reviews.text, reply: reviews.reply, helpful })
       .from(bookings)
@@ -38,14 +38,14 @@ export async function listSeenFilms(db, user, { page, show, sort, year, q }) {
     db.select({ total: countDistinct(visits.movieId), minutes: sum(visits.runtime).mapWith(Number) }).from(visits),
     // Tickets and snacks after promo codes, with every booking for the same show.
     db
-      .select({ spent: sum(bookings.total).mapWith(Number) })
+      .select({ spent: sum(bookings.total).mapWith(Number), saved: sum(bookings.discount).mapWith(Number) })
       .from(bookings)
       .innerJoin(shows, eq(shows.id, bookings.showId))
       .innerJoin(movies, eq(movies.id, shows.movieId))
       .leftJoin(reviews, ownReview)
       .where(seen),
   ]);
-  return { items, page, pages: Math.ceil(total / PER_PAGE), total, minutes: minutes ?? 0, spent: spent ?? 0 };
+  return { items, page, pages: Math.ceil(total / PER_PAGE), total, minutes: minutes ?? 0, spent: spent ?? 0, saved: saved ?? 0 };
 }
 
 // The value that appears most, the first of them when there are several. Once is not a habit, so then there is none.

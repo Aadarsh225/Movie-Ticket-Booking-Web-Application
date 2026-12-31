@@ -1,6 +1,6 @@
 import request from 'supertest';
 import { afterAll, beforeEach, expect, test } from 'vitest';
-import { reviews, reviewVotes } from '../src/db/schema.js';
+import { promoCodes, reviews, reviewVotes } from '../src/db/schema.js';
 import { factories, inHours } from './factories.js';
 import { as, testApp } from './test-app.js';
 import { connectTestDb } from './test-db.js';
@@ -38,7 +38,7 @@ test('only paid shows that have begun count, and one show counts once', async ()
     { id: reel.id, title: 'Last Reel', posterUrl: null, isActive: false, visits: 1, lastSeen: other.startsAt.toISOString(), myRating: null, myReview: null, reply: null, helpful: 0 },
   ]);
   expect([total, minutes]).toEqual([2, 290]);
-  expect(await films('ravi')).toEqual({ items: [], page: 1, pages: 0, total: 0, minutes: 0, spent: 0 });
+  expect(await films('ravi')).toEqual({ items: [], page: 1, pages: 0, total: 0, minutes: 0, spent: 0, saved: 0 });
   await request(app).get('/api/me/films').expect(401);
 });
 
@@ -221,4 +221,18 @@ test('the reply and the helpful votes are those of the own review', async () => 
   const seen = async (customer) => (({ reply, helpful, visits }) => [reply, helpful, visits])((await films(customer)).items[0]);
   expect(await seen('asha')).toEqual(['Thank you', 2, 1]);
   expect(await seen('ravi')).toEqual([null, 1, 1]);
+});
+
+test('what promo codes saved counts only shows the customer has seen', async () => {
+  const asha = await make.user({ clerkId: 'asha' });
+  const screen = await make.screen(await make.cinema());
+  const film = await make.movie();
+  const [promo] = await db.insert(promoCodes).values({ code: 'SAVE20', percentOff: 20 }).returning();
+  const book = async (hours, discount, values) => make.booking(asha, await make.show(film, screen, inHours(hours)), { ...paid, promoCodeId: promo.id, discount, ...values });
+  await book(-10, 100);
+  await book(-20, 200);
+  await book(-30, 400, { status: 'cancelled' });
+  await book(5, 800);
+  expect((await films('asha')).saved).toBe(300);
+  expect((await films('asha', '?q=paper')).saved).toBe(0);
 });
