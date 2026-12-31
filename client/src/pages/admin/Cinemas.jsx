@@ -10,8 +10,10 @@ import Modal from '../../components/ui/Modal.jsx';
 import { EmptyState } from '../../components/ui/StateMessage.jsx';
 import { useToast } from '../../context/toast-context.js';
 import { api, fieldError } from '../../lib/api.js';
+import { toCsv } from '../../lib/csv.js';
+import { saveFile } from '../../lib/download.js';
 import { facilities } from '../../lib/facilities.js';
-import { formatShowDay } from '../../lib/format.js';
+import { formatLocalTime, formatShowDay, indianDate } from '../../lib/format.js';
 import { useApi } from '../../lib/useApi.js';
 import { useSubmit } from '../../lib/useSubmit.js';
 
@@ -55,6 +57,25 @@ function CinemaForm({ cinema, onSaved }) {
   );
 }
 
+const seatsIn = ({ screens }) => screens.reduce((sum, screen) => sum + screen.seatCount, 0);
+
+function download(cinemas) {
+  const header = ['Name', 'City', 'Address', 'Phone', 'Facilities', 'Screens', 'Seats', 'Showtimes until', 'State', 'Message for visitors'];
+  const rows = cinemas.map((cinema) => [
+    cinema.name,
+    cinema.city,
+    cinema.address,
+    cinema.phone ?? '',
+    cinema.facilities.map((name) => facilities[name]).join(', '),
+    cinema.screens.length,
+    seatsIn(cinema),
+    cinema.lastShowAt ? formatLocalTime(cinema.lastShowAt) : '',
+    cinema.isActive ? 'Open for booking' : 'Closed for booking',
+    cinema.notice ?? '',
+  ]);
+  saveFile(`cinemas-${indianDate(new Date())}.csv`, 'text/csv', toCsv([header, ...rows]));
+}
+
 const countOf = (number, word) => `${number} ${word}${number === 1 ? '' : 's'}`;
 
 // A closed one needs no showtimes.
@@ -71,7 +92,7 @@ function CinemaCard({ cinema, onEdit, onDelete }) {
           </p>
           {cinema.screens.length > 0 && (
             <p className="mt-1">
-              {countOf(cinema.screens.length, 'screen')}, {countOf(cinema.screens.reduce((sum, screen) => sum + screen.seatCount, 0), 'seat')}
+              {countOf(cinema.screens.length, 'screen')}, {countOf(seatsIn(cinema), 'seat')}
             </p>
           )}
           {cinema.lastShowAt ? <p className="mt-1">Showtimes planned until {formatShowDay(cinema.lastShowAt)}</p> : isUnplanned(cinema) && <p className="mt-1 text-marquee">No showtimes to come</p>}
@@ -119,6 +140,8 @@ export default function Cinemas() {
 
   const found = (items) => items.filter((cinema) => `${cinema.name}, ${cinema.address}, ${cinema.city}`.toLowerCase().includes(wanted) && (!onlyUnplanned || isUnplanned(cinema)));
 
+  const listed = found(cinemas.data?.items ?? []);
+
   function finish(message) {
     setEditing(null);
     notify(message);
@@ -126,7 +149,19 @@ export default function Cinemas() {
   }
 
   return (
-    <AdminPage title="Cinemas" actions={<Button onClick={() => setEditing({})}>Add cinema</Button>}>
+    <AdminPage
+      title="Cinemas"
+      actions={
+        <div className="flex flex-wrap gap-3">
+          {listed.length > 0 && (
+            <Button variant="secondary" onClick={() => download(listed)}>
+              Download as spreadsheet
+            </Button>
+          )}
+          <Button onClick={() => setEditing({})}>Add cinema</Button>
+        </div>
+      }
+    >
       <Loaded request={cinemas}>
         {({ items }) =>
           items.length === 0 ? (
@@ -141,10 +176,10 @@ export default function Cinemas() {
                 </div>
               )}
               <p role="status" className="text-haze">
-                {found(items).length === 0 && (onlyUnplanned && !wanted ? 'Every cinema that is open for booking has showtimes.' : 'No cinema matches.')}
+                {listed.length === 0 && (onlyUnplanned && !wanted ? 'Every cinema that is open for booking has showtimes.' : 'No cinema matches.')}
               </p>
               <ul className="space-y-4">
-                {found(items).map((cinema) => (
+                {listed.map((cinema) => (
                   <CinemaCard key={cinema.id} cinema={cinema} onEdit={() => setEditing(cinema)} onDelete={() => setDeleting(cinema)} />
                 ))}
               </ul>

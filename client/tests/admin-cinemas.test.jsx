@@ -2,10 +2,13 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import userEvent from '@testing-library/user-event';
 import { addRow, layoutOf, layoutProblem, newLayout, nextRowName, removeRow, setWidth, toggleColumn, toggleSeat } from '../src/components/admin/layout.js';
 import { api } from '../src/lib/api.js';
+import { saveFile } from '../src/lib/download.js';
+import { facilities } from '../src/lib/facilities.js';
 import { clerk } from './clerk-mock.jsx';
 import { httpError, mockAdminApi, open } from './helpers.jsx';
 
 vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
+vi.mock('../src/lib/download.js', () => ({ saveFile: vi.fn() }));
 beforeEach(() => {
   clerk.reset();
   clerk.state.signedIn = true;
@@ -218,4 +221,20 @@ test('open cinemas without showtimes are listed on their own, also with a search
   open('/admin/cinemas');
   await userEvent.click(await screen.findByLabelText('Only cinemas without showtimes to come'));
   expect(screen.getByText('Every cinema that is open for booking has showtimes.')).toBeInTheDocument();
+});
+test('the listed cinemas are downloaded as a spreadsheet', async () => {
+  const regal = { id: 'k1', name: 'Regal', city: 'Puri', address: '1 Main Road', phone: '+91 674 123', facilities: ['parking'], screens: [{ id: 'c1', name: 'One', seatCount: 120, isActive: true }, { id: 'c2', name: 'Two', seatCount: 80, isActive: true }], isActive: true, lastShowAt: '2027-01-03T19:00:00Z', notice: null };
+  mockAdminApi(() => ({ items: [regal, { ...regal, id: 'k2', name: 'Palace', phone: null, facilities: [], screens: [], isActive: false, lastShowAt: null, notice: 'Closed, sorry' }] }));
+  open('/admin/cinemas');
+  const button = await screen.findByRole('button', { name: 'Download as spreadsheet' });
+  await userEvent.click(button);
+  const [name, type, text] = saveFile.mock.lastCall;
+  expect([name, type]).toEqual([expect.stringMatching(/^cinemas-\d{4}-\d\d-\d\d\.csv$/), 'text/csv']);
+  expect(text.trimEnd().split('\r\n').slice(1)).toEqual([`Regal,Puri,1 Main Road,'+91 674 123,${facilities.parking},2,200,2027-01-04 00:30,Open for booking,`, 'Palace,Puri,1 Main Road,,,0,0,,Closed for booking,"Closed, sorry"']);
+  const field = screen.getByLabelText('Name, city or address');
+  await userEvent.type(field, 'palace');
+  await userEvent.click(button);
+  expect(saveFile.mock.lastCall[2]).not.toContain('Regal');
+  await userEvent.type(field, 'xyz');
+  expect(screen.queryByRole('button', { name: 'Download as spreadsheet' })).not.toBeInTheDocument();
 });
