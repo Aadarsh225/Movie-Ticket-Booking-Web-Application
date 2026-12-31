@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { api } from '../src/lib/api.js';
+import { deviceKeys } from '../src/lib/device.js';
 import { saveFile } from '../src/lib/download.js';
 import { clerk } from './clerk-mock.jsx';
 import { httpError, mockApi, open } from './helpers.jsx';
@@ -44,4 +45,22 @@ test('the data is downloaded as a file, and a failure is explained', async () =>
   await userEvent.click(button);
   expect(saveFile).toHaveBeenCalledWith('my-data.json', 'application/json', '{\n  "profile": {\n    "name": "Asha"\n  }\n}');
   expect(await screen.findByText('Your data was downloaded.')).toBeInTheDocument();
+});
+test('this device forgets every choice of this site after a question, and nothing of the sign-in service', async () => {
+  // Each file that remembers something names its key like this.
+  const sources = Object.values(import.meta.glob('../src/**/*.{js,jsx}', { query: '?raw', import: 'default', eager: true }));
+  const keys = sources.filter((source) => source.includes('localStorage.setItem(KEY')).map((source) => source.match(/^const KEY = '(.+)';$/m)[1]);
+  expect(keys.sort()).toEqual(deviceKeys);
+
+  for (const key of [...deviceKeys, '__clerk_x']) localStorage.setItem(key, 'x');
+  sessionStorage.setItem('draft u1 message', 'Hello');
+  mockApi(() => ({ id: 'u1', role: 'user' }));
+  open('/profile');
+  await userEvent.click(await screen.findByRole('button', { name: 'Forget my choices' }));
+  expect(localStorage).toHaveLength(deviceKeys.length + 1);
+  await userEvent.click(screen.getByRole('button', { name: 'Forget choices' }));
+  expect(await screen.findByText('This device has forgotten your choices.')).toBeInTheDocument();
+  expect(Object.keys(localStorage)).toEqual(['__clerk_x']);
+  expect(sessionStorage).toHaveLength(0);
+  localStorage.clear();
 });
