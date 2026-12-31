@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { formatLanguage, formatPrice, timeOfDay } from '../../lib/format.js';
+import { formatLanguage, formatPrice, timeOfDay, toTimeField } from '../../lib/format.js';
 import Button from '../ui/Button.jsx';
 import Select from '../ui/Select.jsx';
 
@@ -20,7 +20,17 @@ const seatOptions = [['', 'Any number'], ...Array.from({ length: MOST_SEATS - 1 
 
 const cheapest = (show) => Math.min(...Object.values(show.prices));
 
-// Narrows the showtimes to a time of day, language, subtitles, format, number of free seats and price. A field appears only when there is something to choose.
+const hours = [18, 20, 21, 22, 23, 24];
+const nameHour = (hour) => (hour === 24 ? 'midnight' : `${hour - 12} pm`);
+
+// The hour in India at which a show is over, counted from the day it belongs to: 25.5 is half past one at night.
+function endHour(show) {
+  const [hour, minute] = toTimeField(show.startsAt).slice(11).split(':').map(Number);
+  // As for the time of day, a show before 5 in the morning belongs to the night before.
+  return (hour < 5 ? hour + 24 : hour) + minute / 60 + (new Date(show.endsAt) - new Date(show.startsAt)) / 3_600_000;
+}
+
+// Narrows the showtimes to a time of day, language, subtitles, format, number of free seats, price and end. A field appears only when there is something to choose.
 // `children` renders those that are left.
 export default function ShowtimeFilters({ shows, children }) {
   const [chosen, setChosen] = useState({});
@@ -35,7 +45,11 @@ export default function ShowtimeFilters({ shows, children }) {
   // The highest price would leave everything, so it is not a choice.
   const limits = [...new Set(shows.map(cheapest))].sort((a, b) => a - b).slice(0, -1);
   const limit = limits.find((price) => String(price) === chosen.price);
-  const matching = shows.filter((show) => freeSeats(show) >= needed && (!limit || cheapest(show) <= limit) && choices.every(({ read, value }) => !value || read(show) === value));
+  const ends = shows.map(endHour);
+  // Only hours that leave some shows and not all of them.
+  const overBy = hours.filter((hour) => ends.some((end) => end <= hour) && ends.some((end) => end > hour));
+  const latest = overBy.find((hour) => String(hour) === chosen.end);
+  const matching = shows.filter((show) => freeSeats(show) >= needed && (!latest || endHour(show) <= latest) && (!limit || cheapest(show) <= limit) && choices.every(({ read, value }) => !value || read(show) === value));
 
   function clear() {
     setChosen({});
@@ -61,7 +75,16 @@ export default function ShowtimeFilters({ shows, children }) {
             className="mb-6 w-full max-w-xs sm:w-56"
           />
         )}
-        {(needed > 0 || limit || choices.some(({ value }) => value)) && (
+        {overBy.length > 0 && (
+          <Select
+            label="Over by"
+            value={latest ? chosen.end : ''}
+            onChange={(event) => setChosen({ ...chosen, end: event.target.value })}
+            options={[['', 'Any hour'], ...overBy.map((hour) => [String(hour), nameHour(hour)])]}
+            className="mb-6 w-full max-w-xs sm:w-56"
+          />
+        )}
+        {(needed > 0 || limit || latest || choices.some(({ value }) => value)) && (
           <Button variant="secondary" className="mb-6" onClick={clear}>
             Clear these choices
           </Button>

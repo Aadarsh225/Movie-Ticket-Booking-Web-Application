@@ -362,3 +362,28 @@ test('what others who saw the film also saw is offered, and left out without any
   expect(await screen.findByText('Nobody has reviewed this film yet.')).toBeInTheDocument();
   expect(screen.queryByRole('region', { name: 'People who saw this also saw' })).not.toBeInTheDocument();
 });
+
+test('showtimes are narrowed to those that are over by an hour in India, also around midnight', async () => {
+  const at = (id, start, end) => ({ ...show, id, startsAt: new Date(`${start}:00+05:30`).toISOString(), endsAt: new Date(`${end}:00+05:30`).toISOString() });
+  mockMovie(movie, [at('a', '2027-01-10T10:00', '2027-01-10T12:05'), at('b', '2027-01-10T18:55', '2027-01-10T21:00'), at('c', '2027-01-10T21:55', '2027-01-11T00:00'), at('d', '2027-01-10T22:30', '2027-01-11T00:35'), at('e', '2027-01-11T00:15', '2027-01-11T02:20')]);
+  open('/movies/m1');
+  const links = () => screen.getAllByRole('link', { name: /from ₹200/ }).map((link) => link.getAttribute('href').at(-1)).sort();
+  const field = await screen.findByLabelText('Over by');
+  expect([...field.options].map((option) => option.text)).toEqual(['Any hour', '6 pm', '8 pm', '9 pm', '10 pm', '11 pm', 'midnight']);
+  for (const [hour, expected] of [['8 pm', ['a']], ['9 pm', ['a', 'b']], ['midnight', ['a', 'b', 'c']]]) {
+    await userEvent.selectOptions(field, hour);
+    expect(links()).toEqual(expected);
+  }
+  // The show at a quarter past midnight is listed under the next day, and is over long after midnight.
+  const nextDay = { name: 'Mon, 11 Jan' };
+  expect(screen.queryByRole('button', nextDay)).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Clear these choices' }));
+  expect(links()).toEqual(['a', 'b', 'c', 'd']);
+  await userEvent.click(screen.getByRole('button', nextDay));
+  expect(links()).toEqual(['e']);
+  cleanup();
+  mockMovie(movie, [at('a', '2027-01-10T10:00', '2027-01-10T12:05'), at('b', '2027-01-11T10:00', '2027-01-11T12:05')]);
+  open('/movies/m1');
+  await screen.findByRole('heading', { level: 3 });
+  expect(screen.queryByLabelText('Over by')).not.toBeInTheDocument();
+});

@@ -344,7 +344,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T315** Turn off the emails about films on the watchlist. *Check: nobody who turned them off gets one, everybody else still does, and the email says how.*
 - [x] **T316** Rate a film right in the list of films you have seen. *Check: a review written in the meantime keeps its text, and a failure can be tried again.*
 - [x] **T317** Download the showtimes as a spreadsheet. *Check: the same filters as the list, every page of it, and only for administrators.*
-- [ ] **T318** Find showtimes that are over by a chosen hour. *Check: Indian time, also for shows that end or begin after midnight.*
+- [x] **T318** Find showtimes that are over by a chosen hour. *Check: Indian time, also for shows that end or begin after midnight.*
 - [ ] **T319** How many customers are new and how many had booked before, in the revenue report. *Check: each customer counts once, and only money that was kept.*
 - [ ] **T320** Read only the reviews with a text. *Check: together with a number of stars, with the right number of pages, and the average stays that of all reviews.*
 
