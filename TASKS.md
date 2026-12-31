@@ -325,7 +325,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T296** How many people saved a film, on its page. *Check: only from two people on, so that nobody sees only themselves.*
 - [x] **T297** Undo a check-in that was a mistake, for staff. *Check: the ticket works again, and the change is in the activity.*
 - [x] **T298** How many days an offer still lasts. *Check: days follow the calendar in India.*
-- [ ] **T299** Emptiest films and cinemas first in the report of seats sold. *Check: the download has the same order, and the dates are kept.*
+- [x] **T299** Emptiest films and cinemas first in the report of seats sold. *Check: the download has the same order, and the dates are kept.*
 - [ ] **T300** Films the customer has not seen yet. *Check: only for customers who are signed in, and only paid shows that have begun count as seen.*
 
 ## Phase 12: Testing and security

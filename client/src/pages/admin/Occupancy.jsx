@@ -5,6 +5,7 @@ import QuickDates from '../../components/admin/QuickDates.jsx';
 import Table from '../../components/admin/Table.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Input from '../../components/ui/Input.jsx';
+import Select from '../../components/ui/Select.jsx';
 import { EmptyState } from '../../components/ui/StateMessage.jsx';
 import { toCsv } from '../../lib/csv.js';
 import { saveFile } from '../../lib/download.js';
@@ -19,6 +20,14 @@ const percent = new Intl.NumberFormat('en-IN', { style: 'percent', maximumFracti
 
 const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const times = { morning: 'Morning, 5 am to noon', afternoon: 'Afternoon, noon to 5 pm', evening: 'Evening, 5 pm to 9 pm', night: 'Night, 9 pm to 5 am' };
+
+// The report comes with the fullest first.
+const sorts = [
+  ['', 'Fullest first'],
+  ['emptiest', 'Emptiest first'],
+  ['sold', 'Most seats sold first'],
+];
+const orders = { emptiest: (a, b) => share(a) - share(b), sold: (a, b) => b.sold - a.sold };
 
 function SeatingTable({ title, column, rows, nameOf }) {
   return (
@@ -69,15 +78,19 @@ export default function Occupancy() {
   const to = params.get('to') || indianDate(today + 7 * DAY);
   const quick = [['Next 7 days', indianDate(today), indianDate(today + 6 * DAY)], ...quickDates(indianDate(today))];
   const report = useApi(`/admin/reports/occupancy?${new URLSearchParams({ from, to })}`);
-  const change = (field) => (event) => setParams({ from, to, [field]: event.target.value }, { replace: true });
+  const sort = Object.hasOwn(orders, params.get('sort')) ? params.get('sort') : '';
+  const sorted = (rows) => (sort ? rows.toSorted(orders[sort]) : rows);
+  const choose = (choice) => setParams({ from, to, ...(sort && { sort }), ...choice }, { replace: true });
+  const change = (field) => (event) => choose({ [field]: event.target.value });
 
   return (
     <AdminPage title="Seats sold">
       <div className="flex flex-wrap gap-4">
         <Input label="Shows from" type="date" value={from} max={to} onChange={change('from')} />
         <Input label="Shows until" type="date" value={to} min={from} onChange={change('to')} />
+        <Select label="Films and cinemas" value={sort} onChange={change('sort')} options={sorts} />
       </div>
-      <QuickDates choices={quick} from={from} to={to} onChoose={(dates) => setParams(dates, { replace: true })} />
+      <QuickDates choices={quick} from={from} to={to} onChoose={choose} />
       <div className="mt-8">
         <Loaded request={report}>
           {({ total, weekdays: days, times: parts, movies, cinemas }) =>
@@ -91,10 +104,10 @@ export default function Occupancy() {
                 </p>
                 <SeatingTable title="By weekday" column="Weekday" rows={days} nameOf={(row) => weekdays[row.id - 1]} />
                 <SeatingTable title="By time of day" column="Time" rows={parts} nameOf={(row) => times[row.id]} />
-                <SeatingTable title="By movie" column="Movie" rows={movies} nameOf={(row) => row.name} />
-                <DownloadButton what="films" column="Movie" rows={movies} dates={`${from}-to-${to}`} nameOf={(row) => row.name} />
-                <SeatingTable title="By cinema" column="Cinema" rows={cinemas} nameOf={(row) => `${row.name}, ${row.city}`} />
-                <DownloadButton what="cinemas" column="Cinema" rows={cinemas} dates={`${from}-to-${to}`} nameOf={(row) => `${row.name}, ${row.city}`} />
+                <SeatingTable title="By movie" column="Movie" rows={sorted(movies)} nameOf={(row) => row.name} />
+                <DownloadButton what="films" column="Movie" rows={sorted(movies)} dates={`${from}-to-${to}`} nameOf={(row) => row.name} />
+                <SeatingTable title="By cinema" column="Cinema" rows={sorted(cinemas)} nameOf={(row) => `${row.name}, ${row.city}`} />
+                <DownloadButton what="cinemas" column="Cinema" rows={sorted(cinemas)} dates={`${from}-to-${to}`} nameOf={(row) => `${row.name}, ${row.city}`} />
               </>
             )
           }

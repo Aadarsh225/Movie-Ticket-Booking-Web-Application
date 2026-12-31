@@ -56,3 +56,20 @@ test('films and cinemas are downloaded with the numbers of the page', async () =
   fireEvent.click(screen.getByRole('button', { name: 'Download cinemas as spreadsheet' }));
   expect(saveFile).toHaveBeenLastCalledWith('seats-sold-cinemas-2027-01-01-to-2027-01-07.csv', 'text/csv', '\uFEFFCinema,Showtimes,Seats sold,Seats,Share sold (%)\r\n"Regal, Cuttack",12,189,1512,12.5\r\n');
 });
+
+test('films can be listed with the emptiest or best sold first, also in the download, and the dates stay', async () => {
+  const films = [['Full', 10, 9], ['Big', 100, 50], ['Empty', 10, 1]].map(([name, seats, sold]) => ({ id: name, name, shows: 1, seats, sold }));
+  mockAdminApi(() => ({ total: { shows: 3, seats: 120, sold: 60 }, weekdays: [], times: [], movies: films, cinemas: [] }));
+  const router = open('/admin/occupancy?from=2027-01-01&to=2027-01-07');
+  const names = async () => within(await screen.findByRole('region', { name: 'By movie' })).getAllByRole('row').slice(1).map((row) => row.cells[0].textContent);
+  expect(await names()).toEqual(['Full', 'Big', 'Empty']);
+  fireEvent.change(screen.getByLabelText('Films and cinemas'), { target: { value: 'sold' } });
+  expect(await names()).toEqual(['Big', 'Full', 'Empty']);
+  fireEvent.change(screen.getByLabelText('Films and cinemas'), { target: { value: 'emptiest' } });
+  expect(await names()).toEqual(['Empty', 'Big', 'Full']);
+  expect(router.state.location.search).toBe('?from=2027-01-01&to=2027-01-07&sort=emptiest');
+  fireEvent.click(screen.getByRole('button', { name: 'Download films as spreadsheet' }));
+  expect(saveFile.mock.lastCall[2]).toMatch(/Empty.*\r\nBig.*\r\nFull/);
+  fireEvent.click(screen.getByRole('button', { name: 'Next 7 days' }));
+  expect(router.state.location.search).toMatch(/sort=emptiest$/);
+});
