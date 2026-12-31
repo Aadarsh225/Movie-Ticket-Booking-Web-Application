@@ -53,8 +53,10 @@ export function formatDuration(milliseconds) {
 export const timeSince = (instant) => formatDuration(new Date() - new Date(instant));
 
 const localTime = new Intl.DateTimeFormat('sv-SE', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Kolkata' });
+// Such as 2027-01-10 18:30, which spreadsheets understand.
+export const formatLocalTime = (instant) => localTime.format(new Date(instant));
 // Between an instant and the value of a date and time field, which is always cinema time.
-export const toTimeField = (instant) => localTime.format(new Date(instant)).replace(' ', 'T');
+export const toTimeField = (instant) => formatLocalTime(instant).replace(' ', 'T');
 
 // Night ends at 5 in the morning. In cinema time, like every showtime.
 export function timeOfDay(instant) {

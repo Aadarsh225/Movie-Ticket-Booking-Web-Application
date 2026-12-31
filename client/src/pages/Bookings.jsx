@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import BookingsFile from '../components/bookings/BookingsFile.jsx';
 import CalendarButton from '../components/bookings/CalendarButton.jsx';
 import Countdown from '../components/bookings/Countdown.jsx';
 import { statuses } from '../components/bookings/status.js';
@@ -120,6 +121,7 @@ export default function Bookings() {
                 <CalendarButton />
               </div>
             )}
+            <BookingsFile />
           </>
         )}
       </div>
