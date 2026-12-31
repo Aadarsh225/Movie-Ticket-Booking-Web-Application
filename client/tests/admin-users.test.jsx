@@ -212,3 +212,14 @@ test('customers who joined this week are listed, and none is explained', async (
   expect(await screen.findByText('No customer joined in the last 7 days.')).toBeInTheDocument();
   expect(get.mock.calls.map(([url]) => url)).toContain('/admin/users?group=new&page=1');
 });
+test('the email address of a customer can be copied', async () => {
+  const user = userEvent.setup();
+  const writeText = vi.fn().mockResolvedValue();
+  Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+  mockAdminApi(() => ({ ...ravi, spent: 0, paidBookings: 0, bookings: { items: [], total: 0 }, messages: { items: [], total: 0 } }));
+  open('/admin/users/u2');
+  await user.click(await screen.findByRole('button', { name: 'Copy email' }));
+  expect(writeText).toHaveBeenCalledWith(ravi.email);
+  expect(await screen.findByText(`${ravi.email} was copied.`)).toBeInTheDocument();
+  delete navigator.clipboard;
+});

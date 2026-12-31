@@ -8,6 +8,7 @@ import Stars from '../../components/movies/Stars.jsx';
 import { seatName } from '../../components/seats/categories.js';
 import Button from '../../components/ui/Button.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
+import CopyButton from '../../components/ui/CopyButton.jsx';
 import Input from '../../components/ui/Input.jsx';
 import { useToast } from '../../context/toast-context.js';
 import { api } from '../../lib/api.js';
@@ -177,7 +178,10 @@ export default function Customer() {
       <Loaded request={request}>
         {(user) => (
           <>
-            <p className="break-words">{user.email}</p>
+            <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+              <p className="min-w-0 break-words">{user.email}</p>
+              <CopyButton text={user.email} label="Copy email" />
+            </div>
             <p className="text-haze">
               {user.role === 'admin' ? 'Administrator' : 'Customer'} since {formatReleaseDate(indianDate(user.createdAt))}
             </p>
