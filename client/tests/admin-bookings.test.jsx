@@ -270,3 +270,19 @@ test('bookings are narrowed to one cinema, also in the download', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Download as spreadsheet' }));
   expect(get.mock.calls.map(([url]) => url)).toEqual(expect.arrayContaining(['/admin/bookings?status=confirmed&cinemaId=k1&page=1', '/admin/bookings/export?status=confirmed&cinemaId=k1']));
 });
+
+test('the door list is downloaded with only the seats that are listed', async () => {
+  saveFile.mockClear();
+  const seats = [{ id: 's1', label: 'A1', wheelchair: true, customer: '=Asha', reference: 'PAID2345', checkedInAt: null }, { id: 's2', label: 'A2', wheelchair: false, customer: 'Ravi Das', reference: 'PAID6789', checkedInAt: '2027-01-10T13:00:00Z' }];
+  mockAdminApi(() => ({ show: { ...adminShow, startsAt: '2027-01-10T13:30:00Z' }, snacks: [], items: seats }));
+  open('/admin/shows/s1/door');
+  const button = await screen.findByRole('button', { name: 'Download as spreadsheet' });
+  await userEvent.click(button);
+  const header = '\uFEFFSeat,Customer,Reference,Checked in at\r\n';
+  expect(saveFile).toHaveBeenLastCalledWith('door-list-2027-01-10-1900.csv', 'text/csv', `${header}A1 (wheelchair space),'=Asha,PAID2345,\r\nA2,Ravi Das,PAID6789,2027-01-10 18:30\r\n`);
+  await userEvent.click(screen.getByLabelText('Only seats not checked in yet'));
+  await userEvent.click(button);
+  expect(saveFile.mock.lastCall[2]).not.toContain('Ravi');
+  await userEvent.type(screen.getByLabelText('Seat, name or reference'), 'nobody');
+  expect(button).not.toBeInTheDocument();
+});

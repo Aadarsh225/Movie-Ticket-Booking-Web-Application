@@ -9,13 +9,15 @@ import Button from '../../components/ui/Button.jsx';
 import Checkbox from '../../components/ui/Checkbox.jsx';
 import Input from '../../components/ui/Input.jsx';
 import { useToast } from '../../context/toast-context.js';
-import { formatShowDay, formatShowTime } from '../../lib/format.js';
+import { toCsv } from '../../lib/csv.js';
+import { saveFile } from '../../lib/download.js';
+import { formatLocalTime, formatShowDay, formatShowTime } from '../../lib/format.js';
 import { useApi } from '../../lib/useApi.js';
 
 // Several people check tickets in at the same time.
 const REFRESH_MS = 10_000;
 
-function Seats({ items: loaded }) {
+function Seats({ items: loaded, show }) {
   const notify = useToast();
   // Tickets checked in here, until the next answer includes them. Loading again would lose the search.
   const [here, setHere] = useState({});
@@ -32,6 +34,11 @@ function Seats({ items: loaded }) {
     setHere((latest) => ({ loaded, times: { ...(latest.loaded === loaded && latest.times), [id]: checkedInAt } }));
   }
 
+  function download() {
+    const rows = found.map((seat) => [seatName(seat), seat.customer, seat.reference, seat.checkedInAt ? formatLocalTime(seat.checkedInAt) : '']);
+    saveFile(`door-list-${formatLocalTime(show.startsAt).replace(' ', '-').replace(':', '')}.csv`, 'text/csv', toCsv([['Seat', 'Customer', 'Reference', 'Checked in at'], ...rows]));
+  }
+
   return (
     <>
       <p className="mb-2">
@@ -40,6 +47,11 @@ function Seats({ items: loaded }) {
       <div className="mb-4 space-y-3 print:hidden">
         <Input label="Seat, name or reference" type="search" value={text} onChange={(event) => setText(event.target.value)} autoComplete="off" className="max-w-sm" />
         <Checkbox label="Only seats not checked in yet" checked={onlyMissing} onChange={(event) => setOnlyMissing(event.target.checked)} />
+        {found.length > 0 && (
+          <Button variant="secondary" onClick={download}>
+            Download as spreadsheet
+          </Button>
+        )}
       </div>
       <p aria-live="polite" className="text-haze">
         {found.length === 0 && (onlyMissing && missing.length === 0 ? 'Everyone has arrived.' : 'No seat matches.')}
@@ -103,7 +115,7 @@ export default function DoorList() {
                 </ul>
               </section>
             )}
-            {items.length === 0 ? <p className="text-haze">No seats are sold yet.</p> : <Seats items={items} />}
+            {items.length === 0 ? <p className="text-haze">No seats are sold yet.</p> : <Seats items={items} show={show} />}
           </>
         )}
       </Loaded>
