@@ -330,3 +330,14 @@ test('films are narrowed to cinemas with a facility', async () => {
   await screen.findByRole('link', { name: 'Night Train' });
   expect(get.mock.calls.map(([url]) => url)).toContain('/movies?page=1&city=Puri&facility=wheelchair');
 });
+
+test('films are narrowed to those with a trailer, and cleared with the other filters', async () => {
+  const get = mockApi((url) => (url.pathname === '/movies/filters' ? filters : page([movie])));
+  const router = open('/movies?genre=Drama&page=2');
+  await userEvent.click(await screen.findByLabelText('Only films with a trailer'));
+  expect(router.state.location.search).toBe('?genre=Drama&trailer=true');
+  await screen.findByRole('link', { name: 'Night Train' });
+  expect(get.mock.calls.map(([url]) => url)).toContain('/movies?page=1&genre=Drama&trailer=true');
+  await userEvent.click(screen.getByRole('button', { name: 'Clear all filters' }));
+  expect(screen.getByLabelText('Only films with a trailer')).not.toBeChecked();
+});

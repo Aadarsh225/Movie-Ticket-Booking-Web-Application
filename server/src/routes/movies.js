@@ -22,6 +22,7 @@ const listQuery = z.strictObject({
   format: z.enum(showFormat.enumValues).optional(),
   facility: z.enum(facility.enumValues).optional(),
   section: z.enum(['featured', 'now-showing', 'best-sellers', 'last-chance', 'upcoming']).optional(),
+  trailer: z.enum(['true']).optional(),
   // Needs a customer who is signed in.
   unseen: z.enum(['true']).optional(),
   sort: z.enum(['popular', 'newest', 'soonest', 'title', 'rating', 'viewers', 'wanted', 'shortest']).default('popular'),

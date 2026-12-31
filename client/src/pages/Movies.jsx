@@ -59,7 +59,7 @@ const lengths = [
   ['long', 'Over 2 hours'],
 ];
 
-const filterNames = ['q', 'person', 'section', 'date', 'city', 'format', 'facility', 'genre', 'language', 'age', 'length', 'year', 'rated', 'unseen', 'sort'];
+const filterNames = ['q', 'person', 'section', 'date', 'city', 'format', 'facility', 'genre', 'language', 'age', 'length', 'year', 'rated', 'trailer', 'unseen', 'sort'];
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -175,6 +175,7 @@ export default function Movies() {
         <Select label="Length" options={lengths} {...field('length')} />
         {(choices?.years?.length > 1 || filters.year) && <Select label="Came out in" options={[['', 'Any year'], ...withCurrent((choices?.years ?? []).map(String), filters.year).map((year) => [year, year])]} {...field('year')} />}
         <Select label="Rating" options={ratings} {...field('rated')} />
+        <Checkbox label="Only films with a trailer" checked={filters.trailer === 'true'} onChange={(event) => change('trailer', event.target.checked ? 'true' : '')} />
         {status === 'ready' && <Checkbox label="Only films I have not seen" checked={filters.unseen === 'true'} onChange={(event) => change('unseen', event.target.checked ? 'true' : '')} />}
         <Select label="Sort by" options={sorts} {...field('sort')} value={filters.sort || 'popular'} />
         {filterNames.some((name) => name !== 'sort' && filters[name]) && (

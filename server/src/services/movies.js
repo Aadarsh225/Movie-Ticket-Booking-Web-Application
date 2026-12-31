@@ -1,4 +1,4 @@
-import { and, arrayContains, arrayOverlaps, asc, count, countDistinct, desc, eq, exists, gt, gte, ilike, inArray, isNull, lt, lte, max, min, ne, notExists, or, sql } from 'drizzle-orm';
+import { and, arrayContains, arrayOverlaps, asc, count, countDistinct, desc, eq, exists, gt, gte, ilike, inArray, isNotNull, isNull, lt, lte, max, min, ne, notExists, or, sql } from 'drizzle-orm';
 import { bookings, bookingSeats, cinemas, movies, reviews, screens, shows, watchlist } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import { indianDate, indianDayRange } from '../time.js';
@@ -83,7 +83,7 @@ export const seenBy = (db, user) =>
     .innerJoin(shows, eq(shows.id, bookings.showId))
     .where(and(eq(bookings.userId, user.id), eq(shows.movieId, movies.id), eq(bookings.status, 'confirmed'), lte(shows.startsAt, new Date())));
 
-export async function listMovies(db, { q, person, genre, language, age, length, year, rated, date, city, format, facility, section, unseen, sort, page, limit }, user) {
+export async function listMovies(db, { q, person, genre, language, age, length, year, rated, date, city, format, facility, section, trailer, unseen, sort, page, limit }, user) {
   // Only undefined conditions are skipped by and(); false would become part of the query.
   const conditions = [
     eq(movies.isActive, true),
@@ -97,6 +97,7 @@ export async function listMovies(db, { q, person, genre, language, age, length, 
     year && and(gte(movies.releaseDate, `${year}-01-01`), lte(movies.releaseDate, `${year}-12-31`)),
     // Films without a rating are left out.
     rated && gte(movies.rating, rated),
+    trailer && isNotNull(movies.trailerUrl),
     unseen && notExists(seenBy(db, user)),
     (date || city || format || facility) && hasUpcomingShow(db, date, city, format, facility),
     section === 'featured' && eq(movies.isFeatured, true),

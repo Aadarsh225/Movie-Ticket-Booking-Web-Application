@@ -285,3 +285,12 @@ test('films are narrowed to cinemas with a facility, together with the city', as
   expect(await titles('?facility=parking')).toEqual([]);
   await request(app).get('/api/movies?facility=pool').expect(400);
 });
+
+test('films are narrowed to those with a trailer', async () => {
+  await make.movie({ title: 'With', trailerUrl: 'https://www.youtube.com/watch?v=abc', genres: ['Drama'] });
+  await make.movie({ title: 'Also with', trailerUrl: 'https://www.youtube.com/watch?v=def', genres: ['Comedy'] });
+  await make.movie({ title: 'Without', genres: ['Drama'] });
+  expect(await titles('?trailer=true&sort=title')).toEqual(['Also with', 'With']);
+  expect(await titles('?trailer=true&genre=Drama')).toEqual(['With']);
+  await request(app).get('/api/movies?trailer=no').expect(400);
+});
