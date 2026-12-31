@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { formatRuntime } from '../../lib/format.js';
+import { formatRuntime, isNewRelease } from '../../lib/format.js';
 import Skeleton from '../ui/Skeleton.jsx';
 import Poster from './Poster.jsx';
 import Rating from './Rating.jsx';
@@ -17,6 +17,7 @@ export default function MovieCard({ movie }) {
         </Link>
       </h3>
       <p className="mt-1 flex flex-wrap gap-x-3 text-sm text-haze">
+        {isNewRelease(movie.releaseDate) && <strong className="text-marquee">New</strong>}
         <Rating value={movie.rating} />
         <span>{formatRuntime(movie.runtime)}</span>
         {movie.certificate && (

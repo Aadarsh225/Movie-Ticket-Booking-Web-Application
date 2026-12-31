@@ -23,6 +23,6 @@ export const forgetMovie = (id) => write(readRecent().filter((movie) => movie.id
 export const forgetAll = () => write([]);
 
 // Only what a card shows. The latest film comes first.
-export function rememberMovie({ id, title, genres, runtime, rating, certificate, posterUrl }) {
-  write([{ id, title, genres, runtime, rating, certificate, posterUrl }, ...readRecent().filter((movie) => movie.id !== id)].slice(0, MAX));
+export function rememberMovie({ id, title, genres, runtime, releaseDate, rating, certificate, posterUrl }) {
+  write([{ id, title, genres, runtime, releaseDate, rating, certificate, posterUrl }, ...readRecent().filter((movie) => movie.id !== id)].slice(0, MAX));
 }

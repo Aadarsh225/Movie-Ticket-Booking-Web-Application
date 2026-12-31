@@ -35,6 +35,13 @@ const daysFromNow = new Intl.RelativeTimeFormat('en-IN', { numeric: 'auto' });
 // "today", "tomorrow" or "in 5 days", by the calendar in India: a show after midnight is tomorrow, however soon it starts.
 export const daysAway = (instant) => daysFromNow.format((Date.parse(indianDate(instant)) - Date.parse(indianDate(new Date()))) / 86_400_000, 'day');
 
+const NEW_DAYS = 14;
+// A film is new for two weeks after its release, by the calendar in India.
+export function isNewRelease(date) {
+  const now = new Date();
+  return date <= indianDate(now) && date > indianDate(now.getTime() - NEW_DAYS * 86_400_000);
+}
+
 // "less than an hour", "5 hours" or "3 days", rounded down.
 export function formatDuration(milliseconds) {
   const hours = Math.floor(milliseconds / 3_600_000);

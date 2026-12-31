@@ -225,3 +225,15 @@ test('a single film needs no choice', async () => {
   expect(await screen.findByText('1 movie')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Choose a film for me' })).not.toBeInTheDocument();
 });
+
+test('films are marked as new for 14 days, by the calendar in India', async () => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-01-14T19:00:00Z') });
+  try {
+    mockList(() => list([['a', '2027-01-16'], ['b', '2027-01-15'], ['c', '2027-01-02'], ['d', '2027-01-01'], ['e', undefined]].map(([id, releaseDate]) => ({ ...movie, id, title: id, releaseDate }))));
+    open('/movies');
+    await screen.findByRole('link', { name: 'a' });
+    expect(screen.getAllByText('New').map((mark) => mark.closest('article').querySelector('a').textContent)).toEqual(['b', 'c']);
+  } finally {
+    vi.useRealTimers();
+  }
+});
