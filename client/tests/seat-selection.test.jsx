@@ -309,3 +309,22 @@ test('the chosen seats are shared with a link that opens the same seats', async 
   await screen.findByRole('button', { name: /^A1/ });
   expect(screen.getAllByRole('button', { pressed: true }).map((button) => button.textContent)).toEqual(['A1', 'A3']);
 });
+test('the chosen seats stay when the page is loaded again, except those taken meanwhile', async () => {
+  mockShow([seat('A1'), seat('A2'), seat('A3')]);
+  let router = open('/shows/s1');
+  await userEvent.click(await screen.findByRole('button', { name: /^A2/ }));
+  await userEvent.click(screen.getByRole('button', { name: /^A3/ }));
+  const inAddress = () => new URLSearchParams(router.state.location.search).get('seats');
+  expect(inAddress()).toBe('A2,A3');
+  const address = `/shows/s1${router.state.location.search}`;
+  // The way back still leads to the page before this one.
+  expect(router.state.historyAction).toBe('REPLACE');
+  cleanup();
+  mockShow([seat('A1'), seat('A2'), seat('A3', { available: false })]);
+  router = open(address);
+  expect(await screen.findByRole('button', { name: /^A2/, pressed: true })).toBeInTheDocument();
+  expect(screen.getAllByRole('button', { pressed: true })).toHaveLength(1);
+  expect(inAddress()).toBe('A2');
+  await userEvent.click(screen.getByRole('button', { name: /^A2/ }));
+  expect(router.state.location.search).toBe('');
+});

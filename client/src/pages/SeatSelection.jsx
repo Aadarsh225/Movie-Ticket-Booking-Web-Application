@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { CANCEL_UNTIL_MS } from '../components/bookings/status.js';
 import ShareButton from '../components/movies/ShareButton.jsx';
@@ -34,11 +34,18 @@ function SeatSelectionForShow({ showId, path }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { status } = useUser();
-  const [params] = useSearchParams();
-  // Seats chosen before signing in come back in the address.
+  const [params, setParams] = useSearchParams();
+  // Seats chosen before signing in, or before the page was loaded again, come back in the address.
   const [toRestore, setToRestore] = useState(() => params.get('seats')?.split(',') ?? []);
   const [selectedIds, setSelectedIds] = useState([]);
   const [saving, setSaving] = useState(false);
+  // Null until the seats of the address are chosen, so that they are not lost before.
+  const chosen = seats.data && toRestore.length === 0 ? seats.data.items.filter((seat) => selectedIds.includes(seat.id)).map(seatLabel).join(',') : null;
+
+  useEffect(() => {
+    if (chosen === null || chosen === (params.get('seats') ?? '')) return;
+    setParams(chosen ? { seats: chosen } : {}, { replace: true, preventScrollReset: true });
+  }, [chosen, params, setParams]);
 
   function receiveSeats({ items }) {
     if (toRestore.length > 0) {
