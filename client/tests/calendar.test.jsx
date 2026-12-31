@@ -80,3 +80,21 @@ test('the day a film comes out is added as a whole day, until it is out', async 
   await screen.findByRole('heading', { level: 1 });
   expect(screen.queryByRole('button', { name: 'Add release day to calendar' })).not.toBeInTheDocument();
 });
+test('a ticket for a coming show leads to a filled-in entry in Google Calendar, without the reference', async () => {
+  clerk.reset();
+  clerk.state.signedIn = true;
+  let current = { ...confirmed, movieTitle: 'Tom & Jerry' };
+  mockApi((url) => (url.pathname === '/me' ? { id: 'u1', role: 'user' } : current));
+  open('/bookings/b1');
+  const { href } = await screen.findByRole('link', { name: 'Add to Google Calendar (opens in a new tab)' });
+  const { origin, searchParams } = new URL(href);
+  expect(origin).toBe('https://calendar.google.com');
+  expect(Object.fromEntries(searchParams)).toMatchObject({ action: 'TEMPLATE', text: 'Tom & Jerry', dates: '20990110T130000Z/20990110T150500Z', location: `${booking.cinemaName}, ${booking.cinemaAddress}` });
+  expect(searchParams.get('details')).toContain('http://localhost:3000/bookings/b1');
+  expect(href).not.toContain('ABCD2345');
+  cleanup();
+  current = { ...confirmed, startsAt: '2020-01-10T13:00:00.000Z' };
+  open('/bookings/b1');
+  await screen.findByRole('button', { name: 'Print ticket' });
+  expect(screen.queryByRole('link', { name: /Google Calendar/ })).not.toBeInTheDocument();
+});

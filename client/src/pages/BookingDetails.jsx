@@ -21,7 +21,7 @@ import Skeleton from '../components/ui/Skeleton.jsx';
 import { EmptyState, ErrorState } from '../components/ui/StateMessage.jsx';
 import { useToast } from '../context/toast-context.js';
 import { api, describeError } from '../lib/api.js';
-import { calendarFile } from '../lib/calendar.js';
+import { calendarFile, googleCalendarUrl } from '../lib/calendar.js';
 import { saveFile } from '../lib/download.js';
 import { formatPrice, formatShowDay, formatShowTime } from '../lib/format.js';
 import { describeVersion } from '../lib/formats.js';
@@ -264,6 +264,11 @@ export default function BookingDetails() {
           <Button variant="secondary" onClick={() => saveFile(`booking-${booking.reference}.ics`, 'text/calendar', calendarFile([booking]))}>
             Add to calendar
           </Button>
+        )}
+        {booking.status === 'confirmed' && new Date(booking.startsAt) > new Date() && (
+          <a href={googleCalendarUrl(booking)} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-semibold text-marquee underline underline-offset-4">
+            Add to Google Calendar (opens in a new tab)
+          </a>
         )}
         {booking.status === 'confirmed' && new Date(booking.startsAt) > new Date() && <EmailTicket booking={booking} />}
         {booking.status === 'confirmed' && new Date(booking.startsAt) > new Date() && <ShareButton label="Tell friends" title={booking.movieTitle} text={describePlan(booking)} url={`${window.location.origin}${showPath}`} />}

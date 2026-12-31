@@ -55,3 +55,12 @@ export const releaseFile = ({ id, title, releaseDate }) =>
       'END:VEVENT',
     ],
   ]);
+// Opens a filled-in entry in Google Calendar. Without the booking reference, which the link in it leads to.
+export const googleCalendarUrl = (booking) =>
+  `https://calendar.google.com/calendar/render?${new URLSearchParams({
+    action: 'TEMPLATE',
+    text: booking.movieTitle,
+    dates: `${stamp(booking.startsAt)}/${stamp(booking.endsAt)}`,
+    location: `${booking.cinemaName}, ${booking.cinemaAddress}`,
+    details: `${booking.screenName}\nSeats: ${booking.seats.map(seatName).join(', ')}\n${window.location.origin}/bookings/${booking.id}`,
+  })}`;
