@@ -19,7 +19,7 @@ import { useSubmit } from '../../lib/useSubmit.js';
 
 function AnswerForm({ message, onSaved }) {
   const { busy, error, submit } = useSubmit();
-  const [text, setText] = useState('');
+  const [text, setText] = useState(message.answer ?? '');
   // An extra: without common questions staff simply write.
   const common = useApi('/questions').data?.items ?? [];
 
@@ -31,16 +31,16 @@ function AnswerForm({ message, onSaved }) {
 
   async function save(event) {
     event.preventDefault();
-    if (await submit(() => api.put(`/admin/messages/${message.id}/answer`, { text }))) onSaved();
+    if (await submit(() => (message.answer ? api.patch : api.put)(`/admin/messages/${message.id}/answer`, { text }))) onSaved();
   }
 
   return (
     <form onSubmit={save} className="space-y-4">
       <p className="max-h-48 overflow-y-auto break-words whitespace-pre-line text-haze">{message.text}</p>
       {common.length > 0 && <Select label="Insert the answer to a common question" value="" onChange={(event) => insert(event.target.value)} options={[['', 'Choose a question'], ...common.map(({ id, question }) => [id, question])]} />}
-      <Input label="Answer" name="text" multiline rows={6} value={text} onChange={(event) => setText(event.target.value)} required maxLength={2000} hint="The customer gets it by email. It cannot be changed afterwards." error={fieldError(error, 'text') ?? error?.message} />
+      <Input label="Answer" name="text" multiline rows={6} value={text} onChange={(event) => setText(event.target.value)} required maxLength={2000} hint={message.answer ? 'The customer sees the new text on the site. No new email is sent.' : 'The customer gets it by email.'} error={fieldError(error, 'text') ?? error?.message} />
       <Button type="submit" loading={busy}>
-        Send answer
+        {message.answer ? 'Save correction' : 'Send answer'}
       </Button>
     </form>
   );
@@ -56,7 +56,7 @@ export default function Messages() {
 
   function finish() {
     setChosen(null);
-    notify('The answer was sent.');
+    notify(chosen.answer ? 'The answer was corrected.' : 'The answer was sent.');
     // The last one that was waiting on a page leaves that page empty.
     if (values.state && messages.data.items.length === 1 && page > 1) goTo(page - 1);
     else messages.reload();
@@ -88,7 +88,12 @@ export default function Messages() {
                     <p className="mt-2 font-semibold">{topics[message.topic]}</p>
                     <p className="mt-1 break-words whitespace-pre-line">{message.text}</p>
                     {message.answer ? (
-                      <p className="mt-4 border-l-4 border-marquee pl-4 break-words whitespace-pre-line">{message.answer}</p>
+                      <>
+                        <p className="mt-4 border-l-4 border-marquee pl-4 break-words whitespace-pre-line">{message.answer}</p>
+                        <Button variant="quiet" className="mt-2" aria-label={`Correct the answer to ${message.user.name}: ${message.text.slice(0, 60)}`} onClick={() => setChosen(message)}>
+                          Correct answer
+                        </Button>
+                      </>
                     ) : (
                       <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
                         <Button aria-label={`Answer ${message.user.name}`} onClick={() => setChosen(message)}>
@@ -105,7 +110,7 @@ export default function Messages() {
           )
         }
       </Loaded>
-      <Modal open={Boolean(chosen)} title={`Answer ${chosen?.user.name}`} onClose={() => setChosen(null)}>
+      <Modal open={Boolean(chosen)} title={chosen?.answer ? `Correct the answer to ${chosen.user.name}` : `Answer ${chosen?.user.name}`} onClose={() => setChosen(null)}>
         {chosen && <AnswerForm message={chosen} onSaved={finish} />}
       </Modal>
     </AdminPage>

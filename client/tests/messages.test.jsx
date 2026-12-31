@@ -174,3 +174,23 @@ test('a message that was not sent is still there later, only for the same bookin
   expect(api.post).toHaveBeenCalledWith('/messages', { topic: 'other', text: 'Is there parking?' });
   expect(await field('/help')).toHaveValue('');
 });
+test('staff correct an answer that was sent', async () => {
+  const item = { ...message, answer: 'Yes, behind the cinma.', answeredAt: '2027-01-11T20:00:00Z', user: { name: 'Asha Rao', email: 'asha@example.com' } };
+  mockAdminApi(() => ({ ...page([item]), waiting: 0 }));
+  const put = vi.spyOn(api, 'put');
+  const patch = vi.spyOn(api, 'patch').mockRejectedValueOnce(httpError(500, 'X', 'Broken')).mockImplementation(async (path, { text }) => ({ data: { ...item, answer: (item.answer = text) } }));
+  open('/admin/messages');
+  await userEvent.click(await screen.findByRole('button', { name: /^Correct the answer to Asha Rao/ }));
+  const dialog = within(screen.getByRole('dialog', { name: 'Correct the answer to Asha Rao' }));
+  const field = dialog.getByLabelText('Answer');
+  expect(field).toHaveValue('Yes, behind the cinma.');
+  await userEvent.clear(field);
+  await userEvent.type(field, 'Yes, behind the cinema.');
+  await userEvent.click(dialog.getByRole('button', { name: 'Save correction' }));
+  expect(await dialog.findByText('Broken')).toBeInTheDocument();
+  await userEvent.click(dialog.getByRole('button', { name: 'Save correction' }));
+  expect(patch).toHaveBeenLastCalledWith('/admin/messages/q1/answer', { text: 'Yes, behind the cinema.' });
+  expect(await screen.findByText('The answer was corrected.')).toBeInTheDocument();
+  expect(await screen.findByText('Yes, behind the cinema.')).toBeInTheDocument();
+  expect(put).not.toHaveBeenCalled();
+});

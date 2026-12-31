@@ -1,4 +1,4 @@
-import { and, asc, avg, count, desc, eq, gt, ilike, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, avg, count, desc, eq, gt, ilike, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import { messages, users } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import { containsPattern } from './search.js';
@@ -79,5 +79,16 @@ export async function answerMessage(db, id, answer) {
     .returning(view);
   if (message) return message;
   if (await db.$count(messages, eq(messages.id, id))) throw new HttpError(409, 'ALREADY_ANSWERED', 'Someone has already answered this message.');
+  throw new HttpError(404, 'MESSAGE_NOT_FOUND', 'This message does not exist.');
+}
+// The customer reads the new text on the site. The time of the answer stays, because it says how long they waited.
+export async function correctAnswer(db, id, answer) {
+  const [message] = await db
+    .update(messages)
+    .set({ answer })
+    .where(and(eq(messages.id, id), isNotNull(messages.answeredAt)))
+    .returning(view);
+  if (message) return message;
+  if (await db.$count(messages, eq(messages.id, id))) throw new HttpError(409, 'NOT_ANSWERED', 'This message has no answer yet.');
   throw new HttpError(404, 'MESSAGE_NOT_FOUND', 'This message does not exist.');
 }

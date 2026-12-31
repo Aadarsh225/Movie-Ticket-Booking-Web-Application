@@ -166,3 +166,18 @@ test('staff download the messages of a topic, search or state', async () => {
   await admin('get', '/messages/export?page=2').expect(400);
   await request(app).get('/api/admin/messages/export').set(as('meera')).expect(403);
 });
+test('staff correct an answer without a second email, and only once there is one', async () => {
+  const { body: message } = await write('Is there parking?').expect(201);
+  const correct = (text, id = message.id) => admin('patch', `/messages/${id}/answer`, { text });
+  expect((await correct('Yes').expect(409)).body.error.code).toBe('NOT_ANSWERED');
+  await admin('put', `/messages/${message.id}/answer`, { text: 'Yes, behind the cinma.' }).expect(200);
+  await vi.waitFor(async () => expect((await db.select().from(messages))[0].answerSentAt).not.toBeNull());
+  const [{ answeredAt }] = await own('asha');
+  await correct('Yes, behind the cinema.').expect(200);
+  expect(await own('asha')).toMatchObject([{ answer: 'Yes, behind the cinema.', answeredAt }]);
+  expect(mailer.send).toHaveBeenCalledOnce();
+  expect((await admin('get', '/activity')).body.items[0].action).toBe('Corrected an answer to a message');
+  await correct('  ').expect(400);
+  await correct('Hi', '00000000-0000-4000-8000-000000000000').expect(404);
+  await request(app).patch(`/api/admin/messages/${message.id}/answer`).set(as('asha')).send({ text: 'Hi' }).expect(403);
+});

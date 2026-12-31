@@ -39,6 +39,7 @@ export const actions = {
   'PUT /users/:id/blocked': (answer) => (answer.blockedAt ? 'Blocked a customer' : 'Unblocked a customer'),
   'PUT /users/:id/note': (answer) => (answer.staffNote ? 'Changed the note about a customer' : 'Removed the note about a customer'),
   'PUT /messages/:id/answer': 'Answered a message',
+  'PATCH /messages/:id/answer': 'Corrected an answer to a message',
   'POST /questions': 'Added a common question',
   'PUT /questions/order': 'Changed the order of the common questions',
   'PATCH /questions/:id': 'Changed a common question',
