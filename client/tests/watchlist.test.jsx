@@ -204,3 +204,29 @@ test('all films that were seen are removed at once, after a question', async () 
   expect(router.state.location.search).toBe('?page=1');
   expect(screen.queryByRole('button', { name: 'Remove all films I have seen' })).not.toBeInTheDocument();
 });
+test('a film removed by mistake is put back, also after a failed try', async () => {
+  clerk.state.signedIn = true;
+  let items = [movie];
+  mockApi((url) => (url.pathname === '/me' ? { id: 'u1', role: 'user' } : page(items)));
+  vi.spyOn(api, 'delete').mockImplementation(async () => {
+    items = [];
+    return { data: { saved: false } };
+  });
+  const put = vi.spyOn(api, 'put').mockRejectedValueOnce(httpError(500, 'X', 'Broken'));
+  open('/watchlist');
+  await userEvent.click(await screen.findByRole('button', { name: 'Remove Night Train' }));
+  const back = await screen.findByRole('button', { name: 'Put Night Train back' });
+  await screen.findByText('Nothing saved yet');
+  await userEvent.click(back);
+  expect(await screen.findByText('Broken')).toBeInTheDocument();
+  put.mockImplementation(async () => {
+    items = [movie];
+    return { data: { saved: true } };
+  });
+  await userEvent.click(back);
+  expect(put).toHaveBeenLastCalledWith('/watchlist/m1');
+  expect(await screen.findByRole('link', { name: 'Night Train' })).toBeInTheDocument();
+  expect(screen.getByText('Night Train is back on your watchlist.')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Put Night Train back' })).not.toBeInTheDocument();
+  expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
+});

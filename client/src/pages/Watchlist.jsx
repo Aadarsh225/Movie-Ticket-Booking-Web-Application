@@ -54,6 +54,27 @@ function SavedMovie({ movie, onRemoved }) {
   );
 }
 
+function PutBack({ movie, onDone }) {
+  const { busy, error, submit } = useSubmit();
+
+  async function save() {
+    if (await submit(() => api.put(`/watchlist/${movie.id}`))) onDone();
+  }
+
+  return (
+    <div className="mt-5">
+      <Button variant="secondary" loading={busy} onClick={save}>
+        Put {movie.title} back
+      </Button>
+      {error && (
+        <p role="alert" className="mt-2 text-blush">
+          {error.message}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export default function Watchlist() {
   const { values, page, query, change, goTo } = useListParams(['bookable', 'unseen', 'genre', 'sort', 'q']);
   const { data, error, loading, reload } = useApi(`/watchlist?${query}`);
@@ -63,6 +84,8 @@ export default function Watchlist() {
   const heading = useRef(null);
   const notify = useToast();
   const [asking, setAsking] = useState(false);
+  // The film that was removed last.
+  const [removed, setRemoved] = useState(null);
   const [timesCleared, setTimesCleared] = useState(0);
 
   // The button may be gone, so the focus needs another place, once the dialog is closed.
@@ -70,15 +93,24 @@ export default function Watchlist() {
     if (timesCleared) heading.current.focus();
   }, [timesCleared]);
 
-  function finishClearing({ removed }) {
-    notify(removed === 1 ? '1 film was removed from your watchlist.' : `${removed} films were removed from your watchlist.`);
+  function finishClearing({ removed: count }) {
+    notify(count === 1 ? '1 film was removed from your watchlist.' : `${count} films were removed from your watchlist.`);
+    setRemoved(null);
     setTimesCleared(timesCleared + 1);
     if (page > 1) goTo(1);
     else reload();
   }
 
-  function finish({ title }) {
-    notify(`${title} was removed from your watchlist.`);
+  function finishPuttingBack() {
+    notify(`${removed.title} is back on your watchlist.`);
+    setRemoved(null);
+    heading.current.focus();
+    reload();
+  }
+
+  function finish(movie) {
+    notify(`${movie.title} was removed from your watchlist.`);
+    setRemoved(movie);
     // The button is gone, so the focus needs another place.
     heading.current.focus();
     // The last one on a page leaves that page empty.
@@ -93,6 +125,7 @@ export default function Watchlist() {
         Watchlist
       </h1>
       <p className="mt-3 max-w-prose text-haze">Save a film before its showtimes are out, and you get an email when booking opens, unless you turned that off in your profile.</p>
+      {removed && <PutBack key={removed.id} movie={removed} onDone={finishPuttingBack} />}
       <div className="mt-5 flex flex-wrap items-end gap-x-8 gap-y-3">
         <SearchForm className="" label="Title" value={values.q} onSearch={(q) => change({ q })} />
         {(genres.length > 1 || values.genre) && <Select label="Genre" value={values.genre} onChange={(event) => change({ genre: event.target.value })} options={[['', 'Any genre'], ...genres.map((genre) => [genre, genre])]} />}
