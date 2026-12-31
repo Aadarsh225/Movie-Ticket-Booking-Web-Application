@@ -5,5 +5,8 @@ function cell(value) {
   return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
 
+// Plain rupees, which spreadsheets can add up.
+export const rupees = (paise) => (paise / 100).toFixed(2);
+
 // The first character tells Excel that the text is Unicode.
 export const toCsv = (rows) => `\uFEFF${rows.map((row) => `${row.map(cell).join(',')}\r\n`).join('')}`;

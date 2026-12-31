@@ -11,7 +11,7 @@ import Modal from '../../components/ui/Modal.jsx';
 import Select from '../../components/ui/Select.jsx';
 import { useToast } from '../../context/toast-context.js';
 import { api, fieldError } from '../../lib/api.js';
-import { toCsv } from '../../lib/csv.js';
+import { rupees, toCsv } from '../../lib/csv.js';
 import { saveFile } from '../../lib/download.js';
 import { formatPrice, formatReleaseDate, indianDate } from '../../lib/format.js';
 import { useApi } from '../../lib/useApi.js';
@@ -97,8 +97,6 @@ function stateOf({ isActive, firstDay, lastDay, maxUses, uses }) {
 }
 
 const usesOf = ({ uses, maxUses }) => (maxUses ? `${uses} of ${maxUses}` : uses);
-
-const rupees = (paise) => (paise / 100).toFixed(2);
 
 function download(promos) {
   const header = ['Code', 'Percent off', 'Minimum price (INR)', 'First booking only', 'First day', 'Last day', 'Paid bookings', 'Most bookings', 'Brought in (INR)', 'Discounts (INR)', 'State', 'Shown as an offer'];

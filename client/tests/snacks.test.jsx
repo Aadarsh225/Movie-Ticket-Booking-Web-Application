@@ -1,10 +1,12 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { api } from '../src/lib/api.js';
+import { saveFile } from '../src/lib/download.js';
 import { clerk } from './clerk-mock.jsx';
 import { booking, httpError, mockAdminApi, mockApi, open, page } from './helpers.jsx';
 
 vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
+vi.mock('../src/lib/download.js', () => ({ saveFile: vi.fn() }));
 beforeEach(() => {
   clerk.reset();
   localStorage.clear();
@@ -196,4 +198,19 @@ test('the wish for only vegetarian snacks is remembered, but never empties the m
   open('/bookings/b1');
   await userEvent.click(await screen.findByLabelText('Only vegetarian snacks'));
   expect(localStorage.getItem('only-vegetarian')).toBe('false');
+});
+test('the snacks are downloaded with their sales, in the order shown', async () => {
+  let items = [{ ...popcorn, isActive: true, vegetarian: true, allergens: 'Milk, nuts' }, { ...popcorn, id: 'n2', name: 'Cola', sold: 7, income: 63050, isActive: false }];
+  mockAdminApi(() => ({ items }));
+  open('/admin/snacks');
+  await userEvent.selectOptions(await screen.findByLabelText('Sort by'), 'Most sold first');
+  await userEvent.click(await screen.findByRole('button', { name: 'Download as spreadsheet' }));
+  const [name, type, text] = saveFile.mock.lastCall;
+  expect([name, type]).toEqual([expect.stringMatching(/^snacks-\d{4}-\d\d-\d\d\.csv$/), 'text/csv']);
+  expect(text.split('\r\n').slice(1)).toEqual(['Cola,150.00,Not stated,,No,7,630.50', 'Popcorn,150.00,Vegetarian,"Milk, nuts",Yes,3,420.00', '']);
+  cleanup();
+  items = [];
+  open('/admin/snacks');
+  await screen.findByText(/There are no snacks yet/);
+  expect(screen.queryByRole('button', { name: 'Download as spreadsheet' })).not.toBeInTheDocument();
 });

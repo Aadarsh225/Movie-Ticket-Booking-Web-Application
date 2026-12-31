@@ -11,7 +11,9 @@ import Modal from '../../components/ui/Modal.jsx';
 import Select from '../../components/ui/Select.jsx';
 import { useToast } from '../../context/toast-context.js';
 import { api, fieldError } from '../../lib/api.js';
-import { formatPrice } from '../../lib/format.js';
+import { rupees, toCsv } from '../../lib/csv.js';
+import { saveFile } from '../../lib/download.js';
+import { formatPrice, indianDate } from '../../lib/format.js';
 import { useApi } from '../../lib/useApi.js';
 import { useSubmit } from '../../lib/useSubmit.js';
 
@@ -28,6 +30,12 @@ const sorts = [
   ['sold', 'Most sold first'],
   ['income', 'Highest income first'],
 ];
+
+function download(snacks) {
+  const header = ['Name', 'Price (INR)', 'Food mark', 'Allergens', 'On the menu', 'Sold', 'Income (INR)'];
+  const rows = snacks.map((snack) => [snack.name, rupees(snack.price), diets.find(([value]) => value === String(snack.vegetarian ?? null))[1], snack.allergens ?? '', snack.isActive ? 'Yes' : 'No', snack.sold, rupees(snack.income)]);
+  saveFile(`snacks-${indianDate(new Date())}.csv`, 'text/csv', toCsv([header, ...rows]));
+}
 
 function SnackForm({ snack, onSaved }) {
   const { busy, error, submit } = useSubmit();
@@ -66,6 +74,8 @@ export default function Snacks() {
   const [chosen, setChosen] = useState(null);
   const [deleting, setDeleting] = useState(null);
   const [sort, setSort] = useState('name');
+  const items = snacks.data?.items ?? [];
+  const shown = sort === 'name' ? items : items.toSorted((a, b) => b[sort] - a[sort]);
 
   function finish(message) {
     setChosen(null);
@@ -76,14 +86,21 @@ export default function Snacks() {
   return (
     <AdminPage title="Snacks" actions={<Button onClick={() => setChosen({})}>Add snack</Button>}>
       <p className="mb-6 max-w-prose text-haze">Customers can add these to a booking before they pay. Changes do not affect bookings that already include them. Sold counts paid bookings, without cancelled ones; the income is before promo codes.</p>
-      <Select label="Sort by" value={sort} onChange={(event) => setSort(event.target.value)} options={sorts} className="mb-6 max-w-xs" />
+      <div className="mb-6 flex flex-wrap items-end gap-4">
+        <Select label="Sort by" value={sort} onChange={(event) => setSort(event.target.value)} options={sorts} className="w-full max-w-xs" />
+        {shown.length > 0 && (
+          <Button variant="secondary" onClick={() => download(shown)}>
+            Download as spreadsheet
+          </Button>
+        )}
+      </div>
       <Loaded request={snacks}>
-        {({ items }) =>
-          items.length === 0 ? (
+        {() =>
+          shown.length === 0 ? (
             <p className="text-haze">There are no snacks yet, so customers are not offered any.</p>
           ) : (
             <Table label="Snacks" columns={['Name', 'Price', 'Food mark', 'On the menu', 'Sold', 'Income', 'Change']}>
-              {(sort === 'name' ? items : items.toSorted((a, b) => b[sort] - a[sort])).map((snack) => (
+              {shown.map((snack) => (
                 <tr key={snack.id}>
                   <td className="min-w-40 wrap-anywhere">
                     {snack.name}
