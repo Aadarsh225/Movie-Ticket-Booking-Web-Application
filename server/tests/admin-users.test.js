@@ -289,3 +289,21 @@ test('staff see how often a customer paid but did not come', async () => {
   await make.booking(await make.user(), over, paid);
   expect((await send('get', `/users/${asha.id}`).expect(200)).body).toMatchObject({ paidBookings: 4, missedBookings: 1 });
 });
+test('staff list customers who paid at least twice without coming', async () => {
+  const film = await make.movie();
+  const screen = await make.screen(await make.cinema());
+  const shows = [await make.show(film, screen, inHours(-30)), await make.show(film, screen, inHours(-60)), await make.show(film, screen, inHours(5))];
+  const customer = async (name, bookings, values) => {
+    const user = await make.user({ name, email: `${name.toLowerCase()}@example.com`, ...values });
+    for (const [show, changes] of bookings) await make.booking(user, show, { status: 'confirmed', confirmedAt: new Date(), ...changes });
+  };
+  const [first, second, coming] = shows;
+  await customer('Twice', [[first], [second]]);
+  await customer('Once', [[first], [second, { checkedInAt: new Date() }], [coming]]);
+  await customer('Cancelled', [[first], [second, { status: 'cancelled' }]]);
+  await customer('Staff', [[first], [second]], { role: 'admin' });
+  const { body } = await send('get', '/users?group=missed').expect(200);
+  expect(body).toMatchObject({ total: 1, items: [{ name: 'Twice' }] });
+  const { text } = await send('get', '/users/export?group=missed').expect(200);
+  expect(text.trimEnd().split('\r\n')).toHaveLength(2);
+});

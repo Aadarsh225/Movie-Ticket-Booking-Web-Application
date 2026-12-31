@@ -9,6 +9,14 @@ import { MAX_ROWS, usersCsv } from './export.js';
 const userNotFound = () => new HttpError(404, 'USER_NOT_FOUND', 'This user does not exist.');
 const view = { id: users.id, name: users.name, email: users.email, imageUrl: users.imageUrl, role: users.role, blockedAt: users.blockedAt, createdAt: users.createdAt };
 
+// How many paid bookings of a customer are over without a check-in.
+const countMissed = (db, userId) =>
+  db
+    .select({ count: count() })
+    .from(bookings)
+    .innerJoin(shows, eq(shows.id, bookings.showId))
+    .where(and(eq(bookings.userId, userId), eq(bookings.status, 'confirmed'), isNull(bookings.checkedInAt), lt(shows.endsAt, new Date())));
+
 // The users that match a search and a group, in the chosen order.
 function found(db, { q, group, sort }) {
   // Refunded bookings are not confirmed, so they do not count.
@@ -24,6 +32,8 @@ function found(db, { q, group, sort }) {
     group === 'unpaid' ? and(eq(users.role, 'user'), notExists(paidBookings())) : undefined,
     // They came before, but their last show was more than 90 days ago. A ticket for a coming show counts as coming back.
     group === 'lapsed' ? and(eq(users.role, 'user'), exists(paidBookings()), notExists(paidBookings(gte(bookings.startsAt, sql`now() - interval '90 days'`)))) : undefined,
+    // Once can happen to anyone.
+    group === 'missed' ? and(eq(users.role, 'user'), sql`(${countMissed(db, users.id)}) > 1`) : undefined,
   );
   const items = db
     .select({ ...view, spent })
@@ -70,11 +80,7 @@ export async function getUser(db, id) {
       .from(bookings)
       .innerJoin(shows, eq(shows.id, bookings.showId))
       .where(and(own, eq(bookings.status, 'cancelled'), isNotNull(bookings.confirmedAt), isNull(shows.cancelledAt))),
-    db
-      .select({ count: count() })
-      .from(bookings)
-      .innerJoin(shows, eq(shows.id, bookings.showId))
-      .where(and(own, eq(bookings.status, 'confirmed'), isNull(bookings.checkedInAt), lt(shows.endsAt, new Date()))),
+    countMissed(db, id),
   ]);
   if (!user) throw userNotFound();
   return { ...user, spent: paid.amount ?? 0, paidBookings: paid.count, cancelledBookings: cancelled.count, missedBookings: missed.count, bookings: { items: latest.map(present), total }, reviews: { items: rated, total: reviewCount }, messages: { items: written.items, total: written.total } };

@@ -180,3 +180,10 @@ test('customers who have not been back are listed, and none is explained', async
   expect(await screen.findByText('Everyone who has seen a film here came in the last 90 days, or will come again.')).toBeInTheDocument();
   expect(get.mock.calls.map(([url]) => url)).toContain('/admin/users?group=lapsed&page=1');
 });
+test('customers who did not come are listed, and none is explained', async () => {
+  const get = mockAdminApi((url) => (url.pathname === '/admin/users' && url.searchParams.get('group') ? page([]) : page([boss, ravi])));
+  open('/admin/users');
+  await userEvent.selectOptions(await screen.findByLabelText('Show'), 'Did not come at least twice');
+  expect(await screen.findByText(/^No customer has missed two paid showtimes/)).toBeInTheDocument();
+  expect(get.mock.calls.map(([url]) => url)).toContain('/admin/users?group=missed&page=1');
+});

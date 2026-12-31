@@ -22,7 +22,16 @@ const groups = [
   ['blocked', 'Blocked customers'],
   ['unpaid', 'Without a paid booking'],
   ['lapsed', 'Not back for 90 days'],
+  ['missed', 'Did not come at least twice'],
 ];
+
+// What an empty group means.
+const nobody = {
+  blocked: 'No customer is blocked.',
+  unpaid: 'Every customer has a paid booking.',
+  lapsed: 'Everyone who has seen a film here came in the last 90 days, or will come again.',
+  missed: 'No customer has missed two paid showtimes. Only tickets that were checked in count as coming.',
+};
 
 const sorts = [
   ['', 'Administrators first'],
@@ -55,7 +64,7 @@ export default function Users() {
       <Loaded request={users}>
         {({ items, pages }) =>
           items.length === 0 ? (
-            <p className="text-haze">{values.q ? 'No user matches this search.' : values.group === 'unpaid' ? 'Every customer has a paid booking.' : values.group === 'lapsed' ? 'Everyone who has seen a film here came in the last 90 days, or will come again.' : 'No customer is blocked.'}</p>
+            <p className="text-haze">{values.q ? 'No user matches this search.' : nobody[values.group]}</p>
           ) : (
             <>
               <Table label="Users" columns={['Name', 'Email', 'Role', 'Paid', 'Joined', 'Change']}>
