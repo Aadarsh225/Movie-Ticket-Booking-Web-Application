@@ -17,6 +17,10 @@ import { formatPrice, formatReleaseDate, indianDate } from '../../lib/format.js'
 import { useApi } from '../../lib/useApi.js';
 import { useSubmit } from '../../lib/useSubmit.js';
 
+// No 0, O, 1 or I, because people type codes from paper.
+const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const makeCode = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (number) => letters[number % letters.length]).join('');
+
 function PromoForm({ onSaved }) {
   const { busy, error, submit } = useSubmit();
   const field = (name) => ({ name, error: fieldError(error, name) });
@@ -32,6 +36,16 @@ function PromoForm({ onSaved }) {
   return (
     <form onSubmit={save} className="space-y-4">
       <Input label="Code" required minLength={3} maxLength={20} autoComplete="off" hint="Letters and numbers, such as DIWALI20" {...field('code')} />
+      <Button
+        variant="secondary"
+        onClick={(event) => {
+          const { code } = event.currentTarget.form.elements;
+          code.value = makeCode();
+          code.focus();
+        }}
+      >
+        Make up a code
+      </Button>
       <Input label="Percent off" type="number" required min={1} max={90} {...field('percentOff')} />
       <Input label="First day" type="date" min={indianDate(new Date())} hint="Leave empty to start at once" {...field('firstDay')} />
       <Input label="Last day" type="date" min={indianDate(new Date())} hint="Leave empty for no end" {...field('lastDay')} />

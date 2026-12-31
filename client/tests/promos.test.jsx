@@ -231,3 +231,24 @@ test('codes are found while typing, together with the state', async () => {
   await userEvent.type(screen.getByLabelText('Find a code'), '99');
   expect(screen.getByText('No code matches.')).toBeInTheDocument();
 });
+test('a code that nobody can guess is made up, and can still be changed', async () => {
+  mockAdminApi(() => ({ items: [] }));
+  const post = vi.spyOn(api, 'post').mockResolvedValue({ data: { id: 'p1', code: 'X' } });
+  open('/admin/promos');
+  await userEvent.click(await screen.findByRole('button', { name: 'Add code' }));
+  const field = screen.getByLabelText('Code');
+  const codes = new Set();
+  for (let index = 0; index < 5; index += 1) {
+    await userEvent.click(screen.getByRole('button', { name: 'Make up a code' }));
+    expect(field.value).toMatch(/^[A-HJ-NP-Z2-9]{8}$/);
+    codes.add(field.value);
+  }
+  expect(codes.size).toBe(5);
+  expect(field).toHaveFocus();
+  expect(post).not.toHaveBeenCalled();
+  const code = `${field.value}X`;
+  await userEvent.type(field, 'X');
+  await userEvent.type(screen.getByLabelText('Percent off'), '10');
+  await userEvent.click(screen.getByRole('button', { name: 'Save code' }));
+  expect(post).toHaveBeenCalledWith('/admin/promos', expect.objectContaining({ code, percentOff: 10 }));
+});
