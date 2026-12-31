@@ -24,6 +24,7 @@ export const orders = {
   soonest: [asc(movies.releaseDate)],
   title: [asc(movies.title)],
   shortest: [asc(movies.runtime), asc(movies.title)],
+  longest: [desc(movies.runtime), asc(movies.title)],
   rating: [sql`${movies.rating} desc nulls last`],
   // By the number of watchlists they are on.
   wanted: [sql`(select count(*) from ${watchlist} where ${watchlist.movieId} = ${movies.id}) desc`, desc(movies.popularity)],

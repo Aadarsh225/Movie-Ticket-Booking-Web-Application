@@ -309,3 +309,8 @@ test('films are narrowed to subtitles, offered only from shows that can be booke
   expect(await titles('?subtitles=en&city=Cuttack')).toEqual(['Near']);
   expect(await titles('?subtitles=ta')).toEqual([]);
 });
+
+test('films can begin with the longest, and equal ones go by title', async () => {
+  for (const [title, runtime] of [['Short', 80], ['Zebra', 170], ['Apple', 170], ['Middle', 120]]) await make.movie({ title, runtime });
+  expect(await titles('?sort=longest')).toEqual(['Apple', 'Zebra', 'Middle', 'Short']);
+});

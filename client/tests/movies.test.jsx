@@ -358,3 +358,11 @@ test('films are narrowed to subtitles that some show has', async () => {
   await screen.findByRole('link', { name: 'Night Train' });
   expect(screen.queryByLabelText('Subtitles')).not.toBeInTheDocument();
 });
+
+test('the list of films can begin with the longest', async () => {
+  const get = mockApi((url) => (url.pathname === '/movies/filters' ? filters : page([movie])));
+  open('/movies');
+  await userEvent.selectOptions(await screen.findByLabelText('Sort by'), 'Longest first');
+  await screen.findByRole('link', { name: 'Night Train' });
+  expect(get.mock.calls.map(([url]) => url)).toContain('/movies?page=1&sort=longest');
+});
