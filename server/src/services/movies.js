@@ -73,7 +73,7 @@ const soldThisWeek = sql`(select count(*) from ${bookingSeats} inner join ${book
 
 const hasActorLike = (q) => sql`exists (select from jsonb_array_elements(${movies.cast}) as person where person ->> 'name' ilike ${containsPattern(q)})`;
 
-export async function listMovies(db, { q, person, genre, language, age, length, date, city, format, section, sort, page, limit }) {
+export async function listMovies(db, { q, person, genre, language, age, length, rated, date, city, format, section, sort, page, limit }) {
   // Only undefined conditions are skipped by and(); false would become part of the query.
   const conditions = [
     eq(movies.isActive, true),
@@ -84,6 +84,8 @@ export async function listMovies(db, { q, person, genre, language, age, length, 
     language && eq(movies.language, language),
     age && inArray(movies.certificate, suitableFor[age]),
     length && lengths[length],
+    // Films without a rating are left out.
+    rated && gte(movies.rating, rated),
     (date || city || format) && hasUpcomingShow(db, date, city, format),
     section === 'featured' && eq(movies.isFeatured, true),
     section === 'now-showing' && hasUpcomingShow(db),

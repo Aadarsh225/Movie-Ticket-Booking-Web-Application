@@ -15,6 +15,7 @@ const listQuery = z.strictObject({
   language: z.string().trim().max(10).optional(),
   age: z.enum(Object.keys(suitableFor)).optional(),
   length: z.enum(Object.keys(lengths)).optional(),
+  rated: z.coerce.number().int().min(1).max(10).optional(),
   date: z.iso.date().optional(),
   city: z.string().trim().max(100).optional(),
   format: z.enum(showFormat.enumValues).optional(),

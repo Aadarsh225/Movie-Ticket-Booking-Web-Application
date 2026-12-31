@@ -40,6 +40,13 @@ const ages = [
   ['16', 'Age 16 and over'],
 ];
 
+const ratings = [
+  ['', 'Any rating'],
+  ['6', '6 and over'],
+  ['7', '7 and over'],
+  ['8', '8 and over'],
+];
+
 const lengths = [
   ['', 'Any length'],
   ['90', 'Up to 90 minutes'],
@@ -47,7 +54,7 @@ const lengths = [
   ['long', 'Over 2 hours'],
 ];
 
-const filterNames = ['q', 'person', 'section', 'date', 'city', 'format', 'genre', 'language', 'age', 'length', 'sort'];
+const filterNames = ['q', 'person', 'section', 'date', 'city', 'format', 'genre', 'language', 'age', 'length', 'rated', 'sort'];
 
 // The last page the server gives.
 const MAX_PAGE = 1000;
@@ -153,6 +160,7 @@ export default function Movies() {
         />
         <Select label="Suitable for" options={ages} {...field('age')} />
         <Select label="Length" options={lengths} {...field('length')} />
+        <Select label="Rating" options={ratings} {...field('rated')} />
         <Select label="Sort by" options={sorts} {...field('sort')} value={filters.sort || 'popular'} />
         {filterNames.some((name) => name !== 'sort' && filters[name]) && (
           <Button variant="secondary" className="justify-self-start" onClick={clear}>

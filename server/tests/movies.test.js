@@ -231,3 +231,10 @@ test('films are sorted by the reviews written here, and those without one come l
   }
   expect(await titles('?sort=viewers')).toEqual(['Loved twice', 'Loved once', 'Mixed', 'Weak', 'No review']);
 });
+
+test('films are found by a minimum rating, which leaves out those without one', async () => {
+  for (const [title, rating] of [['Unknown', null], ['Good', 7], ['Almost', 6.99], ['Best', 9.1]]) await make.movie({ title, rating });
+  expect((await titles('?rated=7')).sort()).toEqual(['Best', 'Good']);
+  expect(await titles('?rated=8')).toEqual(['Best']);
+  await request(app).get('/api/movies?rated=11').expect(400);
+});

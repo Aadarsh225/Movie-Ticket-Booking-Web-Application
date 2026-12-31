@@ -244,3 +244,18 @@ test('films can be sorted by what viewers here think', async () => {
   await userEvent.selectOptions(await screen.findByLabelText('Sort by'), 'Best reviewed by viewers');
   expect(router.state.location.search).toBe('?sort=viewers');
 });
+
+test('a minimum rating is kept in the address, sent and cleared', async () => {
+  const seen = [];
+  mockList((query) => {
+    seen.push(query.get('rated'));
+    return list([movie]);
+  });
+  const router = open('/movies?sort=title&page=2');
+  await userEvent.selectOptions(await screen.findByLabelText('Rating'), '7 and over');
+  expect(router.state.location.search).toBe('?sort=title&rated=7');
+  await screen.findByRole('link', { name: 'Night Train' });
+  expect(seen.at(-1)).toBe('7');
+  await userEvent.click(screen.getByRole('button', { name: 'Clear all filters' }));
+  expect(router.state.location.search).toBe('?sort=title');
+});
