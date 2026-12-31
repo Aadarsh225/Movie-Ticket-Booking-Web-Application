@@ -410,7 +410,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T381** A ticket goes straight to Google Calendar. *Check: only for a paid booking of a coming show, with its exact times, and without the booking reference.*
 - [x] **T382** Take a snack off the menu and put it back with one click, for staff. *Check: a refusal is explained, and nothing else about the snack changes.*
 - [x] **T383** The last and next show of a customer, for staff. *Check: only paid bookings, and nothing without any.*
-- [ ] **T384** Users from A to Z, for staff. *Check: also in the spreadsheet, and whatever their role.*
+- [x] **T384** Users from A to Z, for staff. *Check: also in the spreadsheet, and whatever their role.*
 - [ ] **T385** Correct an answer that was already sent, for staff. *Check: only answered messages, no second email, and the time of the answer stays.*
 
 ## Phase 12: Testing and security

@@ -37,6 +37,7 @@ const sorts = [
   ['', 'Administrators first'],
   ['newest', 'Newest first'],
   ['spent', 'Most spent first'],
+  ['name', 'Name A to Z'],
 ];
 
 export default function Users() {

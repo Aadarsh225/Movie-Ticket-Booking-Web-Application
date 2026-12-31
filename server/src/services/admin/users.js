@@ -1,4 +1,4 @@
-import { and, count, desc, eq, exists, gte, ilike, isNotNull, isNull, lt, notExists, or, sql, sum } from 'drizzle-orm';
+import { and, asc, count, desc, eq, exists, gte, ilike, isNotNull, isNull, lt, notExists, or, sql, sum } from 'drizzle-orm';
 import { bookings, movies, reviews, shows, users } from '../../db/schema.js';
 import { HttpError } from '../../errors.js';
 import { bookingView, present } from '../bookings.js';
@@ -23,7 +23,7 @@ function found(db, { q, group, sort }) {
   const paid = db.select({ userId: bookings.userId, amount: sum(bookings.total).as('amount') }).from(bookings).where(eq(bookings.status, 'confirmed')).groupBy(bookings.userId).as('paid');
   const spent = sql`coalesce(${paid.amount}, 0)`.mapWith(Number);
   // Otherwise administrators come first.
-  const orders = { spent: [desc(spent)], newest: [] };
+  const orders = { spent: [desc(spent)], newest: [], name: [asc(users.name)] };
   const paidBookings = (condition) => db.select({ one: sql`1` }).from(bookings).where(and(eq(bookings.userId, users.id), eq(bookings.status, 'confirmed'), condition));
   const where = and(
     q ? or(ilike(users.name, containsPattern(q)), ilike(users.email, containsPattern(q))) : undefined,

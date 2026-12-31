@@ -199,3 +199,9 @@ test('the page of a customer says when their last and next shows are, if any', a
   await screen.findByText('No bookings yet.');
   expect(screen.queryByText(/show with a paid ticket/)).not.toBeInTheDocument();
 });
+test('users can be listed from A to Z', async () => {
+  const get = mockAdminApi(() => page([boss, ravi]));
+  open('/admin/users');
+  await userEvent.selectOptions(await screen.findByLabelText('Sort by'), 'Name A to Z');
+  await vi.waitFor(() => expect(get.mock.calls.map(([url]) => url)).toContain('/admin/users?sort=name&page=1'));
+});

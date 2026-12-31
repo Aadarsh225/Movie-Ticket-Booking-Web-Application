@@ -161,7 +161,7 @@ test('customers can be sorted by what they paid, without refunded and unpaid boo
   expect(await seen('sort=spent')).toEqual([['Meera', 50000], ['Ravi', 45000], ['New', 0], ['Boss', 0]]);
   expect((await seen(''))[0]).toEqual(['Boss', 0]);
   expect(await seen('sort=spent&q=rav')).toEqual([['Ravi', 45000]]);
-  await send('get', '/users?sort=name').expect(400);
+  await send('get', '/users?sort=email').expect(400);
 });
 
 test('the page of a customer has only the reviews they wrote, the latest first', async () => {
@@ -321,4 +321,11 @@ test('staff see the last and the next show of a customer', async () => {
   const [last, next] = [await at(-20), await at(20)];
   for (const show of [await at(-50), last, next, await at(40)]) await make.booking(asha, show, { status: 'confirmed', confirmedAt: new Date() });
   expect(await times()).toEqual([last.startsAt.toISOString(), next.startsAt.toISOString()]);
+});
+test('users are listed from A to Z whatever their role, also in the spreadsheet', async () => {
+  for (const name of ['Zoya', 'Asha', 'Meera']) await make.user({ name });
+  const sorted = ['Asha', 'Boss', 'Meera', 'Zoya'];
+  expect((await send('get', '/users?sort=name').expect(200)).body.items.map(({ name }) => name)).toEqual(sorted);
+  const { text } = await send('get', '/users/export?sort=name').expect(200);
+  expect(text.trimEnd().split('\r\n').slice(1).map((line) => line.split(',')[0])).toEqual(sorted);
 });

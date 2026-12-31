@@ -6,7 +6,7 @@ import { exportUsers, getUser, listUsers, setBlocked, setNote, setRole } from '.
 import { idParams } from '../movies.js';
 import { optionalText, pageQuery } from './schemas.js';
 
-const filters = { q: z.string().trim().max(100).optional(), group: z.enum(['admins', 'blocked', 'unpaid', 'lapsed', 'missed']).optional(), sort: z.enum(['spent', 'newest']).optional() };
+const filters = { q: z.string().trim().max(100).optional(), group: z.enum(['admins', 'blocked', 'unpaid', 'lapsed', 'missed']).optional(), sort: z.enum(['spent', 'newest', 'name']).optional() };
 
 export function adminUsersRouter({ db }) {
   const router = Router();
