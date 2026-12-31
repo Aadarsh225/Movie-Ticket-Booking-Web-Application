@@ -286,3 +286,16 @@ test('the door list is downloaded with only the seats that are listed', async ()
   await userEvent.type(screen.getByLabelText('Seat, name or reference'), 'nobody');
   expect(button).not.toBeInTheDocument();
 });
+
+test('the door list says which wheelchair spaces are booked', async () => {
+  const seat = (label, wheelchair) => ({ id: label, label, wheelchair, customer: 'Asha Rao', reference: 'PAID2345', checkedInAt: null });
+  let items = [seat('A1', true), seat('A2', false), seat('F9', true)];
+  mockAdminApi(() => ({ show: adminShow, snacks: [], items }));
+  open('/admin/shows/s1/door');
+  expect(await screen.findByText('2 wheelchair spaces are booked: A1, F9')).toBeInTheDocument();
+  cleanup();
+  items = items.slice(1, 2);
+  open('/admin/shows/s1/door');
+  await screen.findByText('0 of 1 sold seats checked in');
+  expect(screen.queryByText(/booked:/)).not.toBeInTheDocument();
+});

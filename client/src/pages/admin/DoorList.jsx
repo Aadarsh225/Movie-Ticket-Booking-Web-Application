@@ -26,6 +26,7 @@ function Seats({ items: loaded, show }) {
   const [onlyMissing, setOnlyMissing] = useState(false);
   const [text, setText] = useState('');
   const missing = items.filter((seat) => !seat.checkedInAt);
+  const spaces = items.filter((seat) => seat.wheelchair);
   const wanted = text.trim().toLowerCase();
   const found = (onlyMissing ? missing : items).filter((seat) => [seat.label, seat.customer, seat.reference].some((value) => value.toLowerCase().includes(wanted)));
 
@@ -44,6 +45,11 @@ function Seats({ items: loaded, show }) {
       <p className="mb-2">
         {items.length - missing.length} of {items.length} sold seats checked in
       </p>
+      {spaces.length > 0 && (
+        <p className="mb-2">
+          {spaces.length} {spaces.length === 1 ? 'wheelchair space is' : 'wheelchair spaces are'} booked: {spaces.map((seat) => seat.label).join(', ')}
+        </p>
+      )}
       <div className="mb-4 space-y-3 print:hidden">
         <Input label="Seat, name or reference" type="search" value={text} onChange={(event) => setText(event.target.value)} autoComplete="off" className="max-w-sm" />
         <Checkbox label="Only seats not checked in yet" checked={onlyMissing} onChange={(event) => setOnlyMissing(event.target.checked)} />
