@@ -163,3 +163,9 @@ test('the films are downloaded with the filters and order of the list, not only 
   expect(get).toHaveBeenCalledWith('/admin/movies/export?q=train&state=featured&sort=wanted');
   expect(saveFile).toHaveBeenCalledWith(expect.stringMatching(/^films-\d{4}-\d\d-\d\d\.csv$/), 'text/csv', '\uFEFFTitle\r\n');
 });
+test('films can be listed from A to Z', async () => {
+  const get = mockAdminApi(() => page([saved]));
+  open('/admin/movies');
+  await userEvent.selectOptions(await screen.findByLabelText('Sort by'), 'Title A to Z');
+  await vi.waitFor(() => expect(get.mock.calls.map(([url]) => url)).toContain('/admin/movies?sort=title&page=1'));
+});

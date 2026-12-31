@@ -1,4 +1,4 @@
-import { and, avg, count, desc, eq, getTableColumns, ilike, inArray, isNull, not, or, sql } from 'drizzle-orm';
+import { and, asc, avg, count, desc, eq, getTableColumns, ilike, inArray, isNull, not, or, sql } from 'drizzle-orm';
 import { deleteOrArchive, refuse, UNIQUE_VIOLATION } from '../../db/errors.js';
 import { movies, reviews, watchlist } from '../../db/schema.js';
 import { HttpError } from '../../errors.js';
@@ -20,6 +20,7 @@ export const states = {
 
 // The order for each choice, from the columns that listAllMovies adds.
 export const sorts = {
+  title: () => asc(movies.title),
   wanted: ({ savedBy }) => desc(savedBy),
   // Hidden films need no showtimes, so they come last.
   fewest: ({ upcomingShows }) => sql`${movies.isActive} desc, ${upcomingShows} asc`,

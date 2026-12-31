@@ -37,6 +37,7 @@ const missingFrom = (movie) =>
 
 const sorts = [
   ['', 'Added last first'],
+  ['title', 'Title A to Z'],
   ['wanted', 'Most wanted first'],
   ['fewest', 'Fewest showtimes first'],
   ['best', 'Best reviewed first'],

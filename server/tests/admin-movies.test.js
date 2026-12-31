@@ -103,7 +103,7 @@ test('staff see how many people saved each film, and can begin with the most wan
   expect(await seen('sort=wanted&state=unplanned')).toEqual([['Wanted', 2], ['Some', 1], ['Newest', 0]]);
   expect((await seen(''))[0]).toEqual(['Newest', 0]);
   expect(await seen('sort=wanted&q=som')).toEqual([['Some', 1]]);
-  await send('get', '/movies?sort=title').expect(400);
+  await send('get', '/movies?sort=oldest').expect(400);
 });
 
 test('staff find films without a poster, age rating or description', async () => {
@@ -166,4 +166,11 @@ test('the films are downloaded with the filters and order of the list', async ()
   expect(await download('?q=reel')).toEqual([header]);
   await send('get', '/movies/export?page=2').expect(400);
   await request(app).get('/api/admin/movies/export').set(as('asha')).expect(403);
+});
+test('films are listed from A to Z, also in the spreadsheet', async () => {
+  for (const title of ['Salt Road', 'Night Train', 'Paper Moons']) await make.movie({ title });
+  const sorted = ['Night Train', 'Paper Moons', 'Salt Road'];
+  expect((await send('get', '/movies?sort=title').expect(200)).body.items.map(({ title }) => title)).toEqual(sorted);
+  const rows = (await send('get', '/movies/export?sort=title').expect(200)).text.trimEnd().split('\r\n').slice(1);
+  expect(rows.map((row) => row.split(',')[0])).toEqual(sorted);
 });
