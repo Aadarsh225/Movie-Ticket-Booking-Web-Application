@@ -269,3 +269,13 @@ test('cinemas are narrowed to a format, which stays in the address, and none is 
   await screen.findByRole('link', { name: 'Regal' });
   expect(screen.queryByLabelText('Format')).not.toBeInTheDocument();
 });
+
+test('cinemas say from what price they sell tickets and are sorted by it', async () => {
+  const cinema = (id, name, lowestPrice) => ({ ...regal, id, name, films: 1, lowestPrice });
+  mockApi(() => ({ items: [cinema('k1', 'Apsara', null), cinema('k2', 'Galaxy', 25000), cinema('k3', 'Palace', 9000)] }));
+  open('/cinemas');
+  expect(await screen.findByText('Tickets from ₹90')).toBeInTheDocument();
+  expect(screen.getAllByText(/^Tickets from/)).toHaveLength(2);
+  await userEvent.selectOptions(screen.getByLabelText('Sort by'), 'Lowest price first');
+  expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual(['Palace', 'Galaxy', 'Apsara']);
+});

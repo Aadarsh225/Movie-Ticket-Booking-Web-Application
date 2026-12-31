@@ -1,15 +1,18 @@
 import { and, asc, countDistinct, eq, min, sql } from 'drizzle-orm';
 import { cinemas, shows } from '../db/schema.js';
 import { HttpError } from '../errors.js';
-import { bookable, listCinemaShows, selectShows } from './shows.js';
+import { bookable, hasFreeSeats, listCinemaShows, selectShows } from './shows.js';
 
 const details = { id: cinemas.id, name: cinemas.name, city: cinemas.city, address: cinemas.address, facilities: cinemas.facilities, phone: cinemas.phone, notice: cinemas.notice };
 
-// With the number of different films that can be booked there, their formats and the start of the next show.
+// As on the page of a cinema, showtimes that are sold out do not count.
+const lowestPrice = sql`min(least(${shows.standardPrice}, ${shows.premiumPrice}, ${shows.reclinerPrice})) filter (where ${hasFreeSeats})`;
+
+// With the number of different films that can be booked there, their formats, the start of the next show and the lowest price.
 export function listCinemas(db) {
-  const playing = selectShows(db, { cinemaId: cinemas.id, films: countDistinct(shows.movieId).as('films'), next: min(shows.startsAt).as('next'), formats: sql`array_agg(distinct ${shows.format}::text)`.as('formats') }).where(bookable()).groupBy(cinemas.id).as('playing');
+  const playing = selectShows(db, { cinemaId: cinemas.id, films: countDistinct(shows.movieId).as('films'), next: min(shows.startsAt).as('next'), lowestPrice: lowestPrice.as('lowest_price'), formats: sql`array_agg(distinct ${shows.format}::text)`.as('formats') }).where(bookable()).groupBy(cinemas.id).as('playing');
   return db
-    .select({ ...details, films: sql`coalesce(${playing.films}, 0)`.mapWith(Number), nextShowAt: playing.next, formats: sql`coalesce(${playing.formats}, '{}')` })
+    .select({ ...details, films: sql`coalesce(${playing.films}, 0)`.mapWith(Number), nextShowAt: playing.next, lowestPrice: playing.lowestPrice, formats: sql`coalesce(${playing.formats}, '{}')` })
     .from(cinemas)
     .leftJoin(playing, eq(playing.cinemaId, cinemas.id))
     .where(eq(cinemas.isActive, true))

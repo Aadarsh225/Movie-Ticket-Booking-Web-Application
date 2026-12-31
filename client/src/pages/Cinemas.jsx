@@ -5,7 +5,7 @@ import Select from '../components/ui/Select.jsx';
 import Skeleton from '../components/ui/Skeleton.jsx';
 import { EmptyState, ErrorState } from '../components/ui/StateMessage.jsx';
 import { facilities } from '../lib/facilities.js';
-import { formatShowDay, formatShowTime } from '../lib/format.js';
+import { formatPrice, formatShowDay, formatShowTime } from '../lib/format.js';
 import { formats } from '../lib/formats.js';
 import { useApi } from '../lib/useApi.js';
 import { cityOptions, useCity } from '../lib/useCity.js';
@@ -16,11 +16,13 @@ const sorts = [
   ['', 'City and name'],
   ['films', 'Most films first'],
   ['next', 'Earliest show first'],
+  ['price', 'Lowest price first'],
 ];
 
-// The server lists them by city and name, and equal ones stay in that order. Without a next show, a cinema comes last.
+// The server lists them by city and name, and equal ones stay in that order. Without a next show or a price, a cinema comes last.
 const compare = {
   films: (a, b) => b.films - a.films,
+  price: (a, b) => (a.lowestPrice ?? Number.MAX_VALUE) - (b.lowestPrice ?? Number.MAX_VALUE),
   next: (a, b) => (a.nextShowAt ? Date.parse(a.nextShowAt) : Number.MAX_VALUE) - (b.nextShowAt ? Date.parse(b.nextShowAt) : Number.MAX_VALUE),
 };
 
@@ -65,6 +67,7 @@ function CinemaList({ cinemas }) {
               {cinema.address}, {cinema.city}
             </p>
             <p className="mt-2">{cinema.films > 0 ? `${cinema.films} ${cinema.films === 1 ? 'film' : 'films'} showing` : 'No showtimes yet'}</p>
+            {cinema.lowestPrice != null && <p>Tickets from {formatPrice(cinema.lowestPrice)}</p>}
             {cinema.nextShowAt && (
               <p className="text-haze">
                 Next show {formatShowDay(cinema.nextShowAt)}, {formatShowTime(cinema.nextShowAt)}

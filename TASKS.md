@@ -3,7 +3,7 @@
 One task = one tested commit. A box is ticked only when the work is implemented and its check has been run.
 Design details are in [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
-**Current task:** none, all tasks are done
+**Current task:** T341 to T345, more features
 **Known errors:** none
 **Next step:** Razorpay can replace the demo gateway once its keys are available. Payments use a demo gateway because Razorpay keys are not available.
 
@@ -367,6 +367,11 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T338** Leave out showtimes that are sold out. *Check: one free seat is enough, and it can be cleared like every choice.*
 - [x] **T339** How full each screen is, in the report of seats sold. *Check: only when a cinema has several screens, in the chosen order.*
 - [x] **T340** Only films the customer has not seen, on the watchlist. *Check: together with the other choices, and none left is explained.*
+- [x] **T341** The lowest price at each cinema, and the cheapest first. *Check: sold-out showtimes do not count, and a cinema without a price comes last.*
+- [ ] **T342** Revenue by language, for staff. *Check: the best first, without refunds, and only with several languages.*
+- [ ] **T343** Films showing today or tomorrow with one click, on the page of films. *Check: by the day in India, and the chosen day is marked.*
+- [ ] **T344** How many messages wait for an answer on each topic, for staff. *Check: also while the list is narrowed, and answered ones do not count.*
+- [ ] **T345** The watchlist by genre. *Check: only genres of saved films are offered, and it works with the other choices.*
 
 ## Phase 12: Testing and security
 - [x] **T52** Full customer and admin journeys in a browser. *Check: findings fixed and rerun.*

@@ -1,5 +1,6 @@
 import request from 'supertest';
 import { afterAll, beforeEach, expect, test } from 'vitest';
+import { seatHolds } from '../src/db/schema.js';
 import { factories, inHours } from './factories.js';
 import { testApp } from './test-app.js';
 import { connectTestDb } from './test-db.js';
@@ -17,7 +18,7 @@ test('open cinemas are listed by city and name', async () => {
   await make.cinema({ name: 'Shut', isActive: false });
   const { body } = await request(app).get('/api/cinemas').expect(200);
   expect(body.items.map((cinema) => cinema.name)).toEqual(['Galaxy', 'Regal', 'Palace']);
-  expect(Object.keys(body.items[0]).sort()).toEqual(['address', 'city', 'facilities', 'films', 'formats', 'id', 'name', 'nextShowAt', 'notice', 'phone']);
+  expect(Object.keys(body.items[0]).sort()).toEqual(['address', 'city', 'facilities', 'films', 'formats', 'id', 'lowestPrice', 'name', 'nextShowAt', 'notice', 'phone']);
 });
 
 test('a cinema has its own bookable shows only, soonest first', async () => {
@@ -67,4 +68,22 @@ test('each cinema says in which formats it shows films that can still be booked'
   await make.cinema({ name: 'Quiet' });
   const { body } = await request(app).get('/api/cinemas').expect(200);
   expect(body.items.map(({ name, formats }) => [name, formats])).toEqual([['Quiet', []], ['Regal', ['2D', 'IMAX 3D']]]);
+});
+
+test('each cinema says from what price there are free seats', async () => {
+  const film = await make.movie();
+  const user = await make.user();
+  const hall = async (cinema, name) => {
+    const screen = await make.screen(cinema, { name });
+    return [screen, (await make.seats(screen, [{ row: 'A', number: 1 }]))[0]];
+  };
+  const regal = await make.cinema();
+  const [[screen], [small, seat]] = [await hall(regal, 'Screen 1'), await hall(regal, 'Screen 2')];
+  await make.show(film, screen, inHours(5), { standardPrice: 25000, premiumPrice: 18000, reclinerPrice: 40000 });
+  await make.show(film, screen, inHours(10), { standardPrice: 5000, cancelledAt: new Date() });
+  const full = await make.show(film, small, inHours(5), { standardPrice: 9000 });
+  const lowest = async () => (await request(app).get('/api/cinemas').expect(200)).body.items.map((cinema) => cinema.lowestPrice);
+  expect(await lowest()).toEqual([9000]);
+  await db.insert(seatHolds).values({ showId: full.id, seatId: seat.id, bookingId: (await make.booking(user, full)).id, heldUntil: null });
+  expect(await lowest()).toEqual([18000]);
 });
