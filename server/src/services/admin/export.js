@@ -64,6 +64,21 @@ const showColumns = [
   ['Cancelled at', (show) => (show.cancelledAt ? time.format(show.cancelledAt) : '')],
 ];
 
+const movieColumns = [
+  ['Title', (movie) => movie.title],
+  ['Release date', (movie) => movie.releaseDate],
+  ['Language', (movie) => languages.of(movie.language)],
+  ['Genres', (movie) => movie.genres.join(', ')],
+  ['Minutes', (movie) => String(movie.runtime)],
+  ['Age rating', (movie) => movie.certificate ?? ''],
+  ['State', (movie) => (!movie.isActive ? 'Hidden' : movie.isFeatured ? 'Featured' : 'Visible')],
+  ['Coming showtimes', (movie) => String(movie.upcomingShows)],
+  ['On watchlists', (movie) => String(movie.savedBy)],
+  ['Customer reviews', (movie) => String(movie.reviewCount)],
+  ['Customer rating of 5', (movie) => (movie.reviewCount ? movie.stars.toFixed(1) : '')],
+  ['Rating of 10', (movie) => (movie.rating === null ? '' : movie.rating.toFixed(1))],
+];
+
 function cell(value) {
   // Spreadsheet programs run text that starts like a formula, and customers choose their own names.
   const text = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
@@ -80,3 +95,4 @@ export const bookingsCsv = (bookings) => toCsv(bookingColumns, bookings, 'bookin
 export const activityCsv = (entries) => toCsv(activityColumns, entries, 'changes. Choose a day or search first.');
 export const usersCsv = (people) => toCsv(userColumns, people, 'users. Search or choose a group first.');
 export const showsCsv = (items) => toCsv(showColumns, items, 'showtimes. Choose a date or a cinema first.');
+export const moviesCsv = (items) => toCsv(movieColumns, items, 'films. Search or choose a state first.');

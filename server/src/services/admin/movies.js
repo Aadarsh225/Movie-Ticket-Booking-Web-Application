@@ -4,6 +4,7 @@ import { movies, reviews, watchlist } from '../../db/schema.js';
 import { HttpError } from '../../errors.js';
 import { hasUpcomingShow, upcomingShows } from '../movies.js';
 import { containsPattern } from '../search.js';
+import { MAX_ROWS, moviesCsv } from './export.js';
 
 const notFound = () => new HttpError(404, 'MOVIE_NOT_FOUND', 'This movie does not exist.');
 const unique = (query) => refuse(UNIQUE_VIOLATION, query, 409, 'MOVIE_EXISTS', 'This TMDB movie has already been added.');
@@ -26,7 +27,8 @@ export const sorts = {
   worst: ({ stars }) => sql`${stars} asc nulls last`,
 };
 
-export async function listAllMovies(db, { q, state, sort, page, limit }) {
+// The films that match a search and a state, in the chosen order.
+function found(db, { q, state, sort }) {
   const saved = db.select({ movieId: watchlist.movieId, people: count().as('people') }).from(watchlist).groupBy(watchlist.movieId).as('saved');
   const reviewed = db.select({ movieId: reviews.movieId, stars: avg(reviews.rating).as('stars'), written: count().as('written') }).from(reviews).groupBy(reviews.movieId).as('reviewed');
   const added = {
@@ -37,18 +39,21 @@ export async function listAllMovies(db, { q, state, sort, page, limit }) {
     reviewCount: sql`coalesce(${reviewed.written}, 0)`.mapWith(Number),
   };
   const where = and(q ? ilike(movies.title, containsPattern(q)) : undefined, states[state]?.(db));
-  const [items, [{ total }]] = await Promise.all([
-    db
-      .select({ ...getTableColumns(movies), ...added })
-      .from(movies)
-      .leftJoin(saved, eq(saved.movieId, movies.id))
-      .leftJoin(reviewed, eq(reviewed.movieId, movies.id))
-      .where(where)
-      .orderBy(...(sort ? [sorts[sort](added)] : []), desc(movies.createdAt), movies.id)
-      .limit(limit)
-      .offset((page - 1) * limit),
-    db.select({ total: count() }).from(movies).where(where),
-  ]);
+  const items = db
+    .select({ ...getTableColumns(movies), ...added })
+    .from(movies)
+    .leftJoin(saved, eq(saved.movieId, movies.id))
+    .leftJoin(reviewed, eq(reviewed.movieId, movies.id))
+    .where(where)
+    .orderBy(...(sort ? [sorts[sort](added)] : []), desc(movies.createdAt), movies.id);
+  return { items, count: db.select({ total: count() }).from(movies).where(where) };
+}
+
+export const exportMovies = async (db, filters) => moviesCsv(await found(db, filters).items.limit(MAX_ROWS + 1));
+
+export async function listAllMovies(db, { page, limit, ...filters }) {
+  const matching = found(db, filters);
+  const [items, [{ total }]] = await Promise.all([matching.items.limit(limit).offset((page - 1) * limit), matching.count]);
   return { items, page, pages: Math.ceil(total / limit), total };
 }
 

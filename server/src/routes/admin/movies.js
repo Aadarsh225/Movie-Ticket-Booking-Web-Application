@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { certificate } from '../../db/schema.js';
 import { validate } from '../../middleware/validate.js';
-import { createMovie, getAnyMovie, listAllMovies, removeMovie, sorts, states, updateMovie } from '../../services/admin/movies.js';
+import { createMovie, exportMovies, getAnyMovie, listAllMovies, removeMovie, sorts, states, updateMovie } from '../../services/admin/movies.js';
 import { idParams } from '../movies.js';
 import { languageCode, pageQuery, patchOf } from './schemas.js';
 
@@ -31,13 +31,17 @@ const movieFields = z.strictObject({
   isActive: z.boolean().optional(),
 });
 
-const listQuery = z.strictObject({ q: z.string().trim().max(100).optional(), state: z.enum(Object.keys(states)).optional(), sort: z.enum(Object.keys(sorts)).optional(), ...pageQuery });
+const filters = { q: z.string().trim().max(100).optional(), state: z.enum(Object.keys(states)).optional(), sort: z.enum(Object.keys(sorts)).optional() };
 
 export function adminMoviesRouter({ db }) {
   const router = Router();
 
-  router.get('/', validate({ query: listQuery }), async (req, res) => {
+  router.get('/', validate({ query: z.strictObject({ ...filters, ...pageQuery }) }), async (req, res) => {
     res.json(await listAllMovies(db, req.valid.query));
+  });
+
+  router.get('/export', validate({ query: z.strictObject(filters) }), async (req, res) => {
+    res.type('text/csv').send(await exportMovies(db, req.valid.query));
   });
 
   router.post('/', validate({ body: movieFields }), async (req, res) => {

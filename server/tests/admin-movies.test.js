@@ -149,3 +149,21 @@ test('staff see how many showtimes of each film can still be booked', async () =
   const sorted = await send('get', '/movies?sort=fewest').expect(200);
   expect(sorted.body.items.map((item) => item.title)).toEqual(['Never', 'Often', 'Hidden']);
 });
+
+test('the films are downloaded with the filters and order of the list', async () => {
+  const [asha, ravi] = [await make.user({ clerkId: 'asha' }), await make.user({ clerkId: 'ravi' })];
+  const train = await make.movie({ title: '=Night, Train', runtime: 125, language: 'hi', genres: ['Drama', 'Crime'], certificate: 'UA 13+', rating: 7.8, isFeatured: true });
+  await make.movie({ title: 'Paper Moons', isActive: false });
+  await make.show(train, await make.screen(await make.cinema()));
+  await db.insert(watchlist).values([asha, ravi].map((user) => ({ userId: user.id, movieId: train.id })));
+  await db.insert(reviews).values([[asha, 4], [ravi, 5]].map(([user, rating]) => ({ movieId: train.id, userId: user.id, rating })));
+  const download = async (query = '') => (await send('get', `/movies/export${query}`).expect(200)).text.trimEnd().split('\r\n');
+  const header = 'Title,Release date,Language,Genres,Minutes,Age rating,State,Coming showtimes,On watchlists,Customer reviews,Customer rating of 5,Rating of 10';
+  const rows = [`"'=Night, Train",2026-01-01,Hindi,"Drama, Crime",125,UA 13+,Featured,1,2,2,4.5,7.8`, 'Paper Moons,2026-01-01,English,,120,,Hidden,0,0,0,,'];
+  expect(await download('?sort=wanted')).toEqual([header, ...rows]);
+  expect(await download()).toEqual([header, rows[1], rows[0]]);
+  expect(await download('?state=hidden')).toEqual([header, rows[1]]);
+  expect(await download('?q=reel')).toEqual([header]);
+  await send('get', '/movies/export?page=2').expect(400);
+  await request(app).get('/api/admin/movies/export').set(as('asha')).expect(403);
+});

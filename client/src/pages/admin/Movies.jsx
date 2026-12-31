@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import AdminPage from '../../components/admin/AdminPage.jsx';
+import DownloadButton from '../../components/admin/DownloadButton.jsx';
 import Loaded from '../../components/admin/Loaded.jsx';
 import Table from '../../components/admin/Table.jsx';
 import Button from '../../components/ui/Button.jsx';
@@ -58,6 +59,7 @@ export default function Movies() {
       title="Movies"
       actions={
         <div className="flex flex-wrap gap-3">
+          <DownloadButton path="/admin/movies/export" name="films" filters={values} />
           <Button variant="secondary" to="/admin/movies/import">
             Import from TMDB
           </Button>

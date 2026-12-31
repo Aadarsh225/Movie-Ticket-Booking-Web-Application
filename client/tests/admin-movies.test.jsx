@@ -1,10 +1,12 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { api } from '../src/lib/api.js';
+import { saveFile } from '../src/lib/download.js';
 import { clerk } from './clerk-mock.jsx';
 import { httpError, mockAdminApi, movie, open, page } from './helpers.jsx';
 
 vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
+vi.mock('../src/lib/download.js', () => ({ saveFile: vi.fn() }));
 beforeEach(() => {
   clerk.reset();
   clerk.state.signedIn = true;
@@ -152,4 +154,12 @@ test('the list can begin with the films that have the fewest showtimes', async (
   expect(router.state.location.search).toBe('?sort=fewest');
   await screen.findByRole('link', { name: 'Night Train' });
   expect(get.mock.lastCall[0]).toBe('/admin/movies?sort=fewest&page=1');
+});
+
+test('the films are downloaded with the filters and order of the list, not only this page', async () => {
+  const get = mockAdminApi((url) => (url.pathname === '/admin/movies/export' ? 'Title\r\n' : answer(url)));
+  open('/admin/movies?q=train&state=featured&sort=wanted&page=2');
+  await userEvent.click(await screen.findByRole('button', { name: 'Download as spreadsheet' }));
+  expect(get).toHaveBeenCalledWith('/admin/movies/export?q=train&state=featured&sort=wanted');
+  expect(saveFile).toHaveBeenCalledWith(expect.stringMatching(/^films-\d{4}-\d\d-\d\d\.csv$/), 'text/csv', '\uFEFFTitle\r\n');
 });
