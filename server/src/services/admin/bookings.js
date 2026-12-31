@@ -11,7 +11,7 @@ import { refundDue } from './reports.js';
 const CHECK_IN_OPENS = 4 * 60 * 60_000;
 
 const notFound = () => new HttpError(404, 'BOOKING_NOT_FOUND', 'This booking does not exist.');
-const view = { columns: bookingView.columns, with: { ...bookingView.with, user: { columns: { name: true, email: true } } } };
+const view = { columns: bookingView.columns, with: { ...bookingView.with, user: { columns: { id: true, name: true, email: true } } } };
 
 const newestFirst = [desc(bookings.createdAt), bookings.id];
 const inOrder = (sort) => (sort === 'total' ? [desc(bookings.total), ...newestFirst] : newestFirst);

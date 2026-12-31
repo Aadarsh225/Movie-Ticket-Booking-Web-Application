@@ -39,7 +39,7 @@ test('cancelling a paid booking refunds it, frees the seats and lowers the reven
   const id = await book({ paid: true });
   expect((await send('get', '/reports/stats')).body.total.revenue).toBe(20000);
   const { body } = await cancel(id).expect(200);
-  expect(body).toMatchObject({ status: 'cancelled', refund: 'done', user: { name: 'Asha Rao' } });
+  expect(body).toMatchObject({ status: 'cancelled', refund: 'done', user: { id: expect.any(String), name: 'Asha Rao' } });
   expect(await db.select().from(payments)).toMatchObject([{ status: 'refunded', refundId: expect.any(String) }]);
   expect(await db.select().from(seatHolds)).toEqual([]);
   expect((await send('get', '/reports/stats')).body.total.revenue).toBe(0);

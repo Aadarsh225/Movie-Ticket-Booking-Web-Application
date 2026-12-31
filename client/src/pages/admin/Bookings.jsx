@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import AdminPage from '../../components/admin/AdminPage.jsx';
 import DownloadButton from '../../components/admin/DownloadButton.jsx';
 import Loaded from '../../components/admin/Loaded.jsx';
@@ -140,7 +141,9 @@ export default function Bookings() {
                     <tr key={booking.id}>
                       <td className="tracking-wider">{booking.reference}</td>
                       <td>
-                        {booking.user.name}
+                        <Link to={`/admin/users/${booking.user.id}`} className="font-semibold text-marquee underline underline-offset-4">
+                          {booking.user.name}
+                        </Link>
                         <span className="block text-sm break-all text-haze">{booking.user.email}</span>
                       </td>
                       <td>

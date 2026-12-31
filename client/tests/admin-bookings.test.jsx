@@ -331,3 +331,8 @@ test('the bookings for the shows of today and tomorrow in India are one click aw
   expect(screen.getByRole('button', { name: 'Shows tomorrow' })).toHaveAttribute('aria-pressed', 'true');
   vi.useRealTimers();
 });
+test('the customer of a booking is one click away', async () => {
+  mockAdminApi(() => page([{ ...paid, user: { ...user, id: 'u7' } }]));
+  open('/admin/bookings');
+  expect(await screen.findByRole('link', { name: 'Asha Rao' })).toHaveAttribute('href', '/admin/users/u7');
+});
