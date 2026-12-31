@@ -323,3 +323,15 @@ test('the seating report counts the tickets checked in, only for shows that are 
   const { body } = await send('get', `/reports/occupancy?from=${indianDate(inHours(-72))}&to=${indianDate(inHours(24))}`).expect(200);
   expect(body.attendance).toEqual({ sold: 3, arrived: 2 });
 });
+
+test('the revenue report groups the money that was kept by format', async () => {
+  await db.update(shows).set({ format: 'IMAX 3D' }).where(eq(shows.id, night.id));
+  await sale(night, 100, new Date(), { tickets: 2 });
+  await sale(night, 200, new Date());
+  await sale(paper, 400, new Date());
+  await sale(night, 800, new Date(), { payment: 'refunded', status: 'cancelled' });
+  await sale(paper, 1600, inHours(-72));
+  const today = indianDate(new Date());
+  const { body } = await send('get', `/reports/revenue?from=${today}&to=${today}`).expect(200);
+  expect(body.formats).toEqual([{ id: '2D', revenue: 400, bookings: 1, tickets: 1 }, { id: 'IMAX 3D', revenue: 300, bookings: 2, tickets: 3 }]);
+});

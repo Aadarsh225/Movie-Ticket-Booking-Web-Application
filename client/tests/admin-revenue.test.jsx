@@ -20,6 +20,7 @@ const report = {
   snackItems: [],
   seatTypes: [],
   leadTimes: [],
+  formats: [],
   customers: { all: 3, known: 1 },
   before: { revenue: 64000, bookings: 2, tickets: 3 },
   days: [{ date: '2026-03-10', ...sales }],
@@ -203,4 +204,17 @@ test('the snacks sold in these dates are listed with their share', async () => {
   open('/admin/revenue');
   await screen.findByRole('region', { name: 'By day' });
   expect(screen.queryByRole('region', { name: 'By snack' })).not.toBeInTheDocument();
+});
+
+test('formats are compared by revenue when there are several', async () => {
+  let formats = [{ id: '2D', revenue: 60000, bookings: 2, tickets: 3 }, { id: 'IMAX 3D', revenue: 20000, bookings: 1, tickets: 1 }];
+  mockAdminApi(() => ({ ...report, formats }));
+  open('/admin/revenue');
+  const table = within(await screen.findByRole('region', { name: 'By format' }));
+  expect(table.getAllByRole('row').slice(1).map((row) => row.textContent)).toEqual(['2D23₹60075%', 'IMAX 3D11₹20025%']);
+  cleanup();
+  formats = formats.slice(1);
+  open('/admin/revenue');
+  await screen.findByRole('region', { name: 'By day' });
+  expect(screen.queryByRole('region', { name: 'By format' })).not.toBeInTheDocument();
 });

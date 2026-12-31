@@ -121,7 +121,7 @@ export default function Revenue() {
       <QuickDates choices={quick} from={from} to={to} onChoose={(dates) => setParams(dates, { replace: true })} />
       <div className="mt-8">
         <Loaded request={report}>
-          {({ total, before, snacks, snackItems, seatTypes, leadTimes, customers, refunds, refundedAmount, days, movies, cinemas }) => (
+          {({ total, before, snacks, snackItems, seatTypes, leadTimes, customers, refunds, refundedAmount, days, formats, movies, cinemas }) => (
             <>
               {refunds > 0 && (
                 <p className="mb-4 text-haze">
@@ -149,6 +149,7 @@ export default function Revenue() {
                   <DownloadButton what="films" column="Movie" rows={movies} dates={dates} nameOf={(row) => row.name} />
                   <SalesTable title="By cinema" column="Cinema" rows={cinemas} total={total.revenue} nameOf={(row) => `${row.name}, ${row.city}`} />
                   <DownloadButton what="cinemas" column="Cinema" rows={cinemas} dates={dates} nameOf={(row) => `${row.name}, ${row.city}`} />
+                  {formats.length > 1 && <SalesTable title="By format" column="Format" rows={formats} total={total.revenue} nameOf={(row) => row.id} />}
                   {seatTypes.length > 1 && (
                     <WorthTable
                       title="By seat type"
