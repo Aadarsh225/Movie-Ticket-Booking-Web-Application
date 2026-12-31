@@ -121,20 +121,23 @@ function SeenFilm({ film }) {
 
 // An extra: nothing appears without habits, or when they cannot be loaded.
 function Habits({ data }) {
-  if (!data?.genre && !data?.cinema) return null;
+  if (!data) return null;
+  const genres = data.genres ?? [];
+  const lines = [
+    ['Genre you see most', data.genre],
+    ['Cinema you go to most', data.cinema],
+    // The parts of the total, so one alone says nothing new.
+    ['Films by genre', genres.length > 1 && genres.map(({ name, films }) => `${name} ${films}`).join(', ')],
+  ].filter(([, value]) => value);
+  if (lines.length === 0) return null;
   return (
     <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-2">
-      {[
-        ['Genre you see most', data.genre],
-        ['Cinema you go to most', data.cinema],
-      ]
-        .filter(([, value]) => value)
-        .map(([label, value]) => (
-          <div key={label}>
-            <dt className="text-sm text-haze">{label}</dt>
-            <dd className="font-medium">{value}</dd>
-          </div>
-        ))}
+      {lines.map(([label, value]) => (
+        <div key={label}>
+          <dt className="text-sm text-haze">{label}</dt>
+          <dd className="font-medium">{value}</dd>
+        </div>
+      ))}
     </dl>
   );
 }

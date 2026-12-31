@@ -236,3 +236,18 @@ test('what promo codes saved counts only shows the customer has seen', async () 
   expect((await films('asha')).saved).toBe(300);
   expect((await films('asha', '?q=paper')).saved).toBe(0);
 });
+
+test('the films of each genre are counted once, the most first and only five', async () => {
+  const asha = await make.user({ clerkId: 'asha' });
+  const screen = await make.screen(await make.cinema());
+  const see = async (film, hours, values) => make.booking(asha, await make.show(film, screen, inHours(hours)), { ...paid, ...values });
+  const train = await make.movie({ genres: ['Drama', 'Crime'] });
+  await see(train, -10);
+  await see(train, -20);
+  await see(await make.movie({ title: 'Reel', genres: ['Crime', 'Comedy'] }), -30);
+  await see(await make.movie({ title: 'Coming', genres: ['War'] }), 5);
+  const genres = async () => (await request(app).get('/api/me/habits').set(as('asha')).expect(200)).body.genres;
+  expect(await genres()).toEqual([{ name: 'Crime', films: 2 }, { name: 'Drama', films: 1 }, { name: 'Comedy', films: 1 }]);
+  await see(await make.movie({ title: 'Mixed', genres: ['Action', 'Family', 'History', 'Music'] }), -40);
+  expect((await genres()).length).toBe(5);
+});

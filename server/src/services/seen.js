@@ -48,15 +48,22 @@ export async function listSeenFilms(db, user, { page, show, sort, year, q }) {
   return { items, page, pages: Math.ceil(total / PER_PAGE), total, minutes: minutes ?? 0, spent: spent ?? 0, saved: saved ?? 0 };
 }
 
-// The value that appears most, the first of them when there are several. Once is not a habit, so then there is none.
-function mostOf(values) {
+function countEach(values) {
   const times = new Map();
   for (const value of values) times.set(value, (times.get(value) ?? 0) + 1);
+  return times;
+}
+
+const MAX_GENRES = 5;
+
+// The value that appears most, the first of them when there are several. Once is not a habit, so then there is none.
+function mostOf(values) {
+  const times = countEach(values);
   const most = Math.max(0, ...times.values());
   return most > 1 ? [...times.keys()].find((value) => times.get(value) === most) : null;
 }
 
-// The genre of most films someone has seen, and the cinema they went to most. The latest visit decides between equals. Also every year with a visit, the latest first.
+// The genre of most films someone has seen, and the cinema they went to most. The latest visit decides between equals. Also the genres with the number of films, the most first, and every year with a visit, the latest first.
 export async function findHabits(db, user) {
   // Two bookings for the same show are one visit.
   const visits = await db
@@ -69,5 +76,10 @@ export async function findHabits(db, user) {
     .where(and(eq(bookings.userId, user.id), eq(bookings.status, 'confirmed'), lte(shows.startsAt, new Date())))
     .orderBy(desc(shows.startsAt), shows.id);
   const films = new Map(visits.map(({ movieId, genres }) => [movieId, genres]));
-  return { genre: mostOf([...films.values()].flat()), cinema: mostOf(visits.map(({ cinema, city }) => `${cinema}, ${city}`)), years: [...new Set(visits.map(({ startsAt }) => indianDate(startsAt).slice(0, 4)))] };
+  const seenGenres = [...films.values()].flat();
+  const genres = [...countEach(seenGenres)]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, MAX_GENRES)
+    .map(([name, count]) => ({ name, films: count }));
+  return { genre: mostOf(seenGenres), genres, cinema: mostOf(visits.map(({ cinema, city }) => `${cinema}, ${city}`)), years: [...new Set(visits.map(({ startsAt }) => indianDate(startsAt).slice(0, 4)))] };
 }

@@ -195,3 +195,15 @@ test('what promo codes saved is said beside what was paid', async () => {
   open('/films-seen');
   expect(await screen.findByText('You paid ₹800.50 for tickets and snacks, and promo codes saved you ₹200')).toBeInTheDocument();
 });
+
+test('the films of each genre are counted when there are several genres', async () => {
+  let genres = [{ name: 'Drama', films: 5 }, { name: 'Thriller', films: 2 }];
+  mockApi((url) => ({ '/me': { id: 'u1', role: 'user' }, '/me/habits': { genre: null, cinema: null, genres, years: [] } })[url.pathname] ?? { ...page([film]), minutes: 125 });
+  open('/films-seen');
+  expect(await screen.findByText('Drama 5, Thriller 2')).toBeInTheDocument();
+  cleanup();
+  genres = genres.slice(1);
+  open('/films-seen');
+  await screen.findByRole('link', { name: 'Night Train' });
+  expect(screen.queryByText('Films by genre')).not.toBeInTheDocument();
+});
