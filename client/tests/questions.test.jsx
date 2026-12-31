@@ -118,7 +118,8 @@ test('a shared link opens its question and brings it into view, and an unknown o
   const item = (question) => screen.getByText(question).closest('details');
   await screen.findByText('Can I bring food?');
   expect([item('Is there parking?').open, item('Can I bring food?').open]).toEqual([false, true]);
-  expect(scroll.mock.contexts.at(-1)).toHaveAttribute('id', 'question-q2');
+  // The page scrolls just after the questions appear.
+  await vi.waitFor(() => expect(scroll.mock.contexts.at(-1)).toHaveAttribute('id', 'question-q2'));
   await userEvent.click(within(item('Can I bring food?')).getByRole('button', { name: 'Share this answer' }));
   expect(share).toHaveBeenCalledWith({ title: 'Can I bring food?', url: `${window.location.origin}/help#question-q2` });
   delete navigator.share;
