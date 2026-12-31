@@ -80,18 +80,32 @@ export async function getDayPlan(db, date) {
 }
 
 const QUIET_HOURS = 48;
+const BUSY_HOURS = 7 * 24;
+const BUSY_SHARE = 0.8;
 const QUIET_SHARE = 0.25;
-const MAX_QUIET = 5;
+const MAX_LISTED = 5;
+
+const share = (show) => show.soldSeats / show.seatCount;
+
+const bookableWithin = (db, hours) =>
+  selectShows(db).where(
+    and(gt(shows.startsAt, new Date()), lt(shows.startsAt, new Date(Date.now() + hours * 60 * MINUTE)), isNull(shows.cancelledAt), eq(movies.isActive, true), eq(screens.isActive, true), eq(cinemas.isActive, true)),
+  );
 
 // Shows that begin soon and have sold less than a quarter of their seats, the emptiest first.
 export async function listQuietShows(db) {
-  const end = new Date(Date.now() + QUIET_HOURS * 60 * MINUTE);
-  const soon = await selectShows(db).where(and(gt(shows.startsAt, new Date()), lt(shows.startsAt, end), isNull(shows.cancelledAt), eq(movies.isActive, true), eq(screens.isActive, true), eq(cinemas.isActive, true)));
-  const share = (show) => show.soldSeats / show.seatCount;
-  return soon
+  return (await bookableWithin(db, QUIET_HOURS))
     .filter((show) => share(show) < QUIET_SHARE)
     .sort((a, b) => share(a) - share(b) || a.startsAt - b.startsAt)
-    .slice(0, MAX_QUIET);
+    .slice(0, MAX_LISTED);
+}
+
+// The fullest first, for staff who may want to add another showtime.
+export async function listBusyShows(db) {
+  return (await bookableWithin(db, BUSY_HOURS))
+    .filter((show) => share(show) >= BUSY_SHARE)
+    .sort((a, b) => share(b) - share(a) || a.startsAt - b.startsAt)
+    .slice(0, MAX_LISTED);
 }
 
 export async function getShow(db, id) {

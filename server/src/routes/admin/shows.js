@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { showFormat } from '../../db/schema.js';
 import { validate } from '../../middleware/validate.js';
-import { cancelDay, cancelShow, changePrices, createShow, getDayPlan, getDoorList, getShow, listQuietShows, listShows, MAX_PRICE, MIN_PRICE, removeShow, repeatShows, updateShow } from '../../services/admin/shows.js';
+import { cancelDay, cancelShow, changePrices, createShow, getDayPlan, getDoorList, getShow, listBusyShows, listQuietShows, listShows, MAX_PRICE, MIN_PRICE, removeShow, repeatShows, updateShow } from '../../services/admin/shows.js';
 import { idParams } from '../movies.js';
 import { languageCode, optionalText, pageQuery, patchOf } from './schemas.js';
 
@@ -59,6 +59,10 @@ export function adminShowsRouter({ db, gateway, emails }) {
 
   router.get('/day', validate({ query: z.strictObject({ date: z.iso.date() }) }), async (req, res) => {
     res.json(await getDayPlan(db, req.valid.query.date));
+  });
+
+  router.get('/busy', async (req, res) => {
+    res.json({ items: await listBusyShows(db) });
   });
 
   router.get('/quiet', async (req, res) => {

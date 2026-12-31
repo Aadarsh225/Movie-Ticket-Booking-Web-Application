@@ -96,17 +96,17 @@ test('the last 7 days are compared with the 7 days before, also when nothing was
   expect(await screen.findAllByText('Also nothing in the 7 days before')).toHaveLength(4);
 });
 
-test('quiet showtimes are listed only when there are some', async () => {
-  let quiet = [adminShow];
-  mockAdminApi((url) => (url.pathname === '/admin/shows/quiet' ? { items: quiet } : url.pathname === '/admin/reports/stats' ? stats : page([])));
+test.each([['Quiet showtimes', '/admin/shows/quiet'], ['Nearly full showtimes', '/admin/shows/busy']])('%s are listed only when there are some', async (name, path) => {
+  let found = [adminShow];
+  mockAdminApi((url) => (url.pathname === path ? { items: found } : url.pathname === '/admin/reports/stats' ? stats : page([])));
   open('/admin');
-  const table = within(await screen.findByRole('region', { name: 'Quiet showtimes' }));
+  const table = within(await screen.findByRole('region', { name }));
   expect(table.getByRole('row', { name: /^Sun, 10 Jan, 6:30\spm Night Train Regal, Screen 1 23 of 126$/ })).toBeInTheDocument();
   cleanup();
-  quiet = [];
+  found = [];
   open('/admin');
   await screen.findByText('There are no showtimes today.');
-  expect(screen.queryByRole('region', { name: 'Quiet showtimes' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('region', { name })).not.toBeInTheDocument();
 });
 
 test('staff are told when the showtimes run out within a week, or are all over', async () => {

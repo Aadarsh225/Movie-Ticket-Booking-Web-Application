@@ -42,14 +42,14 @@ function PlanEnding({ lastShowAt }) {
 }
 
 // An extra: nothing appears when there are none or when they cannot be loaded.
-function QuietShows() {
-  const { data } = useApi('/admin/shows/quiet');
+function ShowList({ title, hint, path }) {
+  const { data } = useApi(path);
   if (!data?.items?.length) return null;
   return (
     <>
-      <h2 className="mt-10 mb-2 text-3xl">Quiet showtimes</h2>
-      <p className="mb-4 text-haze">They begin within 48 hours and have sold less than a quarter of their seats.</p>
-      <Table label="Quiet showtimes" columns={['Time', 'Movie', 'Cinema', 'Seats sold']}>
+      <h2 className="mt-10 mb-2 text-3xl">{title}</h2>
+      <p className="mb-4 text-haze">{hint}</p>
+      <Table label={title} columns={['Time', 'Movie', 'Cinema', 'Seats sold']}>
         {data.items.map((show) => (
           <tr key={show.id}>
             <td className="whitespace-nowrap">
@@ -160,7 +160,8 @@ export default function Overview() {
           )
         }
       </Loaded>
-      <QuietShows />
+      <ShowList title="Nearly full showtimes" hint="They begin within 7 days and have sold at least 80% of their seats, so another showtime may sell too." path="/admin/shows/busy" />
+      <ShowList title="Quiet showtimes" hint="They begin within 48 hours and have sold less than a quarter of their seats." path="/admin/shows/quiet" />
       <h2 className="mt-10 mb-4 text-3xl">Announcement</h2>
       <Loaded request={notice}>{({ text, lastDay }) => <NoticeForm text={text} lastDay={lastDay} />}</Loaded>
     </AdminPage>

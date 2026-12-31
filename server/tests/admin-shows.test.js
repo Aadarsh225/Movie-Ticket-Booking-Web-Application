@@ -260,7 +260,7 @@ test('a note is seen before and after booking, can change at any time, and is no
   await create({ startsAt: minutesAfter(500), note: 'x'.repeat(101) }).expect(400);
 });
 
-test('quiet showtimes are the emptiest of the next 48 hours that can still be booked', async () => {
+test('quiet showtimes are the emptiest of the next 48 hours that can still be booked, and nearly full ones the fullest of 7 days', async () => {
   const hall = await make.screen(await make.cinema({ name: 'Galaxy' }));
   const places = await make.seats(hall, [1, 2, 3, 4, 5].map((number) => ({ row: 'A', number })));
   const at = (hours, values, place = hall) => make.show(movie, place, inHours(hours), values);
@@ -280,6 +280,15 @@ test('quiet showtimes are the emptiest of the next 48 hours that can still be bo
   await at(9, {}, await make.screen(await make.cinema({ name: 'Shut', isActive: false })));
   const { body } = await send('get', '/shows/quiet').expect(200);
   expect(body.items.map(({ id, soldSeats }) => [id, soldSeats])).toEqual([[sooner.id, 0], [later.id, 0], [some.id, 1]]);
+  expect((await send('get', '/shows/busy').expect(200)).body.items).toEqual([]);
+  const full = await at(100);
+  const most = await at(50);
+  const far = await at(170);
+  await buy(most, 4);
+  await buy(full, 5);
+  await buy(far, 5);
+  expect((await send('get', '/shows/busy').expect(200)).body.items.map(({ id, soldSeats }) => [id, soldSeats])).toEqual([[full.id, 5], [most.id, 4]]);
+  await request(app).get('/api/admin/shows/busy').set(as('asha')).expect(403);
   await request(app).get('/api/admin/shows/quiet').set(as('asha')).expect(403);
 });
 

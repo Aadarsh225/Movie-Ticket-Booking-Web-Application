@@ -315,7 +315,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T286** Share the films on the watchlist. *Check: a link to each film, and only the films that are listed.*
 - [x] **T287** Download the users as a spreadsheet, for staff. *Check: the same search, group and order as the list, for administrators only.*
 - [x] **T288** Mark films that came out in the last 14 days as new. *Check: days follow the calendar in India, and films still to come are not marked.*
-- [ ] **T289** Nearly full showtimes on the overview, for staff. *Check: only showtimes of the next 7 days that can still be booked, the fullest first.*
+- [x] **T289** Nearly full showtimes on the overview, for staff. *Check: only showtimes of the next 7 days that can still be booked, the fullest first.*
 - [ ] **T290** Book more seats for the same showtime from the ticket. *Check: only paid bookings before the show starts.*
 
 ## Phase 12: Testing and security
