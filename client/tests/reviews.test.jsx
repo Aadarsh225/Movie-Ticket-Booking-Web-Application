@@ -366,3 +366,28 @@ test('reviews are searched, also with a number of stars, and none found is expla
   await userEvent.selectOptions(screen.getByLabelText('Reviews with'), '4');
   expect(await screen.findByText('No review with this number of stars has this in its text.')).toBeInTheDocument();
 });
+test('a review that was not saved is still there later, and says so', async () => {
+  let server;
+  let text = 'Good';
+  const field = async () => {
+    cleanup();
+    server = setUp({ role: 'user', own: { review: { ...review, text } } });
+    return screen.findByLabelText('Your review');
+  };
+  const typed = await field();
+  await userEvent.type(typed, ', and quiet');
+  expect(screen.queryByText(/not saved yet/)).not.toBeInTheDocument();
+  expect(await field()).toHaveValue('Good, and quiet');
+  expect(screen.getByText('This is what you typed before. It is not saved yet.')).toBeInTheDocument();
+  const put = vi.spyOn(api, 'put').mockImplementation(async () => {
+    server.own.review = { ...review, text: 'Good, and quiet' };
+    return { data: server.own };
+  });
+  await userEvent.click(screen.getByRole('button', { name: 'Save review' }));
+  expect(put).toHaveBeenCalledWith('/movies/m1/review', { rating: 4, text: 'Good, and quiet', spoiler: false });
+  await screen.findByText('Your review was saved.');
+  await vi.waitFor(() => expect(screen.getByLabelText('Your review')).toHaveValue('Good, and quiet'));
+  expect(screen.queryByText(/not saved yet/)).not.toBeInTheDocument();
+  text = 'Changed elsewhere';
+  expect(await field()).toHaveValue('Changed elsewhere');
+});

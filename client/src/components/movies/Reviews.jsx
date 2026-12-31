@@ -5,6 +5,7 @@ import { useUser } from '../../context/user-context.js';
 import { api } from '../../lib/api.js';
 import { formatReleaseDate, indianDate } from '../../lib/format.js';
 import { useApi } from '../../lib/useApi.js';
+import { useDraft } from '../../lib/useDraft.js';
 import { useSubmit } from '../../lib/useSubmit.js';
 import Button from '../ui/Button.jsx';
 import Checkbox from '../ui/Checkbox.jsx';
@@ -53,18 +54,24 @@ function ReviewForm({ movieId, review, onChanged }) {
   const [rating, setRating] = useState(review?.rating ?? 0);
   const [deleting, setDeleting] = useState(false);
   const { busy, error, submit } = useSubmit();
+  const { draft, keep, forget } = useDraft(`review ${movieId}`);
+
+  function finish(message) {
+    forget();
+    onChanged(message);
+  }
 
   async function save(event) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const values = { rating, text: data.get('text'), spoiler: data.has('spoiler') };
-    if (await submit(() => api.put(`/movies/${movieId}/review`, values))) onChanged('Your review was saved.');
+    if (await submit(() => api.put(`/movies/${movieId}/review`, values))) finish('Your review was saved.');
   }
 
   return (
     <form onSubmit={save} className="mt-6 max-w-2xl space-y-4 rounded-xl bg-midnight p-5">
       <StarPicker legend="Your rating" value={rating} onChange={setRating} />
-      <Input label="Your review" name="text" multiline rows={4} maxLength={1000} hint="Optional. Your first name is shown with it." defaultValue={review?.text} />
+      <Input label="Your review" name="text" multiline rows={4} maxLength={1000} hint={draft ? 'This is what you typed before. It is not saved yet.' : 'Optional. Your first name is shown with it.'} defaultValue={draft ?? review?.text} onChange={(event) => keep(event.target.value)} />
       <Checkbox label="My review gives away the story" name="spoiler" defaultChecked={review?.spoiler} />
       {error && (
         <p role="alert" className="text-blush">
@@ -88,7 +95,7 @@ function ReviewForm({ movieId, review, onChanged }) {
         confirmLabel="Delete"
         send={() => api.delete(`/movies/${movieId}/review`)}
         onClose={() => setDeleting(false)}
-        onDone={() => onChanged('Your review was deleted.')}
+        onDone={() => finish('Your review was deleted.')}
       />
     </form>
   );
