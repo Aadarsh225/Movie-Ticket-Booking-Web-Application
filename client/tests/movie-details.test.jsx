@@ -387,3 +387,24 @@ test('showtimes are narrowed to those that are over by an hour in India, also ar
   await screen.findByRole('heading', { level: 3 });
   expect(screen.queryByLabelText('Over by')).not.toBeInTheDocument();
 });
+
+test('showtimes are narrowed to those with a free wheelchair space, offered only when it makes a difference', async () => {
+  mockMovie(movie, [{ ...show, id: 'a', freeWheelchairSpaces: 2 }, { ...show, id: 'b', freeWheelchairSpaces: 0 }]);
+  open('/movies/m1');
+  const links = () => screen.getAllByRole('link', { name: /from ₹200/ }).map((link) => link.getAttribute('href').at(-1)).sort();
+  const field = await screen.findByLabelText('With a free wheelchair space');
+  await userEvent.click(field);
+  expect(links()).toEqual(['a']);
+  // Nothing else can be chosen here, so the focus goes to this field.
+  await userEvent.click(screen.getByRole('button', { name: 'Clear these choices' }));
+  expect(links()).toEqual(['a', 'b']);
+  expect(field).not.toBeChecked();
+  expect(field).toHaveFocus();
+  for (const spaces of [0, 2]) {
+    cleanup();
+    mockMovie(movie, [{ ...show, freeWheelchairSpaces: spaces }]);
+    open('/movies/m1');
+    await screen.findByRole('heading', { level: 3 });
+    expect(screen.queryByLabelText('With a free wheelchair space')).not.toBeInTheDocument();
+  }
+});

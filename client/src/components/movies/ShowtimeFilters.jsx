@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { formatLanguage, formatPrice, timeOfDay, toTimeField } from '../../lib/format.js';
 import Button from '../ui/Button.jsx';
+import Checkbox from '../ui/Checkbox.jsx';
 import Select from '../ui/Select.jsx';
 
 const times = { morning: 'Morning, before 12', afternoon: 'Afternoon, 12 to 5', evening: 'Evening, 5 to 9', night: 'Night, after 9' };
@@ -30,7 +31,7 @@ function endHour(show) {
   return (hour < 5 ? hour + 24 : hour) + minute / 60 + (new Date(show.endsAt) - new Date(show.startsAt)) / 3_600_000;
 }
 
-// Narrows the showtimes to a time of day, language, subtitles, format, number of free seats, price and end. A field appears only when there is something to choose.
+// Narrows the showtimes to a time of day, language, subtitles, format, number of free seats, price, end and a free wheelchair space. A field appears only when there is something to choose.
 // `children` renders those that are left.
 export default function ShowtimeFilters({ shows, children }) {
   const [chosen, setChosen] = useState({});
@@ -49,12 +50,15 @@ export default function ShowtimeFilters({ shows, children }) {
   // Only hours that leave some shows and not all of them.
   const overBy = hours.filter((hour) => ends.some((end) => end <= hour) && ends.some((end) => end > hour));
   const latest = overBy.find((hour) => String(hour) === chosen.end);
-  const matching = shows.filter((show) => freeSeats(show) >= needed && (!latest || endHour(show) <= latest) && (!limit || cheapest(show) <= limit) && choices.every(({ read, value }) => !value || read(show) === value));
+  const hasSpace = (show) => show.freeWheelchairSpaces > 0;
+  const isSpaceScarce = shows.some(hasSpace) && !shows.every(hasSpace);
+  const needsSpace = isSpaceScarce && Boolean(chosen.space);
+  const matching = shows.filter((show) => freeSeats(show) >= needed && (!latest || endHour(show) <= latest) && (!needsSpace || hasSpace(show)) && (!limit || cheapest(show) <= limit) && choices.every(({ read, value }) => !value || read(show) === value));
 
   function clear() {
     setChosen({});
     // The button goes, so the focus needs another place.
-    area.current.querySelector('select').focus();
+    area.current.querySelector('select, input').focus();
   }
 
   return (
@@ -84,7 +88,12 @@ export default function ShowtimeFilters({ shows, children }) {
             className="mb-6 w-full max-w-xs sm:w-56"
           />
         )}
-        {(needed > 0 || limit || latest || choices.some(({ value }) => value)) && (
+        {isSpaceScarce && (
+          <div className="mb-6">
+            <Checkbox label="With a free wheelchair space" checked={needsSpace} onChange={(event) => setChosen({ ...chosen, space: event.target.checked })} />
+          </div>
+        )}
+        {(needed > 0 || limit || latest || needsSpace || choices.some(({ value }) => value)) && (
           <Button variant="secondary" className="mb-6" onClick={clear}>
             Clear these choices
           </Button>

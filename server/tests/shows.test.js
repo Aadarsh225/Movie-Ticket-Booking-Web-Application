@@ -102,3 +102,16 @@ test('shows that begin within three hours and have a free seat are listed, also 
   expect(await soon('?city=Cuttack')).toEqual([]);
   await request(app).get('/api/shows/soon?when=now').expect(400);
 });
+
+test('a showtime tells how many wheelchair spaces are free, without taken, held or broken ones', async () => {
+  const screen = await make.screen(await make.cinema());
+  const movie = await make.movie();
+  const [first, second] = [await make.show(movie, screen), await make.show(movie, screen, inHours(10))];
+  const list = await make.seats(screen, [1, 2, 3, 4].map((number) => ({ row: 'A', number, wheelchair: true })));
+  await make.seats(screen, [{ row: 'B', number: 1 }, { row: 'B', number: 2, wheelchair: true, outOfOrder: true }]);
+  const booking = await make.booking(await make.user(), first);
+  const hold = (seat, heldUntil) => ({ showId: first.id, seatId: seat.id, bookingId: booking.id, heldUntil });
+  await db.insert(seatHolds).values([hold(list[0], null), hold(list[1], inHours(1)), hold(list[2], inHours(-1))]);
+  const { body } = await request(app).get(`/api/movies/${movie.id}/shows`).expect(200);
+  expect(body.items.map((show) => [show.id, show.freeWheelchairSpaces])).toEqual([[first.id, 2], [second.id, 4]]);
+});
