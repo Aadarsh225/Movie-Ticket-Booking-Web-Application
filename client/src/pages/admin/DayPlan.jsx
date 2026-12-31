@@ -5,6 +5,7 @@ import Loaded from '../../components/admin/Loaded.jsx';
 import Table from '../../components/admin/Table.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Input from '../../components/ui/Input.jsx';
+import QuickDates from '../../components/ui/QuickDates.jsx';
 import Select from '../../components/ui/Select.jsx';
 import { EmptyState } from '../../components/ui/StateMessage.jsx';
 import { formatReleaseDate, formatShowTime, indianDate } from '../../lib/format.js';
@@ -158,7 +159,9 @@ function PrintedPlan({ halls, date }) {
 
 export default function DayPlan() {
   const [params, setParams] = useSearchParams();
-  const date = params.get('date') || indianDate(new Date());
+  const today = indianDate(new Date());
+  const tomorrow = moveDay(today, 1);
+  const date = params.get('date') || today;
   const cinemaId = params.get('cinemaId') ?? '';
   const cinemas = useApi('/admin/cinemas').data?.items ?? [];
   const plan = useApi(`/admin/shows/day?${new URLSearchParams({ date })}`);
@@ -185,6 +188,7 @@ export default function DayPlan() {
         <Button variant="secondary" onClick={() => go(moveDay(date, 1))}>
           Day after
         </Button>
+        <QuickDates choices={[['Today', today, today], ['Tomorrow', tomorrow, tomorrow]]} from={date} to={date} onChoose={({ from }) => go(from)} />
         {cinemas.length > 1 && <Select label="Cinema" value={cinemaId} onChange={(event) => change({ cinemaId: event.target.value })} options={[['', 'All cinemas'], ...cinemas.map(({ id, name, city }) => [id, `${name}, ${city}`])]} />}
       </div>
       <Loaded request={plan}>

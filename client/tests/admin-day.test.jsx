@@ -113,3 +113,16 @@ test('the present time is marked on the plan of today and moves on, but on no ot
   expect(evening()).not.toHaveTextContent('running now');
   vi.useRealTimers();
 });
+test('the plans of today and tomorrow are one click away, for the same cinema', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date(at('01:00')) });
+  const get = mockAdminApi((url) => (url.pathname === '/admin/cinemas' ? { items: [cinema, { id: 'k2', name: 'Palace', city: 'Puri' }] } : { items: [] }));
+  const router = open('/admin/day?date=2027-03-01&cinemaId=k1');
+  const today = await screen.findByRole('button', { name: 'Today' });
+  expect(today).toHaveAttribute('aria-pressed', 'false');
+  await userEvent.click(today);
+  expect(router.state.location.search).toBe('?date=2027-01-10&cinemaId=k1');
+  expect(screen.getByRole('button', { name: 'Today' })).toHaveAttribute('aria-pressed', 'true');
+  await userEvent.click(screen.getByRole('button', { name: 'Tomorrow' }));
+  expect(get.mock.calls.map(([url]) => url)).toContain('/admin/shows/day?date=2027-01-11');
+  vi.useRealTimers();
+});
