@@ -49,11 +49,11 @@ export async function withdrawMessage(db, user, id) {
 }
 
 // Messages that wait for an answer come first, the oldest at the top; then the latest answers.
-// `waiting` and `answerSeconds` are about every topic.
+// `waiting`, `waitingByTopic` and `answerSeconds` are about every message.
 export async function listMessages(db, { page, topic, q, state }) {
   const matches = q ? or(...[messages.text, messages.answer, users.name, users.email].map((column) => ilike(column, containsPattern(q)))) : undefined;
   const where = and(topic && eq(messages.topic, topic), state && isNull(messages.answeredAt), matches);
-  const [items, [{ total }], waiting, answerSeconds] = await Promise.all([
+  const [items, [{ total }], open, answerSeconds] = await Promise.all([
     db
       .select({ ...view, user: { name: users.name, email: users.email } })
       .from(messages)
@@ -63,10 +63,11 @@ export async function listMessages(db, { page, topic, q, state }) {
       .limit(PER_PAGE)
       .offset((page - 1) * PER_PAGE),
     db.select({ total: count() }).from(messages).innerJoin(users, eq(users.id, messages.userId)).where(where),
-    db.$count(messages, isNull(messages.answeredAt)),
+    db.select({ topic: messages.topic, count: count() }).from(messages).where(isNull(messages.answeredAt)).groupBy(messages.topic),
     averageWait(db),
   ]);
-  return { items, page, pages: Math.ceil(total / PER_PAGE), total, waiting, answerSeconds };
+  const waitingByTopic = Object.fromEntries(open.map((row) => [row.topic, row.count]));
+  return { items, page, pages: Math.ceil(total / PER_PAGE), total, waiting: open.reduce((sum, row) => sum + row.count, 0), waitingByTopic, answerSeconds };
 }
 
 export async function answerMessage(db, id, answer) {

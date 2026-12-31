@@ -138,3 +138,16 @@ test('staff see how long customers waited on average, for the answers of the las
   const { body } = await request(app).get('/api/messages').set(as('asha')).expect(200);
   expect(body).toMatchObject({ items: [], answerSeconds: await average() });
 });
+
+test('staff see how many messages wait on each topic, also in a narrowed list', async () => {
+  const counts = async (query = '') => {
+    const { body } = await admin('get', `/messages${query}`).expect(200);
+    return [body.waiting, body.waitingByTopic];
+  };
+  expect(await counts()).toEqual([0, {}]);
+  const { id: userId } = await make.user({ clerkId: 'meera' });
+  const about = (topic, values) => ({ userId, topic, text: 'Hello', ...values });
+  await db.insert(messages).values([about('payment'), about('payment'), about('cinema'), about('booking', { answer: 'Hi', answeredAt: new Date() })]);
+  expect(await counts()).toEqual([3, { payment: 2, cinema: 1 }]);
+  expect(await counts('?topic=booking')).toEqual([3, { payment: 2, cinema: 1 }]);
+});

@@ -137,3 +137,10 @@ test('a customer reads how long an answer takes, but not before the first one', 
   await screen.findByText('You have not sent any messages yet.');
   expect(screen.queryByText(/^An answer takes/)).not.toBeInTheDocument();
 });
+
+test('staff see how many messages wait on each topic', async () => {
+  mockAdminApi(() => ({ ...page([]), waiting: 3, waitingByTopic: { payment: 2, other: 1 } }));
+  open('/admin/messages');
+  await screen.findByRole('option', { name: 'A payment or refund (2 waiting)' });
+  expect([...screen.getByLabelText('About').options].map((option) => option.text)).toEqual(['Anything', 'A booking', 'A payment or refund (2 waiting)', 'A cinema or showtime', 'Something else (1 waiting)']);
+});

@@ -370,7 +370,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T341** The lowest price at each cinema, and the cheapest first. *Check: sold-out showtimes do not count, and a cinema without a price comes last.*
 - [x] **T342** Revenue by language, for staff. *Check: the best first, without refunds, and only with several languages.*
 - [x] **T343** Films showing today or tomorrow with one click, on the page of films. *Check: by the day in India, and the chosen day is marked.*
-- [ ] **T344** How many messages wait for an answer on each topic, for staff. *Check: also while the list is narrowed, and answered ones do not count.*
+- [x] **T344** How many messages wait for an answer on each topic, for staff. *Check: also while the list is narrowed, and answered ones do not count.*
 - [ ] **T345** The watchlist by genre. *Check: only genres of saved films are offered, and it works with the other choices.*
 
 ## Phase 12: Testing and security

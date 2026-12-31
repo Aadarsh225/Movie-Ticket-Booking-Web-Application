@@ -50,6 +50,8 @@ export default function Messages() {
   const messages = useApi(`/admin/messages?${query}`);
   const notify = useToast();
   const [chosen, setChosen] = useState(null);
+  const open = messages.data?.waitingByTopic ?? {};
+  const topicChoices = Object.entries(topics).map(([id, name]) => [id, open[id] ? `${name} (${open[id]} waiting)` : name]);
 
   function finish() {
     setChosen(null);
@@ -62,7 +64,7 @@ export default function Messages() {
   return (
     <AdminPage title="Messages">
       <SearchForm label="Message, answer, name or email" value={values.q} onSearch={(q) => change({ q })} />
-      <Select label="About" options={[['', 'Anything'], ...Object.entries(topics)]} value={values.topic} onChange={(event) => change({ topic: event.target.value })} className="mb-3 max-w-xs" />
+      <Select label="About" options={[['', 'Anything'], ...topicChoices]} value={values.topic} onChange={(event) => change({ topic: event.target.value })} className="mb-3 max-w-xs" />
       <div className="mb-4">
         <Checkbox label="Only messages waiting for an answer" checked={values.state === 'waiting'} onChange={(event) => change({ state: event.target.checked ? 'waiting' : '' })} />
       </div>
