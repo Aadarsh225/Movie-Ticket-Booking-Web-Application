@@ -250,3 +250,14 @@ test('a film that is still showing can be seen again', async () => {
   open('/films-seen');
   expect(await screen.findByRole('link', { name: /^See it again/ })).toHaveAttribute('href', '/movies/m1');
 });
+test('the stars given are shared with a link to the film, never the text, while the film has a page', async () => {
+  const share = vi.fn().mockResolvedValue();
+  Object.defineProperty(navigator, 'share', { value: share, configurable: true });
+  mockFilms(() => ({ ...page([{ ...film, myReview: 'The driver did it' }, { ...film, id: 'm2', title: 'Last Reel', myRating: null }, { ...film, id: 'm3', title: 'Gone', isActive: false }]), minutes: 290 }));
+  open('/films-seen');
+  await screen.findByText('The driver did it');
+  expect(screen.getAllByRole('button', { name: /^Share your rating/ })).toHaveLength(1);
+  await userEvent.click(screen.getByRole('button', { name: 'Share your rating of Night Train' }));
+  expect(share).toHaveBeenCalledWith({ title: 'Night Train', text: 'I gave Night Train 4 out of 5 stars.', url: `${window.location.origin}/movies/m1` });
+  delete navigator.share;
+});

@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import CinemaReply from '../components/movies/CinemaReply.jsx';
 import Poster from '../components/movies/Poster.jsx';
 import SeenFilmsFile from '../components/movies/SeenFilmsFile.jsx';
+import ShareButton from '../components/movies/ShareButton.jsx';
 import StarPicker from '../components/movies/StarPicker.jsx';
 import Stars from '../components/movies/Stars.jsx';
 import Button from '../components/ui/Button.jsx';
@@ -114,7 +115,7 @@ function SeenFilm({ film }) {
         )}
         {film.isActive && !review.rating && <RateFilm film={film} onRated={finish} />}
         {film.isActive && (
-          <p className="mt-1 flex flex-wrap gap-x-6">
+          <div className="mt-1 flex flex-wrap items-center gap-x-6 gap-y-2">
             <Link to={`${path}#reviews`} className={linkClass}>
               {review.rating ? 'Change your review' : 'Write a review'} <span className="sr-only">of {film.title}</span>
             </Link>
@@ -123,7 +124,20 @@ function SeenFilm({ film }) {
                 See it again <span className="sr-only">: {film.title}</span>
               </Link>
             )}
-          </p>
+            {/* Only the stars: a text may give away the story. */}
+            {review.rating && (
+              <ShareButton
+                label={
+                  <span>
+                    Share your rating <span className="sr-only">of {film.title}</span>
+                  </span>
+                }
+                title={film.title}
+                text={`I gave ${film.title} ${review.rating} out of 5 stars.`}
+                url={`${window.location.origin}${path}`}
+              />
+            )}
+          </div>
         )}
       </div>
     </li>
