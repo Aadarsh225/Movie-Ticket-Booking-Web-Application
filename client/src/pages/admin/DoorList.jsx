@@ -24,11 +24,14 @@ function Seats({ items: loaded, show }) {
   const times = here.loaded === loaded ? here.times : {};
   const items = loaded.map((seat) => ({ ...seat, checkedInAt: seat.checkedInAt ?? times[seat.bookingId] }));
   const [onlyMissing, setOnlyMissing] = useState(false);
+  const [byName, setByName] = useState(false);
   const [text, setText] = useState('');
   const missing = items.filter((seat) => !seat.checkedInAt);
   const spaces = items.filter((seat) => seat.wheelchair);
   const wanted = text.trim().toLowerCase();
-  const found = (onlyMissing ? missing : items).filter((seat) => [seat.label, seat.customer, seat.reference].some((value) => value.toLowerCase().includes(wanted)));
+  const matching = (onlyMissing ? missing : items).filter((seat) => [seat.label, seat.customer, seat.reference].some((value) => value.toLowerCase().includes(wanted)));
+  // Several seats of one person stay in the order of the hall.
+  const found = byName ? matching.toSorted((a, b) => a.customer.localeCompare(b.customer)) : matching;
 
   function finishCheckIn({ id, reference, seats, checkedInAt }) {
     notify(`${reference} is checked in: ${seats.length} ${seats.length === 1 ? 'seat' : 'seats'}.`);
@@ -53,6 +56,7 @@ function Seats({ items: loaded, show }) {
       <div className="mb-4 space-y-3 print:hidden">
         <Input label="Seat, name or reference" type="search" value={text} onChange={(event) => setText(event.target.value)} autoComplete="off" className="max-w-sm" />
         <Checkbox label="Only seats not checked in yet" checked={onlyMissing} onChange={(event) => setOnlyMissing(event.target.checked)} />
+        <Checkbox label="In order of the names" checked={byName} onChange={(event) => setByName(event.target.checked)} />
         {found.length > 0 && (
           <Button variant="secondary" onClick={download}>
             Download as spreadsheet

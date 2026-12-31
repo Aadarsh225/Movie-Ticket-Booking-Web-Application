@@ -308,3 +308,15 @@ test('bookings can begin with the highest total, also in the download', async ()
   await userEvent.click(screen.getByRole('button', { name: 'Download as spreadsheet' }));
   expect(get.mock.calls.map(([url]) => url)).toEqual(expect.arrayContaining(['/admin/bookings?status=confirmed&sort=total&page=1', '/admin/bookings/export?status=confirmed&sort=total']));
 });
+test('the door list can be in the order of the names, also in the download', async () => {
+  const seat = (label, customer) => ({ id: label, label, wheelchair: false, customer, reference: `REF${label}`, checkedInAt: null });
+  mockAdminApi(() => ({ show: adminShow, snacks: [], items: [seat('A1', 'Ravi Das'), seat('A2', 'asha rao'), seat('A3', 'Meera'), seat('A4', 'asha rao')] }));
+  open('/admin/shows/s1/door');
+  const seats = () => within(screen.getByRole('region', { name: 'Door list' })).getAllByRole('row').slice(1).map((row) => row.cells[0].textContent);
+  await userEvent.click(await screen.findByLabelText('In order of the names'));
+  expect(seats()).toEqual(['A2', 'A4', 'A3', 'A1']);
+  await userEvent.click(screen.getByRole('button', { name: 'Download as spreadsheet' }));
+  expect(saveFile.mock.lastCall[2].split('\r\n').slice(1, 5).map((row) => row.split(',')[0])).toEqual(['A2', 'A4', 'A3', 'A1']);
+  await userEvent.click(screen.getByLabelText('In order of the names'));
+  expect(seats()).toEqual(['A1', 'A2', 'A3', 'A4']);
+});
