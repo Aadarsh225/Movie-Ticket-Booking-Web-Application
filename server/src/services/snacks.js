@@ -7,7 +7,19 @@ import { lockUnpaid, setPrice, storeSnacks } from './pricing.js';
 
 const details = { id: snacks.id, name: snacks.name, price: snacks.price, vegetarian: snacks.vegetarian, allergens: snacks.allergens };
 
-export const listSnacks = (db) => db.select(details).from(snacks).where(eq(snacks.isActive, true)).orderBy(asc(snacks.name));
+// The outer table is written out, because Drizzle leaves its name out of a query on one table.
+const soldLately = sql`(select coalesce(sum(ordered.quantity), 0) from booking_snacks ordered inner join bookings on bookings.id = ordered.booking_id where ordered.snack_id = snacks.id and bookings.status = 'confirmed' and bookings.confirmed_at > now() - interval '30 days')`.mapWith(Number);
+
+// The menu, with the snack that was sold most in the last 30 days marked. How much was sold stays with the staff.
+export async function listSnacks(db) {
+  const menu = await db
+    .select({ ...details, sold: soldLately })
+    .from(snacks)
+    .where(eq(snacks.isActive, true))
+    .orderBy(asc(snacks.name));
+  const most = Math.max(1, ...menu.map((snack) => snack.sold));
+  return menu.map(({ sold, ...snack }) => ({ ...snack, popular: sold === most }));
+}
 
 // What the customer had with their latest paid booking with snacks, as far as it is still sold.
 export async function listLastSnacks(db, user) {

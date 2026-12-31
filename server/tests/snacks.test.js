@@ -194,3 +194,27 @@ test('the snacks of the latest paid booking are offered again, without those no 
   expect(await last('ravi')).toEqual([]);
   await request(app).get('/api/bookings/last-snacks').expect(401);
 });
+
+test('the snack sold most in the last 30 days is marked, without saying how much was sold', async () => {
+  const menu = async () => (await request(app).get('/api/snacks').expect(200)).body.items;
+  const popular = async () => (await menu()).filter((snack) => snack.popular).map((snack) => snack.name);
+  expect(await popular()).toEqual([]);
+  const { userId, showId } = await db.query.bookings.findFirst();
+  const ordered = async (snack, quantity, values) => {
+    const booking = await make.booking({ id: userId }, { id: showId, startsAt: inHours(5) }, values);
+    await db.insert(bookingSnacks).values({ bookingId: booking.id, snackId: snack.id, name: snack.name, price: snack.price, quantity });
+  };
+  const paid = { status: 'confirmed', confirmedAt: new Date() };
+  await ordered(cola, 2, paid);
+  await ordered(cola, 2, paid);
+  await ordered(popcorn, 3, paid);
+  await ordered(popcorn, 9, { status: 'cancelled', confirmedAt: new Date() });
+  await ordered(popcorn, 9, { status: 'confirmed', confirmedAt: inHours(-31 * 24) });
+  expect(await popular()).toEqual(['Cola']);
+  expect(await menu()).toEqual([
+    { id: cola.id, name: 'Cola', price: 9050, vegetarian: cola.vegetarian, allergens: cola.allergens, popular: true },
+    { id: popcorn.id, name: 'Popcorn', price: 15000, vegetarian: popcorn.vegetarian, allergens: popcorn.allergens, popular: false },
+  ]);
+  await send('patch', `/snacks/${cola.id}`, { isActive: false }).expect(200);
+  expect(await popular()).toEqual(['Popcorn']);
+});

@@ -168,3 +168,10 @@ test('the snacks of last time replace the choice with one click', async () => {
   await screen.findByLabelText('Popcorn, ₹150');
   expect(screen.queryByRole('button', { name: 'Same snacks as last time' })).not.toBeInTheDocument();
 });
+
+test('the most popular snack is marked in the menu', async () => {
+  answer([{ ...popcorn, popular: true }, { ...popcorn, id: 'n2', name: 'Cola', popular: false }], booking);
+  open('/bookings/b1');
+  expect(await screen.findByLabelText('Popcorn, ₹150 Most popular')).toBeInTheDocument();
+  expect(screen.getByLabelText('Cola, ₹150')).toBeInTheDocument();
+});

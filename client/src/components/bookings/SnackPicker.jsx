@@ -67,7 +67,7 @@ export default function SnackPicker({ booking, onChanged }) {
             key={snack.id}
             label={
               <span className="flex flex-wrap items-center gap-x-3">
-                {snack.name}, {formatPrice(snack.price)} <Diet vegetarian={snack.vegetarian} /> {snack.allergens && <span className="min-w-0 text-sm font-normal wrap-anywhere text-haze">Allergens: {snack.allergens}</span>}
+                {snack.name}, {formatPrice(snack.price)} <Diet vegetarian={snack.vegetarian} /> {snack.popular && <span className="text-sm text-marquee">Most popular</span>} {snack.allergens && <span className="min-w-0 text-sm font-normal wrap-anywhere text-haze">Allergens: {snack.allergens}</span>}
               </span>
             }
             value={amounts[snack.id] ?? 0}
