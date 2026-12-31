@@ -154,3 +154,23 @@ test('staff download the messages that match the choices', async () => {
   await vi.waitFor(() => expect(saveFile).toHaveBeenCalledWith(expect.stringMatching(/^messages-\d{4}-\d\d-\d\d\.csv$/), 'text/csv', '\uFEFFWritten at\r\n'));
   expect(get.mock.calls.map(([url]) => url)).toContain('/admin/messages/export?topic=payment&state=waiting');
 });
+test('a message that was not sent is still there later, only for the same booking and account', async () => {
+  let id = 'u1';
+  mockApi((url) => ({ '/me': { id, role: 'user' }, '/questions': { items: [] } })[url.pathname] ?? page([]));
+  vi.spyOn(api, 'post').mockResolvedValue({ data: message });
+  const field = async (path) => {
+    cleanup();
+    open(path);
+    return screen.findByLabelText('Your message');
+  };
+  await userEvent.type(await field('/help'), 'Is there parking?');
+  expect(await field('/help?booking=ABCD2345')).toHaveValue('Booking ABCD2345: ');
+  id = 'u2';
+  expect(await field('/help')).toHaveValue('');
+  id = 'u1';
+  expect(await field('/help')).toHaveValue('Is there parking?');
+  await userEvent.click(screen.getByRole('button', { name: 'Send message' }));
+  await waitFor(() => expect(screen.getByLabelText('Your message')).toHaveValue(''));
+  expect(api.post).toHaveBeenCalledWith('/messages', { topic: 'other', text: 'Is there parking?' });
+  expect(await field('/help')).toHaveValue('');
+});

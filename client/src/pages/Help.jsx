@@ -14,16 +14,20 @@ import { api, fieldError } from '../lib/api.js';
 import { formatDuration, formatReleaseDate, indianDate } from '../lib/format.js';
 import { topics } from '../lib/topics.js';
 import { useApi } from '../lib/useApi.js';
+import { useDraft } from '../lib/useDraft.js';
 import { useSubmit } from '../lib/useSubmit.js';
 
-function MessageForm({ topic, start, onSent }) {
+function MessageForm({ topic, start, about, onSent }) {
   const { busy, error, submit } = useSubmit();
+  // One for each booking, so that a question about another one does not turn up here.
+  const { draft, keep, forget } = useDraft(`message ${about}`);
 
   async function send(event) {
     event.preventDefault();
     const form = event.currentTarget;
     const sent = await submit(() => api.post('/messages', Object.fromEntries(new FormData(form))));
     if (!sent) return;
+    forget();
     form.elements.text.value = '';
     onSent();
   }
@@ -31,7 +35,7 @@ function MessageForm({ topic, start, onSent }) {
   return (
     <form onSubmit={send} className="mt-8 space-y-4">
       <Select label="What is it about?" name="topic" options={Object.entries(topics)} defaultValue={topic} className="max-w-xs" />
-      <Input label="Your message" name="text" multiline rows={5} required maxLength={2000} defaultValue={start} hint="Say which cinema, film or booking it is about." error={fieldError(error, 'text') ?? error?.message} />
+      <Input label="Your message" name="text" multiline rows={5} required maxLength={2000} defaultValue={draft ?? start} onChange={(event) => keep(event.target.value)} hint="Say which cinema, film or booking it is about." error={fieldError(error, 'text') ?? error?.message} />
       <Button type="submit" loading={busy}>
         Send message
       </Button>
@@ -110,7 +114,7 @@ function Contact() {
 
   return (
     <>
-      <MessageForm topic={booking ? 'booking' : 'other'} start={booking ? `Booking ${booking}: ` : ''} onSent={finish} />
+      <MessageForm topic={booking ? 'booking' : 'other'} start={booking ? `Booking ${booking}: ` : ''} about={booking ?? 'anything'} onSent={finish} />
       <h2 className="mt-14 mb-4 text-3xl">Your messages</h2>
       {data?.answerSeconds != null && <p className="mb-4 text-haze">An answer takes {formatDuration(data.answerSeconds * 1000)} on average.</p>}
       {loading && <Skeleton className="h-32" />}
