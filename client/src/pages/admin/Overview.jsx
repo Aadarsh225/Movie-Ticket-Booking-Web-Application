@@ -3,6 +3,7 @@ import AdminPage from '../../components/admin/AdminPage.jsx';
 import Loaded from '../../components/admin/Loaded.jsx';
 import NoticeForm from '../../components/admin/NoticeForm.jsx';
 import Table from '../../components/admin/Table.jsx';
+import ShareButton from '../../components/movies/ShareButton.jsx';
 import { describeChange } from '../../lib/compare.js';
 import { formatPrice, formatShowDay, formatShowTime, indianDate } from '../../lib/format.js';
 import { useApi } from '../../lib/useApi.js';
@@ -19,6 +20,12 @@ const tiles = (stats) => [
   ['Active movies', countFormat.format(stats.activeMovies)],
   ['Upcoming showtimes', countFormat.format(stats.upcomingShows)],
 ];
+
+// The same numbers as the tiles, for colleagues.
+function describeToday({ today, week }) {
+  const line = ({ revenue, tickets, bookings }) => `${formatPrice(revenue)}, ${countFormat.format(tickets)} ${tickets === 1 ? 'ticket' : 'tickets'}, ${countFormat.format(bookings)} ${bookings === 1 ? 'booking' : 'bookings'}`;
+  return `${formatShowDay(new Date())}, until ${formatShowTime(new Date())}: ${line(today)}\nLast 7 days: ${line(week)}`;
+}
 
 const weekTiles = [
   ['Revenue', 'revenue', formatPrice],
@@ -83,7 +90,7 @@ export default function Overview() {
   const waiting = useApi('/admin/messages').data?.waiting;
   const reported = useApi('/admin/reviews').data?.total;
   return (
-    <AdminPage title="Overview">
+    <AdminPage title="Overview" actions={stats.data && <ShareButton label="Share today's numbers" title="Ticket sales" text={describeToday(stats.data)} />}>
       {waiting > 0 && (
         <p className="mb-6">
           <Link to="/admin/messages" className="inline-flex min-h-11 items-center font-semibold text-marquee underline underline-offset-4">

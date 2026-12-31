@@ -445,7 +445,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T416** Let the site choose a film from the watchlist. *Check: every saved film that fits the choices can come up, also from other pages, and a single one needs no choice.*
 - [x] **T417** Find the cinema of the next film on the map from the home page. *Check: the link has the name and address.*
 - [x] **T418** From a quiet or nearly full showtime to the place where it is changed, for staff. *Check: only its film, cinema and day are listed.*
-- [ ] **T419** Share the numbers of today, for staff. *Check: they are the ones on the page, and nothing is offered before they are loaded.*
+- [x] **T419** Share the numbers of today, for staff. *Check: they are the ones on the page, and nothing is offered before they are loaded.*
 - [ ] **T420** From a customer to all their messages, for staff. *Check: the waiting ones lead only to those of this customer.*
 
 ## Phase 12: Testing and security

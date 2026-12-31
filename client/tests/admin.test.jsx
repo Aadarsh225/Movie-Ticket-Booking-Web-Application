@@ -145,3 +145,19 @@ test('films without showtimes are counted, unless there are no showtimes at all'
   expect(await screen.findByRole('link', { name: 'There are no upcoming showtimes. Plan some' })).toBeInTheDocument();
   expect(screen.queryByRole('link', { name: /have no showtimes/ })).not.toBeInTheDocument();
 });
+
+test('the numbers of today are shared as they are on the page, once they are loaded', async () => {
+  const share = vi.fn().mockResolvedValue();
+  Object.defineProperty(navigator, 'share', { value: share, configurable: true });
+  let working = false;
+  mockAdminApi((url) => (url.pathname === '/admin/shows' || working ? answer(url) : Promise.reject(httpError(500, 'X', 'Broken'))));
+  open('/admin');
+  await screen.findByRole('alert');
+  expect(screen.queryByRole('button', { name: "Share today's numbers" })).not.toBeInTheDocument();
+  working = true;
+  await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+  await userEvent.click(await screen.findByRole('button', { name: "Share today's numbers" }));
+  const [{ text }] = share.mock.lastCall;
+  expect(text).toMatch(/^\w+, \d+ \w+, until \d+:\d\d\s[ap]m: ₹500\.50, 2 tickets, 1 booking\nLast 7 days: ₹1,125, 4 tickets, 3 bookings$/);
+  delete navigator.share;
+});
