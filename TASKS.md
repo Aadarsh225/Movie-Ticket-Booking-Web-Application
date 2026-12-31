@@ -3,7 +3,7 @@
 One task = one tested commit. A box is ticked only when the work is implemented and its check has been run.
 Design details are in [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
-**Current task:** none, all tasks are done
+**Current task:** T391 to T395, more features
 **Known errors:** none
 **Next step:** Razorpay can replace the demo gateway once its keys are available. Payments use a demo gateway because Razorpay keys are not available.
 
@@ -417,6 +417,11 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T388** The door list by name, for staff. *Check: also in the spreadsheet and on paper, and the seats of one person stay in order.*
 - [x] **T389** A new promo code that nobody can guess, with one click, for staff. *Check: without letters and numbers that look alike, and it can still be changed.*
 - [x] **T390** Back to the top from the end of every page. *Check: the keyboard focus goes there too.*
+- [x] **T391** Download the films seen as a spreadsheet. *Check: every page of the list that is open, with the own stars and review.*
+- [ ] **T392** Book the next show of a film right from the watchlist. *Check: it leads to the show whose time is written there, and only when there is one.*
+- [ ] **T393** Search the common questions, for staff. *Check: they can only be moved while all are listed.*
+- [ ] **T394** Cinemas without showtimes to come, for staff. *Check: not those closed for booking.*
+- [ ] **T395** Customers who joined in the last 7 days, for staff. *Check: as many as the overview counts, which leads there.*
 
 ## Phase 12: Testing and security
 - [x] **T52** Full customer and admin journeys in a browser. *Check: findings fixed and rerun.*

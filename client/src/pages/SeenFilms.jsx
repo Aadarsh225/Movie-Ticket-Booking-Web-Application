@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Link } from 'react-router';
 import CinemaReply from '../components/movies/CinemaReply.jsx';
 import Poster from '../components/movies/Poster.jsx';
+import SeenFilmsFile from '../components/movies/SeenFilmsFile.jsx';
 import StarPicker from '../components/movies/StarPicker.jsx';
 import Stars from '../components/movies/Stars.jsx';
 import Button from '../components/ui/Button.jsx';
@@ -202,6 +203,7 @@ export default function SeenFilms() {
           </ul>
         )}
         {data && <Pagination page={page} pages={data.pages} onChange={goTo} />}
+        {data?.items.length > 0 && <SeenFilmsFile query={query} />}
       </div>
     </div>
   );

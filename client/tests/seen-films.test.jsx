@@ -1,10 +1,12 @@
 import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { api } from '../src/lib/api.js';
+import { saveFile } from '../src/lib/download.js';
 import { clerk } from './clerk-mock.jsx';
 import { booking, httpError, mockApi, open, page } from './helpers.jsx';
 
 vi.mock('@clerk/react', () => import('./clerk-mock.jsx'));
+vi.mock('../src/lib/download.js', () => ({ saveFile: vi.fn() }));
 beforeEach(() => {
   clerk.reset();
   clerk.state.signedIn = true;
@@ -12,7 +14,7 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 const film = { id: 'm1', title: 'Night Train', posterUrl: null, isActive: true, visits: 2, lastSeen: '2027-01-10T20:00:00Z', myRating: 4 };
-const mockFilms = (answer) => mockApi((url) => ({ '/me': { id: 'u1', role: 'user' }, '/bookings': page([booking]) })[url.pathname] ?? answer());
+const mockFilms = (answer) => mockApi((url) => ({ '/me': { id: 'u1', role: 'user' }, '/bookings': page([booking]) })[url.pathname] ?? answer(url));
 
 test('seen films show the visits, the total time and the own rating or a link to rate', async () => {
   mockFilms(() => ({ ...page([film, { ...film, id: 'm2', title: 'Last Reel', visits: 1, myRating: null }, { ...film, id: 'm3', title: 'Gone', isActive: false, myRating: null }]), minutes: 290 }));
@@ -222,4 +224,24 @@ test('a film says at which cinema it was seen last', async () => {
   mockFilms(() => ({ ...page([{ ...film, lastCinema: 'Palace, Puri' }]), minutes: 125 }));
   open('/films-seen');
   expect(await screen.findByText('Seen 2 times, last on 11 January 2027 at Palace, Puri')).toBeInTheDocument();
+});
+test('every page of the open list is downloaded as a spreadsheet, after a failed try', async () => {
+  let broken = false;
+  const second = { ...film, id: 'm2', title: '=Rain, again', visits: 1, lastCinema: 'Palace, Puri', myRating: null };
+  mockFilms((url) => {
+    if (broken) throw httpError(500, 'X', 'Broken');
+    return { ...page(url.searchParams.get('page') === '2' ? [second] : [{ ...film, myReview: 'So "good" again' }], 2), minutes: 125 };
+  });
+  open('/films-seen?year=2027&page=2');
+  const button = await screen.findByRole('button', { name: 'Download these films as spreadsheet' });
+  broken = true;
+  await userEvent.click(button);
+  expect(await screen.findByText('Broken')).toBeInTheDocument();
+  expect(saveFile).not.toHaveBeenCalled();
+  broken = false;
+  api.get.mockClear();
+  await userEvent.click(button);
+  await vi.waitFor(() => expect(saveFile).toHaveBeenCalledOnce());
+  expect(api.get.mock.calls.map(([url]) => url)).toEqual(['/me/films?year=2027&page=1', '/me/films?year=2027&page=2']);
+  expect(saveFile).toHaveBeenCalledWith('films-seen.csv', 'text/csv', '\uFEFFFilm,Times seen,Seen last,Cinema,My stars,My review\r\nNight Train,2,2027-01-11 01:30,,4,"So ""good"" again"\r\n"\'=Rain, again",1,2027-01-11 01:30,"Palace, Puri",,\r\n');
 });
