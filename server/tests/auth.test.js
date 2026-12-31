@@ -38,7 +38,7 @@ test('a first visit stores the customer, even with simultaneous requests', async
   const app = testApp({ db });
   const responses = await Promise.all(Array.from({ length: 6 }, () => request(app).get('/api/me').set(as('user_1'))));
   expect(responses.map(({ status }) => status)).toEqual(Array(6).fill(200));
-  expect(responses[0].body).toEqual({ id: expect.any(String), name: 'user_1', email: 'user_1@example.com', imageUrl: null, role: 'user', wantsReminders: true, wantsReviewRequests: true });
+  expect(responses[0].body).toEqual({ id: expect.any(String), name: 'user_1', email: 'user_1@example.com', imageUrl: null, role: 'user', wantsReminders: true, wantsReviewRequests: true, wantsOpenings: true });
   expect(await db.select().from(users)).toHaveLength(1);
 });
 

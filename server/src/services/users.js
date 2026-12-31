@@ -13,7 +13,7 @@ export async function saveProfile(db, clerkId, profile) {
   return user;
 }
 
-export const publicUser = ({ id, name, email, imageUrl, role, wantsReminders, wantsReviewRequests }) => ({ id, name, email, imageUrl, role, wantsReminders, wantsReviewRequests });
+export const publicUser = ({ id, name, email, imageUrl, role, wantsReminders, wantsReviewRequests, wantsOpenings }) => ({ id, name, email, imageUrl, role, wantsReminders, wantsReviewRequests, wantsOpenings });
 
 export async function chooseEmails(db, user, choices) {
   const [saved] = await db.update(users).set(choices).where(eq(users.id, user.id)).returning();

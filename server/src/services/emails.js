@@ -124,7 +124,7 @@ export function createEmails({ db, mailer, siteUrl }) {
       .from(watchlist)
       .innerJoin(movies, eq(movies.id, watchlist.movieId))
       .innerJoin(users, eq(users.id, watchlist.userId))
-      .where(and(watchlist.awaitsOpening, eq(movies.isActive, true), hasUpcomingShow(db)))
+      .where(and(watchlist.awaitsOpening, users.wantsOpenings, eq(movies.isActive, true), hasUpcomingShow(db)))
       .orderBy(asc(watchlist.createdAt))
       .limit(BATCH);
     return sendEach(waiting, ({ movie, user }) => {
@@ -132,7 +132,7 @@ export function createEmails({ db, mailer, siteUrl }) {
       return {
         claim: db.update(watchlist).set({ awaitsOpening: false }).where(and(entry, watchlist.awaitsOpening)).returning({ movieId: watchlist.movieId }),
         what: `the opening of film ${movie.id}`,
-        write: async () => ({ to: user.email, ...openingEmail({ movie, user, shows: await listMovieShows(db, movie.id) }, `${siteUrl}/movies/${movie.id}`) }),
+        write: async () => ({ to: user.email, ...openingEmail({ movie, user, shows: await listMovieShows(db, movie.id) }, `${siteUrl}/movies/${movie.id}`, `${siteUrl}/profile`) }),
         undo: () => db.update(watchlist).set({ awaitsOpening: true }).where(entry),
       };
     });

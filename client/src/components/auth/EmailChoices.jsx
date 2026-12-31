@@ -7,7 +7,7 @@ import Checkbox from '../ui/Checkbox.jsx';
 import Skeleton from '../ui/Skeleton.jsx';
 import { ErrorState } from '../ui/StateMessage.jsx';
 
-const choices = { wantsReminders: 'A reminder 3 hours before my show', wantsReviewRequests: 'A request to rate a film the day after I saw it' };
+const choices = { wantsReminders: 'A reminder 3 hours before my show', wantsOpenings: 'News that a film on my watchlist can be booked', wantsReviewRequests: 'A request to rate a film the day after I saw it' };
 
 function ChoicesForm({ saved }) {
   const { busy, error, submit } = useSubmit();
@@ -45,13 +45,13 @@ export default function EmailChoices() {
       <h2 id="emails" className="text-3xl">
         Emails
       </h2>
-      <p className="mt-1 max-w-prose text-haze">Tickets, cancellations and answers to your messages are always sent. So are emails you ask for on the page of a film or showtime.</p>
+      <p className="mt-1 max-w-prose text-haze">Tickets, cancellations and answers to your messages are always sent. So are emails you ask for on the page of a showtime.</p>
       {error && <ErrorState message={error.message} onRetry={reload} />}
       {data && <ChoicesForm saved={data} />}
       {!error && !data && (
         <div role="status" className="mt-3">
           <span className="sr-only">Loading your email choices</span>
-          <Skeleton className="h-36" />
+          <Skeleton className="h-48" />
         </div>
       )}
     </section>

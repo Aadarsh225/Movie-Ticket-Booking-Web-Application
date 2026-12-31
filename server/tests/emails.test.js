@@ -258,3 +258,21 @@ test('there is no ticket to send without a paid, upcoming booking, and a failure
   expect(await send({})).toEqual([502, 'EMAIL_NOT_SENT']);
   log.mockRestore();
 });
+
+test('customers who turned news of their watchlist off get none until they want it again', async () => {
+  await make.user({ clerkId: 'ravi', name: 'Ravi', email: 'ravi@example.com' });
+  const app = testApp({ db, mailer });
+  const film = await make.movie({ title: 'Paper Moons' });
+  await save(app, film);
+  await save(app, film, 'ravi');
+  const choose = (wantsOpenings) => request(app).patch('/api/me').set(as('asha')).send({ wantsOpenings }).expect(200);
+  expect((await choose(false)).body.wantsOpenings).toBe(false);
+  await make.show(film, await make.screen(await make.cinema()), inHours(50));
+  await emails.sendDue();
+  expect(mailer.send.mock.calls.map(([mail]) => mail.to)).toEqual(['ravi@example.com']);
+  expect(mailer.send.mock.calls[0][0].text).toContain('Choose which emails you get: https://site.example/profile');
+  await choose(true);
+  await emails.sendDue();
+  await emails.sendDue();
+  expect(mailer.send.mock.calls.map(([mail]) => mail.to)).toEqual(['ravi@example.com', 'asha@example.com']);
+});

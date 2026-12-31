@@ -14,11 +14,12 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 test('email choices are shown and saved, and a failure keeps them', async () => {
-  mockApi(() => ({ id: 'u1', role: 'user', wantsReminders: true, wantsReviewRequests: false }));
+  mockApi(() => ({ id: 'u1', role: 'user', wantsReminders: true, wantsReviewRequests: false, wantsOpenings: true }));
   const patch = vi.spyOn(api, 'patch').mockRejectedValueOnce(httpError(500, 'ERROR', 'Something went wrong.'));
   open('/profile');
   const reminders = await screen.findByLabelText(/^A reminder/);
   expect(reminders).toBeChecked();
+  expect(screen.getByLabelText('News that a film on my watchlist can be booked')).toBeChecked();
   expect(screen.getByLabelText(/^A request to rate/)).not.toBeChecked();
   await userEvent.click(reminders);
   const save = screen.getByRole('button', { name: 'Save email choices' });
@@ -27,7 +28,7 @@ test('email choices are shown and saved, and a failure keeps them', async () => 
   expect(reminders).not.toBeChecked();
   patch.mockResolvedValue({ data: {} });
   await userEvent.click(save);
-  expect(patch).toHaveBeenLastCalledWith('/me', { wantsReminders: false, wantsReviewRequests: false });
+  expect(patch).toHaveBeenLastCalledWith('/me', { wantsReminders: false, wantsReviewRequests: false, wantsOpenings: true });
   expect(await screen.findByText('Your email choices were saved.')).toBeInTheDocument();
 });
 

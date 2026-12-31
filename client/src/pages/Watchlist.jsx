@@ -71,7 +71,7 @@ export default function Watchlist() {
       <h1 ref={heading} tabIndex={-1} className="text-5xl font-extrabold outline-none sm:text-6xl">
         Watchlist
       </h1>
-      <p className="mt-3 max-w-prose text-haze">Save a film before its showtimes are out, and you get an email when booking opens.</p>
+      <p className="mt-3 max-w-prose text-haze">Save a film before its showtimes are out, and you get an email when booking opens, unless you turned that off in your profile.</p>
       <div className="mt-5 flex flex-wrap items-end gap-x-8 gap-y-3">
         <SearchForm className="" label="Title" value={values.q} onSearch={(q) => change({ q })} />
         <Select label="Sort by" value={values.sort} onChange={(event) => change({ sort: event.target.value })} options={sorts} />

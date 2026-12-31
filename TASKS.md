@@ -3,7 +3,7 @@
 One task = one tested commit. A box is ticked only when the work is implemented and its check has been run.
 Design details are in [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
-**Current task:** T311 to T315, more features
+**Current task:** none, all tasks are done
 **Known errors:** none
 **Next step:** Razorpay can replace the demo gateway once its keys are available. Payments use a demo gateway because Razorpay keys are not available.
 
@@ -341,7 +341,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T312** How early customers book, in the revenue report. *Check: whole Indian days between paying and the show, only money that was kept.*
 - [x] **T313** Add the day a film comes out to the calendar. *Check: a whole day in any time zone, and only for films that are not out yet.*
 - [x] **T314** Which snacks sold in the chosen dates, in the revenue report. *Check: the same money as the sum of the snacks, the highest first.*
-- [ ] **T315** Turn off the emails about films on the watchlist. *Check: nobody who turned them off gets one, everybody else still does, and the email says how.*
+- [x] **T315** Turn off the emails about films on the watchlist. *Check: nobody who turned them off gets one, everybody else still does, and the email says how.*
 
 ## Phase 12: Testing and security
 - [x] **T52** Full customer and admin journeys in a browser. *Check: findings fixed and rerun.*

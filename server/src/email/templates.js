@@ -57,7 +57,7 @@ export function cancellationEmail(booking, url) {
   });
 }
 
-export function openingEmail({ movie, user, shows }, url) {
+export function openingEmail({ movie, user, shows }, url, settingsUrl) {
   const [{ startsAt }] = shows;
   return compose({
     subject: `Booking is open: ${movie.title}`,
@@ -70,6 +70,7 @@ export function openingEmail({ movie, user, shows }, url) {
     ],
     url,
     action: 'Choose a showtime',
+    settingsUrl,
     closing: 'You get this email once for each film you saved before its booking opened.',
   });
 }

@@ -8,7 +8,7 @@ import { findHabits, listSeenFilms } from '../services/seen.js';
 import { chooseEmails, publicUser, saveProfile } from '../services/users.js';
 import { patchOf } from './admin/schemas.js';
 
-const emailChoices = patchOf(z.strictObject({ wantsReminders: z.boolean(), wantsReviewRequests: z.boolean() }));
+const emailChoices = patchOf(z.strictObject({ wantsReminders: z.boolean(), wantsReviewRequests: z.boolean(), wantsOpenings: z.boolean() }));
 
 export function meRouter({ db, loadProfile }) {
   const router = Router();
