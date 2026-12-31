@@ -8,7 +8,7 @@ beforeEach(() => clerk.reset());
 afterEach(() => vi.restoreAllMocks());
 
 const list = (items, extra) => ({ items, page: 1, pages: 1, total: items.length, ...extra });
-const filters = { genres: ['Drama', 'Thriller'], languages: ['en', 'hi'], cities: ['Cuttack', 'Puri'] };
+const filters = { genres: ['Drama', 'Thriller'], languages: ['en', 'hi'], cities: ['Cuttack', 'Puri'], years: [2026, 2025] };
 
 function mockList(answer) {
   return mockApi((url) => (url.pathname === '/movies/filters' ? filters : answer(url.searchParams)));
@@ -284,4 +284,22 @@ test('films can begin with those most people want to see', async () => {
   expect(router.state.location.search).toBe('?sort=wanted');
   await screen.findByRole('link', { name: 'Night Train' });
   expect(get.mock.calls.map(([url]) => url)).toContain('/movies?page=1&sort=wanted');
+});
+
+test('films are narrowed to the year they came out, offered only with several years', async () => {
+  const get = mockApi((url) => (url.pathname === '/movies/filters' ? filters : page([movie])));
+  const router = open('/movies?page=2');
+  const field = await screen.findByLabelText('Came out in');
+  expect([...field.options].map((option) => option.text)).toEqual(['Any year', '2026', '2025']);
+  await userEvent.selectOptions(field, '2025');
+  expect(router.state.location.search).toBe('?year=2025');
+  await screen.findByRole('link', { name: 'Night Train' });
+  expect(get.mock.calls.map(([url]) => url)).toContain('/movies?page=1&year=2025');
+  await userEvent.click(screen.getByRole('button', { name: 'Clear all filters' }));
+  expect(router.state.location.search).toBe('');
+  get.mockImplementation(async (url) => ({ data: url === '/movies/filters' ? { ...filters, years: [2026] } : page([movie]) }));
+  await act(() => router.navigate('/'));
+  await act(() => router.navigate('/movies'));
+  await screen.findByRole('link', { name: 'Night Train' });
+  expect(screen.queryByLabelText('Came out in')).not.toBeInTheDocument();
 });

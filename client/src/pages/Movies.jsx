@@ -57,7 +57,7 @@ const lengths = [
   ['long', 'Over 2 hours'],
 ];
 
-const filterNames = ['q', 'person', 'section', 'date', 'city', 'format', 'genre', 'language', 'age', 'length', 'rated', 'unseen', 'sort'];
+const filterNames = ['q', 'person', 'section', 'date', 'city', 'format', 'genre', 'language', 'age', 'length', 'year', 'rated', 'unseen', 'sort'];
 
 // The last page the server gives.
 const MAX_PAGE = 1000;
@@ -166,6 +166,7 @@ export default function Movies() {
         />
         <Select label="Suitable for" options={ages} {...field('age')} />
         <Select label="Length" options={lengths} {...field('length')} />
+        {(choices?.years?.length > 1 || filters.year) && <Select label="Came out in" options={[['', 'Any year'], ...withCurrent((choices?.years ?? []).map(String), filters.year).map((year) => [year, year])]} {...field('year')} />}
         <Select label="Rating" options={ratings} {...field('rated')} />
         {status === 'ready' && <Checkbox label="Only films I have not seen" checked={filters.unseen === 'true'} onChange={(event) => change('unseen', event.target.checked ? 'true' : '')} />}
         <Select label="Sort by" options={sorts} {...field('sort')} value={filters.sort || 'popular'} />

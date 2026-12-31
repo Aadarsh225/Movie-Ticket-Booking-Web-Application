@@ -18,7 +18,7 @@ test('hidden movies never appear in lists, filters or details', async () => {
   const hidden = await make.movie({ title: 'Hidden', genres: ['Secret'], language: 'xx', isActive: false });
   await make.movie({ title: 'Shown', genres: ['Drama'] });
   expect(await titles()).toEqual(['Shown']);
-  expect((await request(app).get('/api/movies/filters')).body).toEqual({ genres: ['Drama'], languages: ['en'], cities: [] });
+  expect((await request(app).get('/api/movies/filters')).body).toEqual({ genres: ['Drama'], languages: ['en'], years: [2026], cities: [] });
   const { body } = await request(app).get(`/api/movies/${hidden.id}`).expect(404);
   expect(body.error.code).toBe('MOVIE_NOT_FOUND');
 });
@@ -262,4 +262,12 @@ test('films can begin with those on the most watchlists, without saying how many
   }
   expect(await titles('?sort=wanted')).toEqual(['Wanted by both', 'Wanted by one', 'Popular elsewhere', 'Unknown']);
   expect(Object.keys((await request(app).get('/api/movies?sort=wanted')).body.items[0]).filter((name) => /saved|wanted|user/i.test(name))).toEqual([]);
+});
+
+test('films are narrowed to the year they came out, with its first and last day', async () => {
+  for (const [title, releaseDate, isActive] of [['Old', '2024-12-31', true], ['First day', '2025-01-01', true], ['Last day', '2025-12-31', true], ['New', '2026-01-01', true], ['Hidden', '1999-05-05', false]]) await make.movie({ title, releaseDate, isActive });
+  expect(await titles('?year=2025&sort=title')).toEqual(['First day', 'Last day']);
+  expect(await titles('?year=1999')).toEqual([]);
+  expect((await request(app).get('/api/movies/filters')).body.years).toEqual([2026, 2025, 2024]);
+  await request(app).get('/api/movies?year=last').expect(400);
 });

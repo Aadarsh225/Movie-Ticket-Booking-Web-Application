@@ -83,7 +83,7 @@ export const seenBy = (db, user) =>
     .innerJoin(shows, eq(shows.id, bookings.showId))
     .where(and(eq(bookings.userId, user.id), eq(shows.movieId, movies.id), eq(bookings.status, 'confirmed'), lte(shows.startsAt, new Date())));
 
-export async function listMovies(db, { q, person, genre, language, age, length, rated, date, city, format, section, unseen, sort, page, limit }, user) {
+export async function listMovies(db, { q, person, genre, language, age, length, year, rated, date, city, format, section, unseen, sort, page, limit }, user) {
   // Only undefined conditions are skipped by and(); false would become part of the query.
   const conditions = [
     eq(movies.isActive, true),
@@ -94,6 +94,7 @@ export async function listMovies(db, { q, person, genre, language, age, length, 
     language && eq(movies.language, language),
     age && inArray(movies.certificate, suitableFor[age]),
     length && lengths[length],
+    year && and(gte(movies.releaseDate, `${year}-01-01`), lte(movies.releaseDate, `${year}-12-31`)),
     // Films without a rating are left out.
     rated && gte(movies.rating, rated),
     unseen && notExists(seenBy(db, user)),
@@ -126,12 +127,13 @@ export async function listMovies(db, { q, person, genre, language, age, length, 
 
 export async function movieFilters(db) {
   const active = eq(movies.isActive, true);
-  const [genres, languages, cities] = await Promise.all([
+  const [genres, languages, years, cities] = await Promise.all([
     db.selectDistinct({ value: sql`unnest(${movies.genres})`.as('value') }).from(movies).where(active).orderBy(sql`value`),
     db.selectDistinct({ value: movies.language }).from(movies).where(active).orderBy(movies.language),
+    db.selectDistinct({ value: sql`extract(year from ${movies.releaseDate})::int`.as('value') }).from(movies).where(active).orderBy(sql`value desc`),
     db.selectDistinct({ value: cinemas.city }).from(cinemas).where(eq(cinemas.isActive, true)).orderBy(cinemas.city),
   ]);
-  return { genres: genres.map((row) => row.value), languages: languages.map((row) => row.value), cities: cities.map((row) => row.value) };
+  return { genres: genres.map((row) => row.value), languages: languages.map((row) => row.value), years: years.map((row) => row.value), cities: cities.map((row) => row.value) };
 }
 
 export async function getMovie(db, id) {
