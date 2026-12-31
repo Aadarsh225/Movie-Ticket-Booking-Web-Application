@@ -180,3 +180,12 @@ test('a film is rated in the list, a failure can be tried again, and a text writ
   // The other film still waits for its stars.
   expect(screen.getByRole('group', { name: 'Your rating of Night Train' })).toBeInTheDocument();
 });
+
+test('the own review comes with the reply of the cinema and its helpful votes', async () => {
+  const rated = { ...film, myReview: 'So quiet', reply: 'Thank <b>you</b>', helpful: 2 };
+  mockFilms(() => ({ ...page([rated, { ...film, id: 'm2', title: 'Last Reel', reply: null, helpful: 1 }, { ...film, id: 'm3', title: 'Paper Moons', reply: null, helpful: 0 }]), minutes: 375 }));
+  open('/films-seen');
+  expect(await screen.findByText('Thank <b>you</b>')).toBeInTheDocument();
+  expect(screen.getAllByText('Reply from the cinema')).toHaveLength(1);
+  expect(screen.getAllByText(/found your review helpful/).map((line) => line.textContent)).toEqual(['2 people found your review helpful', '1 person found your review helpful']);
+});

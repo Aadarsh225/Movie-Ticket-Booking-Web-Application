@@ -1,6 +1,6 @@
 import request from 'supertest';
 import { afterAll, beforeEach, expect, test } from 'vitest';
-import { reviews } from '../src/db/schema.js';
+import { reviews, reviewVotes } from '../src/db/schema.js';
 import { factories, inHours } from './factories.js';
 import { as, testApp } from './test-app.js';
 import { connectTestDb } from './test-db.js';
@@ -34,8 +34,8 @@ test('only paid shows that have begun count, and one show counts once', async ()
 
   const { items, total, minutes } = await films('asha');
   expect(items).toEqual([
-    { id: train.id, title: 'Night Train', posterUrl: null, isActive: true, visits: 2, lastSeen: late.startsAt.toISOString(), myRating: 4, myReview: 'So quiet' },
-    { id: reel.id, title: 'Last Reel', posterUrl: null, isActive: false, visits: 1, lastSeen: other.startsAt.toISOString(), myRating: null, myReview: null },
+    { id: train.id, title: 'Night Train', posterUrl: null, isActive: true, visits: 2, lastSeen: late.startsAt.toISOString(), myRating: 4, myReview: 'So quiet', reply: null, helpful: 0 },
+    { id: reel.id, title: 'Last Reel', posterUrl: null, isActive: false, visits: 1, lastSeen: other.startsAt.toISOString(), myRating: null, myReview: null, reply: null, helpful: 0 },
   ]);
   expect([total, minutes]).toEqual([2, 290]);
   expect(await films('ravi')).toEqual({ items: [], page: 1, pages: 0, total: 0, minutes: 0, spent: 0 });
@@ -205,4 +205,20 @@ test('the films seen say what was paid for them, also for one year', async () =>
   expect((await films('asha')).spent).toBe(1100);
   expect((await films('asha', '?year=2025')).spent).toBe(800);
   expect((await films('asha', '?q=paper')).spent).toBe(0);
+});
+
+test('the reply and the helpful votes are those of the own review', async () => {
+  const [asha, ravi] = [await make.user({ clerkId: 'asha' }), await make.user({ clerkId: 'ravi' })];
+  const film = await make.movie();
+  const show = await make.show(film, await make.screen(await make.cinema()), inHours(-10));
+  for (const user of [asha, ravi]) await make.booking(user, show, paid);
+  const [own, other] = await db
+    .insert(reviews)
+    .values([{ movieId: film.id, userId: asha.id, rating: 4, text: 'So quiet', reply: 'Thank you' }, { movieId: film.id, userId: ravi.id, rating: 2, text: 'Too quiet' }])
+    .returning();
+  const kiran = await make.user({ clerkId: 'kiran' });
+  await db.insert(reviewVotes).values([[own, ravi], [own, kiran], [other, kiran]].map(([review, user]) => ({ reviewId: review.id, userId: user.id })));
+  const seen = async (customer) => (({ reply, helpful, visits }) => [reply, helpful, visits])((await films(customer)).items[0]);
+  expect(await seen('asha')).toEqual(['Thank you', 2, 1]);
+  expect(await seen('ravi')).toEqual([null, 1, 1]);
 });

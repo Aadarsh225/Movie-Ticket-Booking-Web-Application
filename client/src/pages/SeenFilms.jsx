@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router';
+import CinemaReply from '../components/movies/CinemaReply.jsx';
 import Poster from '../components/movies/Poster.jsx';
 import StarPicker from '../components/movies/StarPicker.jsx';
 import Stars from '../components/movies/Stars.jsx';
@@ -101,6 +102,12 @@ function SeenFilm({ film }) {
           </p>
         )}
         {review.text && <p className="mt-2 max-w-prose break-words whitespace-pre-line">{review.text}</p>}
+        {film.reply && <CinemaReply text={film.reply} />}
+        {film.helpful > 0 && (
+          <p className="mt-2 text-sm text-haze">
+            {film.helpful} {film.helpful === 1 ? 'person' : 'people'} found your review helpful
+          </p>
+        )}
         {film.isActive && !review.rating && <RateFilm film={film} onRated={finish} />}
         {film.isActive && (
           <Link to={`${path}#reviews`} className="mt-1 inline-flex min-h-11 items-center font-semibold text-marquee underline underline-offset-4">

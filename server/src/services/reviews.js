@@ -8,7 +8,7 @@ const PER_PAGE = 10;
 
 const notFound = () => new HttpError(404, 'REVIEW_NOT_FOUND', 'This review does not exist.');
 
-const helpful = sql`(select count(*) from ${reviewVotes} where ${reviewVotes.reviewId} = ${reviews.id})`.mapWith(Number);
+export const helpful = sql`(select count(*) from ${reviewVotes} where ${reviewVotes.reviewId} = ${reviews.id})`.mapWith(Number);
 
 const orders = { newest: [], helpful: [desc(helpful)], highest: [desc(reviews.rating)], lowest: [asc(reviews.rating)] };
 

@@ -3,6 +3,7 @@ import { api } from '../../lib/api.js';
 import { formatReleaseDate, indianDate } from '../../lib/format.js';
 import { useSubmit } from '../../lib/useSubmit.js';
 import Button from '../ui/Button.jsx';
+import CinemaReply from './CinemaReply.jsx';
 import Stars from './Stars.jsx';
 
 function HelpfulButton({ review, voted, onVoted }) {
@@ -45,12 +46,7 @@ function ReviewText({ text, reply, author, foldable }) {
           {open ? 'Show less' : 'Read all'} <span className="sr-only">of the review by {author}</span>
         </button>
       )}
-      {reply && (
-        <div className="mt-3 border-l-4 border-marquee pl-4">
-          <p className="text-sm text-haze">Reply from the cinema</p>
-          <p className="mt-1 break-words whitespace-pre-line">{reply}</p>
-        </div>
-      )}
+      {reply && <CinemaReply text={reply} />}
     </>
   );
 }
