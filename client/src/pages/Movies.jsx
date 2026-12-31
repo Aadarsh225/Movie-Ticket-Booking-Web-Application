@@ -59,7 +59,7 @@ const lengths = [
   ['long', 'Over 2 hours'],
 ];
 
-const filterNames = ['q', 'person', 'section', 'date', 'city', 'format', 'facility', 'genre', 'language', 'age', 'length', 'year', 'rated', 'trailer', 'unseen', 'sort'];
+const filterNames = ['q', 'person', 'section', 'date', 'city', 'format', 'subtitles', 'facility', 'genre', 'language', 'age', 'length', 'year', 'rated', 'trailer', 'unseen', 'sort'];
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -164,6 +164,7 @@ export default function Movies() {
         <Input label="Showing on" type="date" min={today} {...field('date')} />
         <Select label="Showing in" options={[['', 'Any city'], ...withCurrent(choices?.cities ?? [], filters.city).map((city) => [city, city])]} {...field('city')} />
         <Select label="Format" options={[['', 'Any format'], ...formats.map((format) => [format, format])]} {...field('format')} />
+        {(choices?.subtitles?.length > 0 || filters.subtitles) && <Select label="Subtitles" options={[['', 'With or without'], ...withCurrent(choices?.subtitles ?? [], filters.subtitles).map((code) => [code, formatLanguage(code)])]} {...field('subtitles')} />}
         <Select label="Cinema with" options={[['', 'Anything'], ...Object.entries(facilities)]} {...field('facility')} />
         <Select label="Genre" options={[['', 'Any genre'], ...withCurrent(choices?.genres ?? [], filters.genre).map((genre) => [genre, genre])]} {...field('genre')} />
         <Select

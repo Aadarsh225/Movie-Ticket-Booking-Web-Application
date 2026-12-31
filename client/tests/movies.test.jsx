@@ -341,3 +341,20 @@ test('films are narrowed to those with a trailer, and cleared with the other fil
   await userEvent.click(screen.getByRole('button', { name: 'Clear all filters' }));
   expect(screen.getByLabelText('Only films with a trailer')).not.toBeChecked();
 });
+
+test('films are narrowed to subtitles that some show has', async () => {
+  let subtitles = ['en', 'hi'];
+  const get = mockApi((url) => (url.pathname === '/movies/filters' ? { ...filters, subtitles } : page([movie])));
+  const router = open('/movies?city=Puri&page=2');
+  const field = await screen.findByLabelText('Subtitles');
+  expect([...field.options].map((option) => option.text)).toEqual(['With or without', 'English', 'Hindi']);
+  await userEvent.selectOptions(field, 'Hindi');
+  expect(router.state.location.search).toBe('?city=Puri&subtitles=hi');
+  await screen.findByRole('link', { name: 'Night Train' });
+  expect(get.mock.calls.map(([url]) => url)).toContain('/movies?page=1&city=Puri&subtitles=hi');
+  cleanup();
+  subtitles = [];
+  open('/movies');
+  await screen.findByRole('link', { name: 'Night Train' });
+  expect(screen.queryByLabelText('Subtitles')).not.toBeInTheDocument();
+});

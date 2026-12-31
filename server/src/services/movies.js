@@ -42,7 +42,7 @@ export const suitableFor = {
 // Running times in minutes.
 export const lengths = { 90: lte(movies.runtime, 90), 120: lte(movies.runtime, 120), long: gt(movies.runtime, 120) };
 
-// With a date, only shows that begin on that Indian day count; with a city, only those in its cinemas; with a format, only those shown in it; with a facility, only those in cinemas that have it.
+// With a date, only shows that begin on that Indian day count; with a city, only those in its cinemas; with a format or subtitles, only those shown with them; with a facility, only those in cinemas that have it.
 const canBeBooked = () => and(eq(shows.movieId, movies.id), gt(shows.startsAt, new Date()), isNull(shows.cancelledAt), eq(screens.isActive, true), eq(cinemas.isActive, true));
 
 // For use in a query about movies. `pick` is min, max or count.
@@ -58,7 +58,7 @@ export const nextShowAt = (db) => sql`${showAt(db, min)}`.mapWith(shows.startsAt
 
 export const upcomingShows = (db) => sql`${showAt(db, count)}`.mapWith(Number);
 
-export function hasUpcomingShow(db, date, city, format, facility) {
+export function hasUpcomingShow(db, { date, city, format, subtitles, facility } = {}) {
   const day = date && indianDayRange(date);
   return exists(
     db
@@ -66,7 +66,7 @@ export function hasUpcomingShow(db, date, city, format, facility) {
       .from(shows)
       .innerJoin(screens, eq(screens.id, shows.screenId))
       .innerJoin(cinemas, eq(cinemas.id, screens.cinemaId))
-      .where(and(canBeBooked(), day && gte(shows.startsAt, day.start), day && lt(shows.startsAt, day.end), city ? eq(cinemas.city, city) : undefined, format && eq(shows.format, format), facility && arrayContains(cinemas.facilities, [facility]))),
+      .where(and(canBeBooked(), day && gte(shows.startsAt, day.start), day && lt(shows.startsAt, day.end), city ? eq(cinemas.city, city) : undefined, format && eq(shows.format, format), subtitles ? eq(shows.subtitles, subtitles) : undefined, facility && arrayContains(cinemas.facilities, [facility]))),
   );
 }
 
@@ -83,7 +83,7 @@ export const seenBy = (db, user) =>
     .innerJoin(shows, eq(shows.id, bookings.showId))
     .where(and(eq(bookings.userId, user.id), eq(shows.movieId, movies.id), eq(bookings.status, 'confirmed'), lte(shows.startsAt, new Date())));
 
-export async function listMovies(db, { q, person, genre, language, age, length, year, rated, date, city, format, facility, section, trailer, unseen, sort, page, limit }, user) {
+export async function listMovies(db, { q, person, genre, language, age, length, year, rated, date, city, format, subtitles, facility, section, trailer, unseen, sort, page, limit }, user) {
   // Only undefined conditions are skipped by and(); false would become part of the query.
   const conditions = [
     eq(movies.isActive, true),
@@ -99,7 +99,7 @@ export async function listMovies(db, { q, person, genre, language, age, length, 
     rated && gte(movies.rating, rated),
     trailer && isNotNull(movies.trailerUrl),
     unseen && notExists(seenBy(db, user)),
-    (date || city || format || facility) && hasUpcomingShow(db, date, city, format, facility),
+    (date || city || format || subtitles || facility) && hasUpcomingShow(db, { date, city, format, subtitles, facility }),
     section === 'featured' && eq(movies.isFeatured, true),
     section === 'now-showing' && hasUpcomingShow(db),
     section === 'best-sellers' && and(hasUpcomingShow(db), gt(soldThisWeek, 0)),
@@ -128,13 +128,21 @@ export async function listMovies(db, { q, person, genre, language, age, length, 
 
 export async function movieFilters(db) {
   const active = eq(movies.isActive, true);
-  const [genres, languages, years, cities] = await Promise.all([
+  const [genres, languages, years, subtitles, cities] = await Promise.all([
     db.selectDistinct({ value: sql`unnest(${movies.genres})`.as('value') }).from(movies).where(active).orderBy(sql`value`),
     db.selectDistinct({ value: movies.language }).from(movies).where(active).orderBy(movies.language),
     db.selectDistinct({ value: sql`extract(year from ${movies.releaseDate})::int`.as('value') }).from(movies).where(active).orderBy(sql`value desc`),
+    db
+      .selectDistinct({ value: shows.subtitles })
+      .from(shows)
+      .innerJoin(movies, eq(movies.id, shows.movieId))
+      .innerJoin(screens, eq(screens.id, shows.screenId))
+      .innerJoin(cinemas, eq(cinemas.id, screens.cinemaId))
+      .where(and(active, canBeBooked(), isNotNull(shows.subtitles)))
+      .orderBy(shows.subtitles),
     db.selectDistinct({ value: cinemas.city }).from(cinemas).where(eq(cinemas.isActive, true)).orderBy(cinemas.city),
   ]);
-  return { genres: genres.map((row) => row.value), languages: languages.map((row) => row.value), years: years.map((row) => row.value), cities: cities.map((row) => row.value) };
+  return { genres: genres.map((row) => row.value), languages: languages.map((row) => row.value), years: years.map((row) => row.value), subtitles: subtitles.map((row) => row.value), cities: cities.map((row) => row.value) };
 }
 
 export async function getMovie(db, id) {

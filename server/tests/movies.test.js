@@ -18,7 +18,7 @@ test('hidden movies never appear in lists, filters or details', async () => {
   const hidden = await make.movie({ title: 'Hidden', genres: ['Secret'], language: 'xx', isActive: false });
   await make.movie({ title: 'Shown', genres: ['Drama'] });
   expect(await titles()).toEqual(['Shown']);
-  expect((await request(app).get('/api/movies/filters')).body).toEqual({ genres: ['Drama'], languages: ['en'], years: [2026], cities: [] });
+  expect((await request(app).get('/api/movies/filters')).body).toEqual({ genres: ['Drama'], languages: ['en'], years: [2026], subtitles: [], cities: [] });
   const { body } = await request(app).get(`/api/movies/${hidden.id}`).expect(404);
   expect(body.error.code).toBe('MOVIE_NOT_FOUND');
 });
@@ -293,4 +293,19 @@ test('films are narrowed to those with a trailer', async () => {
   expect(await titles('?trailer=true&sort=title')).toEqual(['Also with', 'With']);
   expect(await titles('?trailer=true&genre=Drama')).toEqual(['With']);
   await request(app).get('/api/movies?trailer=no').expect(400);
+});
+
+test('films are narrowed to subtitles, offered only from shows that can be booked', async () => {
+  const cuttack = await make.screen(await make.cinema({ city: 'Cuttack' }));
+  const puri = await make.screen(await make.cinema({ name: 'Palace', city: 'Puri' }));
+  await make.show(await make.movie({ title: 'Near' }), cuttack, inHours(5), { subtitles: 'en' });
+  await make.show(await make.movie({ title: 'Far' }), puri, inHours(5), { subtitles: 'en' });
+  await make.show(await make.movie({ title: 'Plain' }), cuttack, inHours(10));
+  await make.show(await make.movie({ title: 'Over' }), cuttack, inHours(-5), { subtitles: 'fr' });
+  await make.show(await make.movie({ title: 'Called off' }), cuttack, inHours(20), { subtitles: 'ta', cancelledAt: new Date() });
+  await make.show(await make.movie({ title: 'Hidden', isActive: false }), cuttack, inHours(30), { subtitles: 'bn' });
+  expect((await request(app).get('/api/movies/filters')).body.subtitles).toEqual(['en']);
+  expect(await titles('?subtitles=en&sort=title')).toEqual(['Far', 'Near']);
+  expect(await titles('?subtitles=en&city=Cuttack')).toEqual(['Near']);
+  expect(await titles('?subtitles=ta')).toEqual([]);
 });

@@ -20,6 +20,7 @@ const listQuery = z.strictObject({
   date: z.iso.date().optional(),
   city: z.string().trim().max(100).optional(),
   format: z.enum(showFormat.enumValues).optional(),
+  subtitles: z.string().trim().max(10).optional(),
   facility: z.enum(facility.enumValues).optional(),
   section: z.enum(['featured', 'now-showing', 'best-sellers', 'last-chance', 'upcoming']).optional(),
   trailer: z.enum(['true']).optional(),
