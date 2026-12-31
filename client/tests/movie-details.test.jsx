@@ -408,3 +408,14 @@ test('showtimes are narrowed to those with a free wheelchair space, offered only
     expect(screen.queryByLabelText('With a free wheelchair space')).not.toBeInTheDocument();
   }
 });
+
+test('showtimes that are sold out can be left out', async () => {
+  const withFree = (id, free) => ({ ...show, id, takenSeats: show.seatCount - free });
+  mockMovie(movie, [withFree('a', 0), withFree('b', 1), withFree('c', 50)]);
+  open('/movies/m1');
+  const links = () => screen.getAllByRole('link', { name: /from ₹200/ }).map((link) => link.getAttribute('href').at(-1)).sort();
+  await userEvent.selectOptions(await screen.findByLabelText('Free seats'), 'Not sold out');
+  expect(links()).toEqual(['b', 'c']);
+  await userEvent.click(screen.getByRole('button', { name: 'Clear these choices' }));
+  expect(links()).toEqual(['a', 'b', 'c']);
+});

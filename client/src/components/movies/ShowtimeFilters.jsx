@@ -17,7 +17,7 @@ const fields = [
 // As many as one booking can have.
 const MOST_SEATS = 10;
 const freeSeats = (show) => show.seatCount - show.takenSeats;
-const seatOptions = [['', 'Any number'], ...Array.from({ length: MOST_SEATS - 1 }, (_, index) => [String(index + 2), `At least ${index + 2}`])];
+const seatOptions = [['', 'Any number'], ['1', 'Not sold out'], ...Array.from({ length: MOST_SEATS - 1 }, (_, index) => [String(index + 2), `At least ${index + 2}`])];
 
 const cheapest = (show) => Math.min(...Object.values(show.prices));
 
