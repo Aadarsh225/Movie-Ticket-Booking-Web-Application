@@ -1,8 +1,9 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import MovieCard, { movieGrid, MovieCardsLoading } from '../components/movies/MovieCard.jsx';
 import ShareButton from '../components/movies/ShareButton.jsx';
 import Button from '../components/ui/Button.jsx';
 import Checkbox from '../components/ui/Checkbox.jsx';
+import ConfirmDialog from '../components/ui/ConfirmDialog.jsx';
 import Pagination from '../components/ui/Pagination.jsx';
 import SearchForm from '../components/ui/SearchForm.jsx';
 import Select from '../components/ui/Select.jsx';
@@ -61,6 +62,20 @@ export default function Watchlist() {
   const genres = values.genre && !saved.includes(values.genre) ? [...saved, values.genre] : saved;
   const heading = useRef(null);
   const notify = useToast();
+  const [asking, setAsking] = useState(false);
+  const [timesCleared, setTimesCleared] = useState(0);
+
+  // The button may be gone, so the focus needs another place, once the dialog is closed.
+  useEffect(() => {
+    if (timesCleared) heading.current.focus();
+  }, [timesCleared]);
+
+  function finishClearing({ removed }) {
+    notify(removed === 1 ? '1 film was removed from your watchlist.' : `${removed} films were removed from your watchlist.`);
+    setTimesCleared(timesCleared + 1);
+    if (page > 1) goTo(1);
+    else reload();
+  }
 
   function finish({ title }) {
     notify(`${title} was removed from your watchlist.`);
@@ -106,12 +121,26 @@ export default function Watchlist() {
               ))}
             </div>
             <Pagination page={page} pages={data.pages} onChange={goTo} />
-            <div className="mt-8">
+            <div className="mt-8 flex flex-wrap gap-3">
               <ShareButton label="Share these films" title="Films I want to see" text={describeFilms(data.items)} url={`${window.location.origin}/movies`} />
+              {data.items.some((movie) => movie.seen) && (
+                <Button variant="secondary" onClick={() => setAsking(true)}>
+                  Remove all films I have seen
+                </Button>
+              )}
             </div>
           </>
         )}
       </div>
+      <ConfirmDialog
+        open={asking}
+        title="Remove all films you have seen?"
+        message="They leave your watchlist, also those on other pages of it. Your ratings and reviews stay."
+        confirmLabel="Remove films"
+        send={() => api.delete('/watchlist/seen')}
+        onClose={() => setAsking(false)}
+        onDone={finishClearing}
+      />
     </div>
   );
 }

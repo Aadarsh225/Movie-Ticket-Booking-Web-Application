@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { validate } from '../middleware/validate.js';
-import { forgetMovie, isSaved, listWatchlist, saveMovie, savedGenres } from '../services/watchlist.js';
+import { forgetMovie, forgetSeen, isSaved, listWatchlist, saveMovie, savedGenres } from '../services/watchlist.js';
 import { idParams } from './movies.js';
 
 const listQuery = z.strictObject({ page: z.coerce.number().int().min(1).max(1000).default(1), bookable: z.enum(['true']).optional(), unseen: z.enum(['true']).optional(), genre: z.string().trim().max(50).optional(), sort: z.enum(['rating', 'title', 'next', 'shortest']).optional(), q: z.string().trim().max(100).optional() });
@@ -16,6 +16,10 @@ export function watchlistRouter({ db }) {
 
   router.get('/genres', async (req, res) => {
     res.json({ items: await savedGenres(db, req.user) });
+  });
+
+  router.delete('/seen', async (req, res) => {
+    res.json({ removed: await forgetSeen(db, req.user) });
   });
 
   router.get('/:id', validate({ params: idParams }), async (req, res) => {

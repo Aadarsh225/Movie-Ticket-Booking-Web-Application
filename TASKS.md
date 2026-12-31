@@ -3,7 +3,7 @@
 One task = one tested commit. A box is ticked only when the work is implemented and its check has been run.
 Design details are in [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
-**Current task:** none, all tasks are done
+**Current task:** T371 to T375, more features
 **Known errors:** none
 **Next step:** Razorpay can replace the demo gateway once its keys are available. Payments use a demo gateway because Razorpay keys are not available.
 
@@ -397,6 +397,11 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T368** How often a customer did not come, for staff. *Check: only paid bookings whose show is over and that were never checked in.*
 - [x] **T369** The screens of a cinema with their seats, on its page. *Check: without closed screens and broken seats, and wheelchair spaces are named.*
 - [x] **T370** Showtimes at the weekend only. *Check: by the day in India, offered only when it leaves some showtimes out.*
+- [x] **T371** Clear the watchlist of all films the customer has seen. *Check: asks first, on every page of the list, and never touches films not seen or lists of others.*
+- [ ] **T372** Find a cinema by name, city or address, for staff. *Check: any case, and no field for a single cinema.*
+- [ ] **T373** The stars a customer gives on average. *Check: from two ratings on, only their own.*
+- [ ] **T374** Customers who paid at least twice without coming, for staff. *Check: also in the spreadsheet, and a ticket that was checked in does not count.*
+- [ ] **T375** Put a film back that was removed from the watchlist by mistake. *Check: a failure is explained and can be tried again.*
 
 ## Phase 12: Testing and security
 - [x] **T52** Full customer and admin journeys in a browser. *Check: findings fixed and rerun.*

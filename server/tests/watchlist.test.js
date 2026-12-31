@@ -183,3 +183,26 @@ test('the list can begin with the shortest film, and equal ones go by title', as
   for (const [title, runtime] of [['Long', 180], ['Zebra', 90], ['Apple', 90], ['Middle', 120]]) await call('put', `/${(await make.movie({ title, runtime })).id}`).expect(200);
   expect((await call('get', '?sort=shortest').expect(200)).body.items.map((film) => film.title)).toEqual(['Apple', 'Zebra', 'Middle', 'Long']);
 });
+test('a customer removes all saved films they have seen, and nothing else', async () => {
+  const [asha, ravi] = [await make.user({ clerkId: 'asha' }), await make.user({ clerkId: 'ravi' })];
+  const screen = await make.screen(await make.cinema());
+  const paid = { status: 'confirmed', confirmedAt: new Date() };
+  const save = async (title, visitor, hours, values, film) => {
+    const movie = await make.movie({ title });
+    await make.booking(visitor, await make.show(movie, screen, inHours(hours)), { ...paid, ...values });
+    for (const customer of ['asha', 'ravi']) await call('put', `/${movie.id}`, customer).expect(200);
+    if (film) await db.update(movies).set(film).where(eq(movies.id, movie.id));
+    return movie;
+  };
+  await save('Seen', asha, -10);
+  await save('Seen by Ravi', ravi, -20);
+  await save('Coming', asha, 5);
+  await save('Cancelled', asha, -30, { status: 'cancelled' });
+  const hidden = await save('Hidden', asha, -40, {}, { isActive: false });
+  expect((await call('delete', '/seen').expect(200)).body).toEqual({ removed: 1 });
+  expect((await titles()).sort()).toEqual(['Cancelled', 'Coming', 'Seen by Ravi']);
+  expect(await titles('ravi')).toHaveLength(4);
+  expect((await call('get', `/${hidden.id}`)).body).toEqual({ saved: true });
+  expect((await call('delete', '/seen').expect(200)).body).toEqual({ removed: 0 });
+  await request(app).delete('/api/watchlist/seen').expect(401);
+});

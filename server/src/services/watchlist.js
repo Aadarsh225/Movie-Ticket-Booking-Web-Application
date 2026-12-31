@@ -1,4 +1,4 @@
-import { and, arrayContains, count, desc, eq, exists, ilike, notExists, sql } from 'drizzle-orm';
+import { and, arrayContains, count, desc, eq, exists, ilike, inArray, notExists, sql } from 'drizzle-orm';
 import { movies, watchlist } from '../db/schema.js';
 import { getMovie, hasUpcomingShow, movieSummary, nextShowAt, orders, seenBy } from './movies.js';
 import { containsPattern } from './search.js';
@@ -47,3 +47,11 @@ export async function saveMovie(db, user, movieId) {
 }
 
 export const forgetMovie = (db, user, movieId) => db.delete(watchlist).where(entry(user, movieId));
+// Films hidden from the list stay saved, as the customer cannot see that they would go.
+export async function forgetSeen(db, user) {
+  const seen = db
+    .select({ id: movies.id })
+    .from(movies)
+    .where(and(eq(movies.isActive, true), exists(seenBy(db, user))));
+  return (await db.delete(watchlist).where(and(eq(watchlist.userId, user.id), inArray(watchlist.movieId, seen)))).rowCount;
+}

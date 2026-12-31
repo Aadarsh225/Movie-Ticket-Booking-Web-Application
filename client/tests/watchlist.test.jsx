@@ -183,3 +183,24 @@ test('the watchlist can begin with the shortest film', async () => {
   await screen.findByRole('link', { name: 'Night Train' });
   expect(get.mock.calls.map(([url]) => url)).toContain('/watchlist?sort=shortest&page=1');
 });
+test('all films that were seen are removed at once, after a question', async () => {
+  clerk.state.signedIn = true;
+  let items = [{ ...movie, seen: true }];
+  mockApi((url) => (url.pathname === '/me' ? { id: 'u1', role: 'user' } : page(items, 2)));
+  const remove = vi.spyOn(api, 'delete').mockRejectedValueOnce(httpError(500, 'X', 'Broken'));
+  const router = open('/watchlist?page=2');
+  await userEvent.click(await screen.findByRole('button', { name: 'Remove all films I have seen' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Remove films' }));
+  expect(await screen.findByText('Broken')).toBeInTheDocument();
+  remove.mockImplementation(async () => {
+    items = [{ ...movie, id: 'm2', title: 'Salt Road', seen: false }];
+    return { data: { removed: 21 } };
+  });
+  await userEvent.click(screen.getByRole('button', { name: 'Remove films' }));
+  expect(remove).toHaveBeenLastCalledWith('/watchlist/seen');
+  expect(await screen.findByText('21 films were removed from your watchlist.')).toBeInTheDocument();
+  expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
+  expect(await screen.findByRole('link', { name: 'Salt Road' })).toBeInTheDocument();
+  expect(router.state.location.search).toBe('?page=1');
+  expect(screen.queryByRole('button', { name: 'Remove all films I have seen' })).not.toBeInTheDocument();
+});
