@@ -57,6 +57,9 @@ function CinemaForm({ cinema, onSaved }) {
 
 const countOf = (number, word) => `${number} ${word}${number === 1 ? '' : 's'}`;
 
+// A closed one needs no showtimes.
+const isUnplanned = (cinema) => cinema.isActive && !cinema.lastShowAt;
+
 function CinemaCard({ cinema, onEdit, onDelete }) {
   return (
     <li className="rounded-xl bg-midnight p-5">
@@ -71,7 +74,7 @@ function CinemaCard({ cinema, onEdit, onDelete }) {
               {countOf(cinema.screens.length, 'screen')}, {countOf(cinema.screens.reduce((sum, screen) => sum + screen.seatCount, 0), 'seat')}
             </p>
           )}
-          {cinema.lastShowAt ? <p className="mt-1">Showtimes planned until {formatShowDay(cinema.lastShowAt)}</p> : cinema.isActive && <p className="mt-1 text-marquee">No showtimes to come</p>}
+          {cinema.lastShowAt ? <p className="mt-1">Showtimes planned until {formatShowDay(cinema.lastShowAt)}</p> : isUnplanned(cinema) && <p className="mt-1 text-marquee">No showtimes to come</p>}
           {cinema.facilities.length > 0 && <p className="mt-1 text-sm">{cinema.facilities.map((name) => facilities[name]).join(', ')}</p>}
           {cinema.phone && <p className="mt-1 text-sm">{cinema.phone}</p>}
           {cinema.notice && <p className="mt-1 max-w-prose break-words">Message: {cinema.notice}</p>}
@@ -111,9 +114,10 @@ export default function Cinemas() {
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
   const [text, setText] = useState('');
+  const [onlyUnplanned, setOnlyUnplanned] = useState(false);
   const wanted = text.trim().toLowerCase();
 
-  const found = (items) => items.filter(({ name, city, address }) => `${name}, ${address}, ${city}`.toLowerCase().includes(wanted));
+  const found = (items) => items.filter((cinema) => `${cinema.name}, ${cinema.address}, ${cinema.city}`.toLowerCase().includes(wanted) && (!onlyUnplanned || isUnplanned(cinema)));
 
   function finish(message) {
     setEditing(null);
@@ -129,10 +133,15 @@ export default function Cinemas() {
             <EmptyState title="No cinemas yet" message="Add a cinema, then give it a screen with seats." />
           ) : (
             <>
-              {/* A text that is still there must stay visible when one cinema is left. */}
-              {(items.length > 1 || text) && <Input label="Name, city or address" type="search" maxLength={100} autoComplete="off" value={text} onChange={(event) => setText(event.target.value)} className="mb-6 max-w-lg" />}
+              {/* A choice that was made must stay visible when one cinema is left. */}
+              {(items.length > 1 || text || onlyUnplanned) && (
+                <div className="mb-6 flex flex-wrap items-end gap-x-8 gap-y-3">
+                  <Input label="Name, city or address" type="search" maxLength={100} autoComplete="off" value={text} onChange={(event) => setText(event.target.value)} className="w-full max-w-lg" />
+                  <Checkbox label="Only cinemas without showtimes to come" checked={onlyUnplanned} onChange={(event) => setOnlyUnplanned(event.target.checked)} />
+                </div>
+              )}
               <p role="status" className="text-haze">
-                {found(items).length === 0 && 'No cinema matches.'}
+                {found(items).length === 0 && (onlyUnplanned && !wanted ? 'Every cinema that is open for booking has showtimes.' : 'No cinema matches.')}
               </p>
               <ul className="space-y-4">
                 {found(items).map((cinema) => (

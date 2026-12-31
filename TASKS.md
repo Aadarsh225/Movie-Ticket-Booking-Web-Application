@@ -420,7 +420,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T391** Download the films seen as a spreadsheet. *Check: every page of the list that is open, with the own stars and review.*
 - [x] **T392** Book the next show of a film right from the watchlist. *Check: it leads to the show whose time is written there, and only when there is one.*
 - [x] **T393** Search the common questions, for staff. *Check: they can only be moved while all are listed.*
-- [ ] **T394** Cinemas without showtimes to come, for staff. *Check: not those closed for booking.*
+- [x] **T394** Cinemas without showtimes to come, for staff. *Check: not those closed for booking.*
 - [ ] **T395** Customers who joined in the last 7 days, for staff. *Check: as many as the overview counts, which leads there.*
 
 ## Phase 12: Testing and security

@@ -202,3 +202,20 @@ test('a cinema is found by its name, city or address', async () => {
   await screen.findByRole('heading', { level: 2, name: 'Regal' });
   expect(screen.queryByLabelText('Name, city or address')).not.toBeInTheDocument();
 });
+test('open cinemas without showtimes are listed on their own, also with a search', async () => {
+  const cinema = (id, name, isActive, lastShowAt) => ({ id, name, city: 'Puri', address: '1 Main Road', facilities: [], screens: [], isActive, lastShowAt });
+  let items = [cinema('k1', 'Regal', true, '2027-01-03T19:00:00Z'), cinema('k2', 'Palace', true, null), cinema('k3', 'Closed', false, null)];
+  mockAdminApi(() => ({ items }));
+  open('/admin/cinemas');
+  await userEvent.click(await screen.findByLabelText('Only cinemas without showtimes to come'));
+  const names = () => screen.queryAllByRole('heading', { level: 2 }).map((heading) => heading.textContent);
+  expect(names()).toEqual(['Palace']);
+  await userEvent.type(screen.getByLabelText('Name, city or address'), 'regal');
+  expect(names()).toEqual([]);
+  expect(screen.getByText('No cinema matches.')).toBeInTheDocument();
+  cleanup();
+  items = [items[0], items[2]];
+  open('/admin/cinemas');
+  await userEvent.click(await screen.findByLabelText('Only cinemas without showtimes to come'));
+  expect(screen.getByText('Every cinema that is open for booking has showtimes.')).toBeInTheDocument();
+});
