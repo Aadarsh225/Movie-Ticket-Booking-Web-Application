@@ -53,7 +53,7 @@ export async function getRevenue(db, { from, to }) {
   // As many days just before. Dates that are not over yet are compared with the same part of the ones before.
   const earlier = (instant) => new Date(instant - (end - start));
   const revenueFirst = desc(sql`sum(${payments.amount})`);
-  const [[total], [before], snackItems, seatTypes, leadTimes, [people], [returned], days, byFormat, byLanguage, byMovie, byCinema] = await Promise.all([
+  const [[total], [before], snackItems, seatTypes, leadTimes, payTimes, [people], [returned], days, byFormat, byLanguage, byMovie, byCinema] = await Promise.all([
     sales(db).where(where),
     sales(db).where(within(earlier(start), earlier(Math.min(end, Date.now())))),
     // At the prices of the menu, before any promo code, which is for the whole booking.
@@ -76,6 +76,7 @@ export async function getRevenue(db, { from, to }) {
       .groupBy(bookingSeats.category)
       .orderBy(asc(bookingSeats.category)),
     sales(db, { id: howEarly }).where(where).groupBy(sql`1`).orderBy(sql`1`),
+    sales(db, { id: partOfDay(bookings.confirmedAt) }).where(where).groupBy(sql`1`).orderBy(inOrderOfDay(partOfDay(bookings.confirmedAt))),
     // Everyone who paid in these dates, and those of them with a booking from before.
     db
       .select({
@@ -111,7 +112,7 @@ export async function getRevenue(db, { from, to }) {
       .groupBy(cinemas.id)
       .orderBy(revenueFirst, asc(cinemas.id)),
   ]);
-  return { total, before, snacks: snackItems.reduce((sum, item) => sum + item.worth, 0), snackItems, seatTypes, leadTimes, customers: people, refunds: returned.count, refundedAmount: returned.amount, days, formats: byFormat, languages: byLanguage, movies: byMovie, cinemas: byCinema };
+  return { total, before, snacks: snackItems.reduce((sum, item) => sum + item.worth, 0), snackItems, seatTypes, leadTimes, payTimes, customers: people, refunds: returned.count, refundedAmount: returned.amount, days, formats: byFormat, languages: byLanguage, movies: byMovie, cinemas: byCinema };
 }
 
 const seating = {
@@ -123,7 +124,12 @@ const seating = {
 
 // The same borders as the time filter that customers use; night is before 5 in the morning and from 9 in the evening.
 const indianStart = sql`${shows.startsAt} at time zone 'Asia/Kolkata'`;
-const timeOfDay = sql`case when extract(hour from ${indianStart}) < 5 then 'night' when extract(hour from ${indianStart}) < 12 then 'morning' when extract(hour from ${indianStart}) < 17 then 'afternoon' when extract(hour from ${indianStart}) < 21 then 'evening' else 'night' end`;
+const partOfDay = (instant) => {
+  const hour = sql`extract(hour from ${instant} at time zone 'Asia/Kolkata')`;
+  return sql`case when ${hour} < 5 then 'night' when ${hour} < 12 then 'morning' when ${hour} < 17 then 'afternoon' when ${hour} < 21 then 'evening' else 'night' end`;
+};
+const inOrderOfDay = (part) => sql`array_position(array['morning', 'afternoon', 'evening', 'night'], ${part})`;
+const timeOfDay = partOfDay(shows.startsAt);
 
 // How full the shows were, or are so far, that begin between these Indian days. The fullest come first.
 export async function getOccupancy(db, { from, to }) {
@@ -147,7 +153,7 @@ export async function getOccupancy(db, { from, to }) {
       .where(and(where, eq(bookings.status, 'confirmed'), lt(shows.endsAt, new Date()))),
     // From 1 for Monday to 7 for Sunday.
     groupedBy(sql`extract(isodow from ${indianStart})`.mapWith(Number)).orderBy(sql`1`),
-    groupedBy(timeOfDay).orderBy(sql`array_position(array['morning', 'afternoon', 'evening', 'night'], ${timeOfDay})`),
+    groupedBy(timeOfDay).orderBy(inOrderOfDay(timeOfDay)),
     // In the order of the type: 2D, 3D, then IMAX.
     groupedBy(shows.format).orderBy(shows.format),
     groupedBy(shows.language).orderBy(fullestFirst, asc(shows.language)),

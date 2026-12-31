@@ -12,6 +12,7 @@ import { toCsv } from '../../lib/csv.js';
 import { saveFile } from '../../lib/download.js';
 import { formatLanguage, formatPrice, formatReleaseDate, indianDate } from '../../lib/format.js';
 import { groupBy } from '../../lib/groupBy.js';
+import { partsOfDay } from '../../lib/parts-of-day.js';
 import { quickDates } from '../../lib/quick-dates.js';
 import { useApi } from '../../lib/useApi.js';
 
@@ -125,7 +126,7 @@ export default function Revenue() {
       <QuickDates choices={quick} from={from} to={to} onChoose={(dates) => setParams(dates, { replace: true })} />
       <div className="mt-8">
         <Loaded request={report}>
-          {({ total, before, snacks, snackItems, seatTypes, leadTimes, customers, refunds, refundedAmount, days, formats, languages, movies, cinemas }) => (
+          {({ total, before, snacks, snackItems, seatTypes, leadTimes, payTimes, customers, refunds, refundedAmount, days, formats, languages, movies, cinemas }) => (
             <>
               {refunds > 0 && (
                 <p className="mb-4 text-haze">
@@ -167,6 +168,7 @@ export default function Revenue() {
                   )}
                   {snackItems.length > 0 && <WorthTable title="By snack" note="The price of the snacks, before promo codes" column="Snack" count="Sold" rows={snackItems} />}
                   {leadTimes.length > 1 && <SalesTable title="How early customers book" column="Paid" rows={leadTimes} total={total.revenue} nameOf={(row) => leadTimeNames[row.id]} />}
+                  {payTimes.length > 1 && <SalesTable title="When customers pay" column="Time of day" rows={payTimes} total={total.revenue} nameOf={(row) => partsOfDay[row.id]} />}
                   {days.length > 1 && <SalesTable title="By weekday" column="Weekday" rows={weekdaysOf(days)} total={total.revenue} nameOf={(row) => row.name} />}
                   <SalesTable title="By day" column="Day" rows={days} total={total.revenue} nameOf={(row) => formatReleaseDate(row.date)} />
                   <DownloadButton what="days" column="Day" rows={days} dates={dates} nameOf={(row) => row.date} />

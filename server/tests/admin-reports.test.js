@@ -362,3 +362,18 @@ test('the revenue report groups the money that was kept by language, the best fi
   const { body } = await send('get', `/reports/revenue?from=${today}&to=${today}`).expect(200);
   expect(body.languages).toEqual([{ id: 'or', revenue: 400, bookings: 1, tickets: 1 }, { id: 'en', revenue: 300, bookings: 2, tickets: 3 }]);
 });
+
+test('the revenue report groups the payments by the time of day in India', async () => {
+  const at = (time) => new Date(`2026-03-10T${time}:00+05:30`);
+  await sale(night, 100, at('04:59'), { tickets: 2 });
+  await sale(night, 200, at('05:00'));
+  await sale(paper, 400, at('21:00'));
+  await sale(paper, 800, at('16:59'));
+  await sale(night, 1600, at('12:00'), { payment: 'refunded', status: 'cancelled' });
+  const { body } = await send('get', '/reports/revenue?from=2026-03-10&to=2026-03-10').expect(200);
+  expect(body.payTimes).toEqual([
+    { id: 'morning', revenue: 200, bookings: 1, tickets: 1 },
+    { id: 'afternoon', revenue: 800, bookings: 1, tickets: 1 },
+    { id: 'night', revenue: 500, bookings: 2, tickets: 3 },
+  ]);
+});

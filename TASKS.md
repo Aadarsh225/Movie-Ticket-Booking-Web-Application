@@ -379,7 +379,7 @@ Every task also requires passing lint, build and existing tests. **Key** marks t
 - [x] **T350** Find films by what the cinema offers, such as wheelchair access. *Check: together with the city, day and format, and only shows that can be booked.*
 - [x] **T351** Download the customer messages as a spreadsheet, for staff. *Check: with the topic, search and state that are chosen, and only for administrators.*
 - [x] **T352** How many films of each genre the customer has seen. *Check: a film seen twice counts once, and one genre alone is not listed.*
-- [ ] **T353** At what time of day customers pay, for staff. *Check: by the clock in India, without refunds, in the order of the day.*
+- [x] **T353** At what time of day customers pay, for staff. *Check: by the clock in India, without refunds, in the order of the day.*
 - [ ] **T354** Search the reviews of a film. *Check: the pages match what was found, and the totals stay about every review.*
 - [ ] **T355** Only the favourite cinemas in the list of cinemas. *Check: offered only when it changes something, and no match is explained.*
 

@@ -20,6 +20,7 @@ const report = {
   snackItems: [],
   seatTypes: [],
   leadTimes: [],
+  payTimes: [],
   formats: [],
   languages: [],
   customers: { all: 3, known: 1 },
@@ -245,4 +246,17 @@ test('languages are compared by revenue when there are several', async () => {
   open('/admin/revenue');
   await screen.findByRole('region', { name: 'By day' });
   expect(screen.queryByRole('region', { name: 'By language' })).not.toBeInTheDocument();
+});
+
+test('staff see at what time of day customers pay, when it differs', async () => {
+  let payTimes = [{ id: 'morning', revenue: 20000, bookings: 1, tickets: 1 }, { id: 'night', revenue: 60000, bookings: 2, tickets: 3 }];
+  mockAdminApi(() => ({ ...report, payTimes }));
+  open('/admin/revenue');
+  const table = within(await screen.findByRole('region', { name: 'When customers pay' }));
+  expect(table.getAllByRole('row').slice(1).map((row) => row.cells[0].textContent)).toEqual(['Morning, 5 am to noon', 'Night, 9 pm to 5 am']);
+  cleanup();
+  payTimes = payTimes.slice(1);
+  open('/admin/revenue');
+  await screen.findByRole('region', { name: 'By day' });
+  expect(screen.queryByRole('region', { name: 'When customers pay' })).not.toBeInTheDocument();
 });

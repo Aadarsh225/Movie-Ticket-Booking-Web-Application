@@ -11,6 +11,7 @@ import { toCsv } from '../../lib/csv.js';
 import { saveFile } from '../../lib/download.js';
 import { formatLanguage, indianDate } from '../../lib/format.js';
 import { quickDates } from '../../lib/quick-dates.js';
+import { partsOfDay } from '../../lib/parts-of-day.js';
 import { useApi } from '../../lib/useApi.js';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -19,7 +20,6 @@ const share = ({ sold, seats }) => (seats ? sold / seats : 0);
 const percent = new Intl.NumberFormat('en-IN', { style: 'percent', maximumFractionDigits: 1 });
 
 const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-const times = { morning: 'Morning, 5 am to noon', afternoon: 'Afternoon, noon to 5 pm', evening: 'Evening, 5 pm to 9 pm', night: 'Night, 9 pm to 5 am' };
 
 // The report comes with the fullest first.
 const sorts = [
@@ -108,7 +108,7 @@ export default function Occupancy() {
                   </p>
                 )}
                 <SeatingTable title="By weekday" column="Weekday" rows={days} nameOf={(row) => weekdays[row.id - 1]} />
-                <SeatingTable title="By time of day" column="Time" rows={parts} nameOf={(row) => times[row.id]} />
+                <SeatingTable title="By time of day" column="Time" rows={parts} nameOf={(row) => partsOfDay[row.id]} />
                 {formats.length > 1 && <SeatingTable title="By format" column="Format" rows={formats} nameOf={(row) => row.id} />}
                 {languages.length > 1 && <SeatingTable title="By language" column="Language" rows={languages} nameOf={(row) => formatLanguage(row.id)} />}
                 <SeatingTable title="By movie" column="Movie" rows={sorted(movies)} nameOf={(row) => row.name} />
