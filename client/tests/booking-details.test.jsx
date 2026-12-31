@@ -300,3 +300,18 @@ test('more seats can be booked from a paid ticket until the show starts', async 
     expect(screen.queryByRole('link', { name: 'Book more seats' })).not.toBeInTheDocument();
   }
 });
+
+test('a ticket leads to its film and cinema while they have a page', async () => {
+  let answer = { ...booking, status: 'confirmed', movieId: 'm1', cinemaId: 'k1', isFilmListed: true, isCinemaListed: true };
+  mockBooking(() => answer);
+  open('/bookings/b1');
+  expect(await screen.findByRole('link', { name: 'Night Train' })).toHaveAttribute('href', '/movies/m1');
+  expect(screen.getByRole('link', { name: 'Regal' })).toHaveAttribute('href', '/cinemas/k1');
+  expect(screen.getByText('Cinema').nextSibling).toHaveTextContent(/^Regal, Screen 1, /);
+  cleanup();
+  answer = { ...answer, isFilmListed: false, isCinemaListed: false };
+  open('/bookings/b1');
+  expect(await screen.findByRole('heading', { name: 'Night Train' })).toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: 'Night Train' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: 'Regal' })).not.toBeInTheDocument();
+});

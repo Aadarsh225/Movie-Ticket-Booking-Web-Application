@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import Countdown from '../components/bookings/Countdown.jsx';
 import EmailTicket from '../components/bookings/EmailTicket.jsx';
 import PaymentDialog from '../components/bookings/PaymentDialog.jsx';
@@ -45,6 +45,16 @@ function Fact({ label, children }) {
       <dt className="text-sm text-haze">{label}</dt>
       <dd className="font-medium wrap-anywhere">{children}</dd>
     </div>
+  );
+}
+
+// Only a film or cinema that is still listed has a page to go to.
+function PageLink({ to, isListed, children }) {
+  if (!isListed) return children;
+  return (
+    <Link to={to} className="underline decoration-seam underline-offset-4 hover:decoration-current">
+      {children}
+    </Link>
   );
 }
 
@@ -143,7 +153,11 @@ export default function BookingDetails() {
       <article className="mt-8 flex flex-col gap-6 rounded-xl bg-midnight p-5 sm:flex-row sm:p-7">
         <Poster movie={{ title: booking.movieTitle, posterUrl: booking.moviePosterUrl }} className="w-32 shrink-0 self-start sm:w-44" />
         <div className="min-w-0 flex-1">
-          <h2 className="text-4xl">{booking.movieTitle}</h2>
+          <h2 className="text-4xl">
+            <PageLink to={`/movies/${booking.movieId}`} isListed={booking.isFilmListed}>
+              {booking.movieTitle}
+            </PageLink>
+          </h2>
           <dl className="mt-5 grid gap-4 sm:grid-cols-2">
             <Fact label="Showtime">
               {formatShowDay(booking.startsAt)}, {formatShowTime(booking.startsAt)}
@@ -157,7 +171,10 @@ export default function BookingDetails() {
               </span>
             </Fact>
             <Fact label="Cinema">
-              {booking.cinemaName}, {booking.screenName}, {describeVersion(booking)}
+              <PageLink to={`/cinemas/${booking.cinemaId}`} isListed={booking.isCinemaListed}>
+                {booking.cinemaName}
+              </PageLink>
+              , {booking.screenName}, {describeVersion(booking)}
               <span className="block font-normal text-haze">{booking.cinemaAddress}</span>
               {booking.status === 'confirmed' && (
                 <>

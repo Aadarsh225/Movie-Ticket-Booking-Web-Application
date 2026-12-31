@@ -130,3 +130,11 @@ test('a booking says whether its film still has a page', async () => {
   await db.update(movies).set({ isActive: false });
   expect((await get(`/${booking.id}`).expect(200)).body.isFilmListed).toBe(false);
 });
+
+test('a booking says which cinema it is for and whether that still has a page', async () => {
+  const booking = await held();
+  const [cinema] = await db.select().from(cinemas);
+  expect((await get(`/${booking.id}`).expect(200)).body).toMatchObject({ cinemaId: cinema.id, isCinemaListed: true });
+  await db.update(cinemas).set({ isActive: false });
+  expect((await get(`/${booking.id}`).expect(200)).body.isCinemaListed).toBe(false);
+});
