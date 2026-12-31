@@ -7,6 +7,7 @@ import Input from '../../components/ui/Input.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import { useToast } from '../../context/toast-context.js';
 import { api, describeError, fieldError } from '../../lib/api.js';
+import { hasWords } from '../../lib/hasWords.js';
 import { useApi } from '../../lib/useApi.js';
 import { useSubmit } from '../../lib/useSubmit.js';
 
@@ -38,6 +39,9 @@ function QuestionForm({ item, onSaved }) {
 // Shows the answer of the server after a move, instead of loading the page again, so the button keeps the focus.
 function QuestionList({ loaded, onEdit, onDelete }) {
   const [items, setItems] = useState(loaded);
+  const [text, setText] = useState('');
+  const isSearching = Boolean(text.trim());
+  const shown = items.filter(({ question, answer }) => hasWords(`${question} ${answer}`, text));
   const { busy, submit } = useSubmit();
   const notify = useToast();
 
@@ -60,31 +64,39 @@ function QuestionList({ loaded, onEdit, onDelete }) {
   }
 
   return (
-    <ul className="space-y-4">
-      {items.map((item, index) => (
-        <li key={item.id} className="rounded-xl bg-midnight p-5">
-          <h2 className="text-2xl break-words">{item.question}</h2>
-          <p className="mt-2 break-words whitespace-pre-line">{item.answer}</p>
-          <div className="mt-4 flex flex-wrap gap-3">
-            <Button variant="secondary" aria-label={`Edit: ${item.question}`} onClick={() => onEdit(item)}>
-              Edit
-            </Button>
-            {items.length > 1 &&
-              [
-                ['Move up', index - 1],
-                ['Move down', index + 1],
-              ].map(([label, to]) => (
-                <Button key={label} variant="secondary" aria-label={`${label}: ${item.question}`} aria-disabled={!items[to]} className="aria-disabled:cursor-not-allowed aria-disabled:opacity-55" onClick={() => move(index, to)}>
-                  {label}
-                </Button>
-              ))}
-            <Button variant="quiet" aria-label={`Delete: ${item.question}`} onClick={() => onDelete(item)}>
-              Delete
-            </Button>
-          </div>
-        </li>
-      ))}
-    </ul>
+    <>
+      {items.length > 1 && <Input label="Search these questions" type="search" maxLength={100} autoComplete="off" value={text} onChange={(event) => setText(event.target.value)} className="max-w-lg" />}
+      <p role="status" className="my-3 min-h-6 text-haze">
+        {isSearching && (shown.length > 0 ? `${shown.length} of ${items.length} questions. Clear the search to move them.` : 'No common question matches.')}
+      </p>
+      <ul className="space-y-4">
+        {shown.map((item, index) => (
+          <li key={item.id} className="rounded-xl bg-midnight p-5">
+            <h2 className="text-2xl break-words">{item.question}</h2>
+            <p className="mt-2 break-words whitespace-pre-line">{item.answer}</p>
+            <div className="mt-4 flex flex-wrap gap-3">
+              <Button variant="secondary" aria-label={`Edit: ${item.question}`} onClick={() => onEdit(item)}>
+                Edit
+              </Button>
+              {/* Among a few of them, the next place would not be clear. */}
+              {!isSearching &&
+                items.length > 1 &&
+                [
+                  ['Move up', index - 1],
+                  ['Move down', index + 1],
+                ].map(([label, to]) => (
+                  <Button key={label} variant="secondary" aria-label={`${label}: ${item.question}`} aria-disabled={!items[to]} className="aria-disabled:cursor-not-allowed aria-disabled:opacity-55" onClick={() => move(index, to)}>
+                    {label}
+                  </Button>
+                ))}
+              <Button variant="quiet" aria-label={`Delete: ${item.question}`} onClick={() => onDelete(item)}>
+                Delete
+              </Button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 

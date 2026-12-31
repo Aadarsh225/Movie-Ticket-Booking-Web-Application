@@ -129,3 +129,21 @@ test('a shared link opens its question and brings it into view, and an unknown o
   expect(screen.getByText('Is there parking?')).toBeInTheDocument();
   expect(scroll).not.toHaveBeenCalled();
 });
+test('staff search the questions, and can only move them while all are listed', async () => {
+  clerk.state.signedIn = true;
+  mockAdminApi(() => ({ items: [parking, { id: 'q2', question: 'Can I bring food?', answer: 'Buy it at the cinema.' }, { id: 'q3', question: 'When do doors open?', answer: 'Early.' }] }));
+  open('/admin/questions');
+  const field = await screen.findByLabelText('Search these questions');
+  const shown = () => screen.queryAllByRole('heading', { level: 2 }).map((heading) => heading.textContent);
+  expect(screen.getAllByRole('button', { name: /^Move/ })).toHaveLength(6);
+  await userEvent.type(field, ' CINEMA  the ');
+  expect(shown()).toEqual(['Is there parking?', 'Can I bring food?']);
+  expect(screen.getByText('2 of 3 questions. Clear the search to move them.')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /^Move/ })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Edit: Can I bring food?' })).toBeInTheDocument();
+  await userEvent.type(field, 'xyz');
+  expect(shown()).toEqual([]);
+  expect(screen.getByText('No common question matches.')).toBeInTheDocument();
+  await userEvent.clear(field);
+  expect(screen.getAllByRole('button', { name: /^Move/ })).toHaveLength(6);
+});

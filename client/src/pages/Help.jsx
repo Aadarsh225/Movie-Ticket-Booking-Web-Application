@@ -12,6 +12,7 @@ import { useToast } from '../context/toast-context.js';
 import { useUser } from '../context/user-context.js';
 import { api, fieldError } from '../lib/api.js';
 import { formatDuration, formatReleaseDate, indianDate } from '../lib/format.js';
+import { hasWords } from '../lib/hasWords.js';
 import { topics } from '../lib/topics.js';
 import { useApi } from '../lib/useApi.js';
 import { useDraft } from '../lib/useDraft.js';
@@ -53,8 +54,7 @@ function CommonQuestions() {
     if (data && hash) document.getElementById(hash.slice(1))?.scrollIntoView();
   }, [data, hash]);
 
-  const words = text.toLowerCase().split(/\s+/).filter(Boolean);
-  const shown = data?.items.filter(({ question, answer }) => words.every((word) => `${question} ${answer}`.toLowerCase().includes(word)));
+  const shown = data?.items.filter(({ question, answer }) => hasWords(`${question} ${answer}`, text));
   // Without any, there is nothing to say about them.
   if (data?.items.length === 0) return null;
   return (
@@ -68,7 +68,7 @@ function CommonQuestions() {
         <>
           <Input label="Search these questions" type="search" maxLength={100} autoComplete="off" value={text} onChange={(event) => setText(event.target.value)} className="max-w-lg" />
           <p role="status" className="my-3 min-h-6 text-haze">
-            {words.length > 0 && (shown.length > 0 ? `${shown.length} of ${data.items.length} questions` : 'No common question matches. Ask us below.')}
+            {text.trim() && (shown.length > 0 ? `${shown.length} of ${data.items.length} questions` : 'No common question matches. Ask us below.')}
           </p>
         </>
       )}
