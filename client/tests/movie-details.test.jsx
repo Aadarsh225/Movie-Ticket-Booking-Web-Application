@@ -319,3 +319,14 @@ test('a film that is not out yet says in how many days, by the calendar in India
   expect(await screen.findByText(/you get an email when booking opens/)).toBeInTheDocument();
   vi.useRealTimers();
 });
+
+test('a film says how many people saved it, but not when it is only one', async () => {
+  mockMovie({ ...movie, savedBy: 12 });
+  open('/movies/m1');
+  expect((await screen.findByText('On the watchlist of')).nextSibling).toHaveTextContent('12 people');
+  cleanup();
+  mockMovie({ ...movie, savedBy: 1 });
+  open('/movies/m1');
+  await screen.findByRole('heading', { level: 1, name: 'Night Train' });
+  expect(screen.queryByText('On the watchlist of')).not.toBeInTheDocument();
+});

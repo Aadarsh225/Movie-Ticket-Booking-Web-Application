@@ -108,3 +108,14 @@ test('the list can be searched by title, only among the own films', async () => 
   expect(await found('?q=%25')).toEqual([]);
   await call('get', `?q=${'x'.repeat(101)}`).expect(400);
 });
+
+test('the page of a film says how many people saved it', async () => {
+  const [wanted, other] = [await make.movie(), await make.movie()];
+  const saved = async ({ id }) => (await request(app).get(`/api/movies/${id}`).expect(200)).body.savedBy;
+  expect(await saved(wanted)).toBe(0);
+  for (const clerkId of ['asha', 'ravi']) {
+    await make.user({ clerkId });
+    await request(app).put(`/api/watchlist/${wanted.id}`).set(as(clerkId)).expect(200);
+  }
+  expect([await saved(wanted), await saved(other)]).toEqual([2, 0]);
+});

@@ -127,6 +127,8 @@ export async function getMovie(db, id) {
   const movie = await db.query.movies.findFirst({
     where: and(eq(movies.id, id), eq(movies.isActive, true)),
     columns: { isActive: false, createdAt: false, updatedAt: false },
+    // How many people have it on their watchlist.
+    extras: { savedBy: sql`(select count(*) from watchlist w where w.movie_id = ${movies.id})::int`.as('saved_by') },
   });
   if (!movie) throw new HttpError(404, 'MOVIE_NOT_FOUND', 'This movie is not available.');
   return movie;

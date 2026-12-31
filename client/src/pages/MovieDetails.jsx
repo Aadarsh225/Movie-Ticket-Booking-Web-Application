@@ -113,6 +113,8 @@ export default function MovieDetails() {
           </Fragment>
         )),
     ],
+    // One person may be the visitor.
+    ['On the watchlist of', movie.savedBy > 1 && `${movie.savedBy} people`],
     ['Age rating', movie.certificate && `${movie.certificate}, ${certificates[movie.certificate]}`],
   ].filter(([, value]) => value);
 
