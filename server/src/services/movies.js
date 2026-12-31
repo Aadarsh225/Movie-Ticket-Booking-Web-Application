@@ -173,6 +173,20 @@ export async function getMovie(db, id) {
   return movie;
 }
 
+// The first show of a film that can still be booked, at any cinema, or null.
+export async function findNextShow(db, id) {
+  const [show] = await db
+    .select({ id: shows.id, startsAt: shows.startsAt, cinema: cinemas.name, city: cinemas.city })
+    .from(shows)
+    .innerJoin(movies, eq(movies.id, shows.movieId))
+    .innerJoin(screens, eq(screens.id, shows.screenId))
+    .innerJoin(cinemas, eq(cinemas.id, screens.cinemaId))
+    .where(and(eq(movies.id, id), canBeBooked()))
+    .orderBy(asc(shows.startsAt), asc(shows.id))
+    .limit(1);
+  return show ?? null;
+}
+
 // Films that share a genre: the most genres in common first, then the same language, then the most popular.
 export async function listSimilar(db, id) {
   const { genres, language } = await getMovie(db, id);

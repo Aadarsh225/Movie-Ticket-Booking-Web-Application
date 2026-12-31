@@ -15,7 +15,7 @@ import { useUser } from '../context/user-context.js';
 import { releaseFile } from '../lib/calendar.js';
 import { certificates } from '../lib/certificates.js';
 import { saveFile } from '../lib/download.js';
-import { daysAway, formatLanguage, formatReleaseDate, formatRuntime, indianDate } from '../lib/format.js';
+import { daysAway, formatLanguage, formatReleaseDate, formatRuntime, formatShowDay, formatShowTime, indianDate } from '../lib/format.js';
 import { forgetMovie, rememberMovie } from '../lib/recentMovies.js';
 import { useApi } from '../lib/useApi.js';
 
@@ -151,6 +151,11 @@ export default function MovieDetails() {
               ))}
             </dl>
             {movie.overview && <p className="mt-6 max-w-prose">{movie.overview}</p>}
+            {movie.nextShow && (
+              <Link to={`/shows/${movie.nextShow.id}`} className="mt-4 inline-flex min-h-11 items-center font-semibold text-marquee underline underline-offset-4">
+                Next show {formatShowDay(movie.nextShow.startsAt)}, {formatShowTime(movie.nextShow.startsAt)}, at {movie.nextShow.cinema}, {movie.nextShow.city}
+              </Link>
+            )}
             <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
               <Button onClick={showShowtimes}>Book tickets</Button>
               <WatchlistButton key={movie.id} movieId={movie.id} />

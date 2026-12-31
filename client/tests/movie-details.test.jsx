@@ -451,3 +451,13 @@ test('showtimes are narrowed to the weekend in India, offered only when it leave
     expect(screen.queryByLabelText('Only at the weekend')).not.toBeInTheDocument();
   }
 });
+test('the next show leads to its seats, and is left out without any', async () => {
+  mockMovie({ ...movie, nextShow: { id: 's7', startsAt: '2027-01-10T13:00:00Z', cinema: 'Palace', city: 'Puri' } });
+  open('/movies/m1');
+  expect(await screen.findByRole('link', { name: 'Next show Sun, 10 Jan, 6:30 pm, at Palace, Puri' })).toHaveAttribute('href', '/shows/s7');
+  cleanup();
+  mockMovie({ ...movie, nextShow: null });
+  open('/movies/m1');
+  await screen.findByRole('heading', { level: 1, name: 'Night Train' });
+  expect(screen.queryByRole('link', { name: /^Next show/ })).not.toBeInTheDocument();
+});

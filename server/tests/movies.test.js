@@ -72,6 +72,19 @@ test('details include the cast', async () => {
   expect(body).not.toHaveProperty('isActive');
 });
 
+test('details name the next show that can still be booked, or none', async () => {
+  const movie = await make.movie();
+  const nextShow = async () => (await request(app).get(`/api/movies/${movie.id}`).expect(200)).body.nextShow;
+  const screen = await make.screen(await make.cinema({ name: 'Palace', city: 'Puri' }));
+  await make.show(movie, screen, inHours(-1));
+  await make.show(movie, screen, inHours(4), { cancelledAt: new Date() });
+  await make.show(await make.movie(), screen, inHours(7));
+  expect(await nextShow()).toBeNull();
+  await make.show(movie, screen, inHours(30));
+  const next = await make.show(movie, screen, inHours(20));
+  expect(await nextShow()).toEqual({ id: next.id, startsAt: next.startsAt.toISOString(), cinema: 'Palace', city: 'Puri' });
+});
+
 test.each(['?page=0', '?limit=500', '?sort=price', '?q=a&q=b', '?unknown=1', '/not-an-id'])('invalid request %s is rejected', async (path) => {
   const { body } = await request(app).get(`/api/movies${path}`).expect(400);
   expect(body.error.code).toBe('VALIDATION_FAILED');
